@@ -119,6 +119,20 @@ By default the active model summarizes earlier turns. Select another configured 
 
 [Visual Compact](src/QwenPaw.Visual/README.md) is optional. In **Models → Context**, choose **Test and enable** to check the selected model with a generated image. Desktop enablement lasts for this session and requires **Tools on** and Scroll. The CLI equivalent is `chat --visual low`. When older turns would be cheaper as images, the runtime renders them after Scroll. The app preserves the original rows for exact recall. Lower density makes reading easier. Savings are estimates and models can misread images.
 
+### Persona and memory
+
+Open **Workspace → Persona** to choose, preview and reorder the Markdown files that define an agent. The default order is `AGENTS.md`, `SOUL.md`, then `PROFILE.md`. Changes take effect on the next turn. Automatic loading of long-term memory and matching notes is off by default. You can still ask the agent to search memory. Enabling onboarding adds the setup guide. Switch onboarding off when finished.
+
+```sh
+qwenpaw persona list
+qwenpaw persona files PROFILE.md SOUL.md AGENTS.md
+qwenpaw persona language ru
+qwenpaw persona memory on
+qwenpaw persona preview
+```
+
+The English, Chinese and Russian templates are bundled. Language changes preserve your edits. See [persona behavior](src/QwenPaw.Workspace/PERSONA.md).
+
 ### Heartbeat
 
 Open **Schedules → Heartbeat** to edit the agent’s `HEARTBEAT.md` and choose an interval such as `2h30m` or a five-field cron expression. Empty and comment-only checklists skip model calls. Time windows use the selected time zone and can cross midnight. Automatic checks start disabled. To keep them running, leave the desktop open or use `cron serve`.
@@ -157,6 +171,29 @@ In **Agents**, enable [team tools](src/QwenPaw.Teams/README.md) to let an agent 
 In [Creator](src/QwenPaw.Creator/README.md), import source files, write a script, assemble a timeline and link the project to one of your chats. Check the asset selection before authorizing a read. Review proposed edits before keeping them. Export a project bundle to retain a separate copy. Video export requires FFmpeg and FFprobe.
 
 In **Connections → Mailbox**, configure a [personal mailbox](src/QwenPaw.Mailbox/README.md) with an address and the name of an environment variable that holds the app password. Saving settings never connects. **Check inbox** records a starting point on first use, then checks for new messages. Use `mailbox watch` to monitor continuously while the CLI is running. Review held senders in Connections. Approved previews appear in Inbox without changing mail read flags. Mail tools are opt-in and each request requires approval.
+
+### Native apps
+
+**Apps → Board** manages one Kanban board across your agents. Create a card, assign an agent and choose **Run now**. Results enter Review until you accept them. Each attempt has its own conversation, approval requests and history. Automatic dispatch is opt-in for the current host and starts due cards in To do. A crash, failed run or import holds affected tasks for review. See [Kanban](src/QwenPaw.Kanban/README.md).
+
+**Apps → Data** imports CSV files or selected SQLite tables into private snapshots. Use read-only SQL, inspect saved results and export CSV, JSON, Markdown or SVG charts. Link selected dataset revisions to a local chat to offer the data tools. Every model call to a data tool requests approval. Replacing a snapshot requires a new selection. The original source path stays outside the model’s tool interface.
+
+**Apps → Documents** creates and previews PDF, DOCX, PPTX and XLSX files inside an agent workspace. Attaching a document to a chat extracts up to 48,000 characters locally from up to 16 MiB. Extracted text, including a truncation notice when needed, becomes part of that conversation. Use `chat --native-pdf --attach report.pdf` with a PDF-capable provider for an original PDF up to 2 MiB. Scanned pages require separate OCR. See [document formats and limits](src/QwenPaw.Documents/README.md).
+
+```sh
+qwenpaw board add "Check inventory" "Report the quantities in stock"
+qwenpaw board assign CARD_ID default
+qwenpaw board run CARD_ID
+qwenpaw board result CARD_ID
+qwenpaw board move CARD_ID done
+qwenpaw data csv stock ./stock.csv
+qwenpaw data query stock 'SELECT * FROM records LIMIT 10'
+qwenpaw data export stock RESULT_ID bar stock.svg category quantity
+qwenpaw documents create report.docx "Stock report" "Inventory checked."
+qwenpaw documents read report.docx
+```
+
+Use **Settings → View report** to review usage per model and purpose for any local date interval. The CLI accepts `usage report --purpose scroll` or `usage report --from YYYY-MM-DD --to YYYY-MM-DD` with inclusive UTC dates. A fallback or separate Scroll model has its own entry. Counts reflect what the provider reports, including cache reads. See [usage accounting](src/QwenPaw.Storage/USAGE.md).
 
 ### Data and integrations
 

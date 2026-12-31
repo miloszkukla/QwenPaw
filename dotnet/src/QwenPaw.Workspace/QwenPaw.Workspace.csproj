@@ -7,6 +7,14 @@
       <LogicalName>Templates/%(Filename)%(Extension)</LogicalName>
       <WithCulture>false</WithCulture>
     </EmbeddedResource>
+    <EmbeddedResource Include="../../../src/qwenpaw/agents/md_files/ru/*.md">
+      <LogicalName>Templates/ru/%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../../../src/qwenpaw/agents/md_files/zh/*.md">
+      <LogicalName>Templates/zh/%(Filename)%(Extension)</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
     <EmbeddedResource Include="../../../src/qwenpaw/agents/skills/**/SKILL.md">
       <LogicalName>Skills/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
       <WithCulture>false</WithCulture>

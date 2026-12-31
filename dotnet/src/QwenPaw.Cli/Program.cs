@@ -100,6 +100,18 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["loop", .. var gates]:
                 ConfigureLoop(gates);
                 return;
+            case ["board" or "kanban", .. var board]:
+                await BoardAsync(board);
+                return;
+            case ["data", .. var data]:
+                await AnalyzeAsync(data);
+                return;
+            case ["documents", .. var documents]:
+                await DocumentsAsync(documents);
+                return;
+            case ["persona", .. var persona]:
+                await PersonaAsync(persona);
+                return;
             case ["agents", .. var agents]:
                 Agents(agents);
                 return;
@@ -245,6 +257,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         voice remote <url> <model> [--key-env <name>] [--language <code>]
         voice local <whisper-cli> <model file> [--ffmpeg <path>] [--language <code>]
              [--attach <path>] [--trust-mcp <name>]     Repeat for additional files or servers
+             [--native-pdf]                             Send original PDFs to a compatible provider
              [--no-tools]                               Omit tools and automatic workspace context
         agents list | use <id> | add <id> <name> <provider> [instructions]
         agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
@@ -257,6 +270,16 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
         history <chat> [search <words>|expand <lo> <hi>|tool <call-id>|sessions] [--cursor <value>]
         files list [path] | read <path> | put <source> <path> | mkdir <path> | delete <path> --confirm
+        documents tools on|off | read <path> | create <file> <title> <text> | draft <file> <draft.json>
+        persona show | preview | list | files [names...] | defaults | language en|zh|ru
+        persona onboarding on|off | memory on|off
+        data list | tables <db> | csv <id> <file> | sqlite <id> <db> <tables...> | show <id>
+        data query <id> <sql> [rows] | history <id> | result <id> <trace> | remove <id> --confirm
+        data export <id> <trace> csv|markdown|json|bar|line <new-file> [x y]
+        data link <chat> <dataset-ids...> | unlink <chat> | selected <chat>
+        board list | agents | add <title> [description] | assign <id> <agent|none> | edit <id> <title> [description]
+        board show|run|cancel|result <id> | due <id> <timestamp|none> | move <id> backlog|todo|review|done
+        board delete <id> --confirm | import <issues.json> [--confirm] | serve
         checkpoints list | save <name> | diff <id> | restore <id> --confirm [paths...]
         skills list | show|enable|disable <skill> | add <name> <file.md> | delete <name> --confirm
         skills search <catalog> [query] | preview <zip> | install|update <zip> <sha256>
@@ -294,8 +317,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         coding [--chat <id>] worktrees | fork [name] | show <commit>
         profile export <file.zip> | verify <file.zip> | restore <file.zip> <new-directory> [trusted-sha256]
         profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
-        usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
+        usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
         serve [port]                                   Loopback API using QWENPAW_API_TOKEN
         """;
 

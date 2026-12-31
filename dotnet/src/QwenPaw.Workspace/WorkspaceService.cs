@@ -109,6 +109,14 @@ public sealed partial class WorkspaceService : IWorkspace
         return data;
     }
 
+    /// <summary>Create one workspace file atomically, preserving any existing destination.</summary>
+    public Task CreateBytesAsync(string path, byte[] data, CancellationToken cancellationToken = default) =>
+        Task.Run(() =>
+        {
+            lock (Writer)
+                WriteFile(path, data, cancellationToken, overwrite: false);
+        }, cancellationToken);
+
     public Task WriteBytesAsync(string path, byte[] data, CancellationToken cancellationToken = default) =>
         Task.Run(() =>
         {
@@ -149,7 +157,7 @@ public sealed partial class WorkspaceService : IWorkspace
             }
         }, token);
 
-    private void WriteFile(string path, byte[] data, CancellationToken token, bool skills = false)
+    private void WriteFile(string path, byte[] data, CancellationToken token, bool skills = false, bool overwrite = true)
     {
         token.ThrowIfCancellationRequested();
         if (data.Length > MaxFileBytes)
@@ -176,7 +184,7 @@ public sealed partial class WorkspaceService : IWorkspace
                 stream.Flush(flushToDisk: true);
             }
             token.ThrowIfCancellationRequested();
-            File.Move(temporary, target.FullName, overwrite: true);
+            File.Move(temporary, target.FullName, overwrite);
         }
         finally
         {

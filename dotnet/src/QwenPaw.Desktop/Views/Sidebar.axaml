@@ -110,6 +110,12 @@
                         <TextBlock Text="Connections" />
                     </StackPanel>
                 </Button>
+                <Button Classes="nav" Tag="Apps" Command="{Binding NavigateCommand}" CommandParameter="Apps">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <LucideIcon Kind="LayoutGrid" />
+                        <TextBlock Text="Apps" />
+                    </StackPanel>
+                </Button>
                 <Button Classes="nav" Tag="Coding" Command="{Binding NavigateCommand}" CommandParameter="Coding">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="SquareTerminal" />

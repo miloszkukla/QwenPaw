@@ -5,8 +5,11 @@
     <ProjectReference Include="../QwenPaw.Channels/QwenPaw.Channels.csproj" />
     <ProjectReference Include="../QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
     <ProjectReference Include="../QwenPaw.Creator/QwenPaw.Creator.csproj" />
+    <ProjectReference Include="../QwenPaw.Data/QwenPaw.Data.csproj" />
+    <ProjectReference Include="../QwenPaw.Documents/QwenPaw.Documents.csproj" />
     <ProjectReference Include="../QwenPaw.Harness/QwenPaw.Harness.csproj" />
     <ProjectReference Include="../QwenPaw.Inbox/QwenPaw.Inbox.csproj" />
+    <ProjectReference Include="../QwenPaw.Kanban/QwenPaw.Kanban.csproj" />
     <ProjectReference Include="../QwenPaw.Local/QwenPaw.Local.csproj" />
     <ProjectReference Include="../QwenPaw.Loops/QwenPaw.Loops.csproj" />
     <ProjectReference Include="../QwenPaw.Mailbox/QwenPaw.Mailbox.csproj" />

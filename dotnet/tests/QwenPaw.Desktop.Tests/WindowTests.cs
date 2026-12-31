@@ -13,6 +13,7 @@ using Avalonia.VisualTree;
 using QwenPaw.Core;
 using QwenPaw.Desktop.Views;
 using QwenPaw.Host;
+using QwenPaw.Kanban;
 using QwenPaw.Scroll;
 
 [assembly: AvaloniaTestApplication(typeof(QwenPaw.Desktop.Tests.TestApplication))]
@@ -126,6 +127,9 @@ public sealed class WindowTests
     [InlineData("Workspace", "Memory", "Capture chat")]
     [InlineData("Models", "Embeddings", "Test connection")]
     [InlineData("Models", "Voice", "Save voice settings")]
+    [InlineData("Apps", "Data", "Import CSV")]
+    [InlineData("Apps", "Documents", "Create document")]
+    [InlineData("Apps", "Agent queues", "View board")]
     [InlineData("Connections", "Browser", "Enable for this session")]
     [InlineData("Schedules", "Heartbeat", "Save heartbeat")]
     [InlineData("Connections", "Web tools", "Save web settings")]
@@ -133,6 +137,7 @@ public sealed class WindowTests
     [InlineData("Connections", "Mailbox", "Save mailbox")]
     [InlineData("Models", "Context", "Test and enable")]
     [InlineData("Workspace", "Security", "Save protection")]
+    [InlineData("Workspace", "Persona", "Save persona")]
     [InlineData("Connections", "Plugins", "Copy path")]
     [InlineData("Skills", "Catalog", "Search catalog")]
     [InlineData("Inbox", "Unread", "Mark all as read")]
@@ -147,6 +152,8 @@ public sealed class WindowTests
             var view = Assert.Single(window.GetVisualDescendants().OfType<ManagementPage>());
             var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == tab);
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.Model.Error || view.GetVisualDescendants().OfType<Button>()
+                .Any(b => b.Content?.ToString() == expected && b.IsEffectivelyVisible));
             await DrawAsync(window, "tab-" + tab.Replace(' ', '-'));
             Assert.False(window.Model.Error, window.Model.Notice);
             Assert.Contains(view.GetVisualDescendants().OfType<Button>(),
@@ -248,6 +255,7 @@ public sealed class WindowTests
 
     [AvaloniaTheory]
     [InlineData("Models")]
+    [InlineData("Apps")]
     [InlineData("Goals and missions")]
     [InlineData("Creator")]
     [InlineData("Agents")]
@@ -268,6 +276,38 @@ public sealed class WindowTests
             Assert.Equal(page, window.Model.Page);
             window.Model.Navigate("Chat");
             Assert.True(window.Model.InChat);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task NativeAppsDisplayReviewedCardsAndQueryASnapshot()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            host.Board.Create("Draft release notes", "Collect highlights for the release.");
+            host.Board.Create("Compare model settings", "Compare context sizes.", "default");
+            var review = host.Board.Create("Review the release checklist", "Verify the open items.", "default");
+            host.Board.Run(review.Id);
+            await UntilAsync(() => host.Board.Get(review.Id).Column == KanbanColumn.Review);
+            var csv = Path.Combine(host.Root, "sales.csv");
+            await File.WriteAllTextAsync(csv, "City,January,February\nOslo,24,31\nLisbon,42,37\nPrague,38,53", token);
+            await host.Data("default").ImportCsvAsync("sales", csv, cancellationToken: token);
+            window.Model.Navigate("Apps");
+            await DrawAsync(window, "board");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text);
+            Assert.NotNull(Find("Accept result"));
+            Find("Accept result")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => host.Board.Get(review.Id).Column == KanbanColumn.Done);
+            Find("Data")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Run query") != null);
+            Find("Run query")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Save CSV") != null);
+            await DrawAsync(window, "sales");
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Equal(3, Assert.Single(await host.Data("default").HistoryAsync("sales", token)).RowCount);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), b => b.Text == "Lisbon");
         });
     }
 

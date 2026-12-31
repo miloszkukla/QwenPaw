@@ -77,10 +77,11 @@ public sealed partial class Program
             await host.ConnectAsync(chat.AgentId, spec, token);
         }
         var files = new List<Attachment>();
+        bool nativePdf = Flag(args, "--native-pdf");
         while (Option(args, "--attach") is { } path)
         {
             await using var file = File.OpenRead(path);
-            files.Add(await PawHost.AttachmentAsync(path, file, token));
+            files.Add(await PawHost.AttachmentAsync(path, file, token, nativePdf));
         }
         if (args is ["--", ..]) args.RemoveAt(0);
         if (args.Count > 0 || files.Count > 0)

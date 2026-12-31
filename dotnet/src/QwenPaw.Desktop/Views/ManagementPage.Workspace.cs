@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using QwenPaw.Checkpoints;
+using QwenPaw.Documents;
 using QwenPaw.Memory;
 using QwenPaw.Workspace;
 
@@ -12,9 +13,10 @@ public sealed partial class ManagementPage
     private async Task WorkspaceAsync()
     {
         Add(Pair(Text(Agent.Name + "’s workspace", "title"), ActionButton("Refresh", () => ReloadAsync())));
-        switch (Tabs("Files", "Memory", "Checkpoints", "Security"))
+        switch (Tabs("Files", "Persona", "Memory", "Checkpoints", "Security"))
         {
             case "Files": await FilesAsync(); break;
+            case "Persona": await PersonaAsync(); break;
             case "Memory": await MemoryAsync(); break;
             case "Checkpoints": await CheckpointsAsync(); break;
             case "Security": Security(); break;
@@ -48,7 +50,9 @@ public sealed partial class ManagementPage
             var details = Stack(Text(item.Name, "label"), Text($"{label} · {item.ModifiedAt.LocalDateTime:g}"));
             if (item.IsDirectory) return Card(Pair(details, ActionButton("Open", () => OpenAsync(item.Path))));
             return Card(Pair(details, Row(
-                ActionButton("Edit", () => EditFileAsync(item.Path)),
+                DocumentService.CanRead(item.Path)
+                    ? ActionButton("Preview", () => PreviewDocumentAsync(item.Path))
+                    : ActionButton("Edit", () => EditFileAsync(item.Path)),
                 ActionButton("Save as", async () =>
                 {
                     var bytes = await workspace.ReadBytesAsync(item.Path, Token);
@@ -83,6 +87,11 @@ public sealed partial class ManagementPage
         body.Classes.Add("code");
         var form = Stack(Field("Workspace path", file), Field("Text", body));
         if (!await WindowActions.DialogAsync(Owner, path == null ? "Create document" : "Edit document", form, "Save")) return;
+        if (DocumentService.CanRead(Value(file)))
+        {
+            await PreserveAsync(body.Text, "Use Apps → Documents to create a PDF or Office document.");
+            return;
+        }
         if (!await workspace.WriteIfUnchangedAsync(Value(file), body.Text ?? "", original, Token))
         {
             await PreserveAsync(body.Text, "The file changed or already exists. Your draft was not saved.");
@@ -110,7 +119,7 @@ public sealed partial class ManagementPage
         var capture = Toggle("Capture notes every five turns", Host.Store.Setting(setting) == "1");
         capture.IsCheckedChanged += (_, _) => Host.Store.SetSetting(setting, capture.IsChecked == true ? "1" : null);
         Add(Card(Text("Agent memory", "section"),
-            Text("MEMORY.md is included in the agent’s context. Search covers recorded notes and digests."),
+            Text("Search covers recorded notes and digests. Choose automatic recall separately under Persona."),
             Row(ActionButton("Edit core memory", () => EditNoteAsync(memory, "MEMORY.md")),
                 ActionButton("New note", () => EditNoteAsync(memory, null)),
                 ActionButton("Capture chat", async () =>

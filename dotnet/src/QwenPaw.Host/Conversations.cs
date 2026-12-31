@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using QwenPaw.Core;
+using QwenPaw.Documents;
 using QwenPaw.Loops;
 using QwenPaw.Scroll;
 
@@ -16,7 +17,8 @@ public sealed partial class PawHost
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) }
     };
 
-    public static async Task<Attachment> AttachmentAsync(string name, Stream source, CancellationToken token)
+    public static async Task<Attachment> AttachmentAsync(string name, Stream source, CancellationToken token,
+        bool nativePdf = false)
     {
         var type = Path.GetExtension(name).ToLowerInvariant() switch
         {
@@ -26,15 +28,24 @@ public sealed partial class PawHost
             ".mp4" => "video/mp4", ".webm" => "video/webm", ".json" => "application/json",
             ".md" => "text/markdown", ".csv" => "text/csv", _ => "text/plain"
         };
-        const int limit = 2 * 1024 * 1024;
+        bool extract = DocumentService.CanRead(name) && !(nativePdf && type == "application/pdf");
+        int limit = extract ? DocumentService.MaxInputBytes : 2 * 1024 * 1024;
         using var buffer = new MemoryStream();
         var chunk = new byte[16384];
         while (await source.ReadAsync(chunk, token).ConfigureAwait(false) is int read && read > 0)
         {
-            if (buffer.Length + read > limit) throw new InvalidDataException("Choose a file up to 2 MiB.");
+            if (buffer.Length + read > limit) throw new InvalidDataException($"Choose a file up to {limit / 1024 / 1024} MiB.");
             buffer.Write(chunk, 0, read);
         }
         var bytes = buffer.ToArray();
+        if (extract)
+        {
+            var document = await DocumentService.ExtractAsync(name, bytes, token).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(document.Text))
+                throw new InvalidDataException("No readable text in this document. Scanned pages require OCR.");
+            var body = document.Truncated ? document.Text + "\n[Document preview truncated]" : document.Text;
+            return new(document.Name, "text/plain", Convert.ToBase64String(Encoding.UTF8.GetBytes(body)));
+        }
         if (type.StartsWith("text/", StringComparison.Ordinal) || type == "application/json")
         {
             if (bytes.Contains((byte)0)) throw new InvalidDataException("Unsupported binary file.");

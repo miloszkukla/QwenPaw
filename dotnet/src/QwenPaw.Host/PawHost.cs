@@ -23,7 +23,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public const string DefaultInstructions =
         "You are QwenPaw, a personal assistant. Answer clearly in the user's language. " +
         "Use tools when needed. Ask before consequential actions. Never invent results.";
-    private readonly ConcurrentDictionary<string, (bool Shell, string? Policy, WorkspaceService Files)> _files = new();
+    private readonly ConcurrentDictionary<string, (bool Shell, string? Policy, string? Profile, bool Heartbeat, WorkspaceService Files)> _files = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly Lazy<JobScheduler> _scheduler;
     private Task? _scheduled;
@@ -69,6 +69,7 @@ public sealed partial class PawHost : IAsyncDisposable
             };
             Inbox = new(Root);
             Tasks = new(Inbox, Store, Runtime);
+            Board = new(Store, Runtime, Tasks);
             Teams = new(Store, Runtime, Tasks, Workspace);
             Loops = new(Store);
         }
@@ -171,13 +172,22 @@ public sealed partial class PawHost : IAsyncDisposable
     {
         var agent = Agent(id);
         var policy = Store.Setting("security:" + id);
-        if (_files.TryGetValue(id, out var cached) && cached.Shell == agent.ShellEnabled && cached.Policy == policy)
+        var profile = Store.Setting("persona:" + id);
+        bool heartbeat = (_scheduler.IsValueCreated || File.Exists(Path.Combine(Root, "jobs.json"))) &&
+            Heartbeat(id)?.Job.Enabled == true;
+        if (_files.TryGetValue(id, out var cached) && cached.Shell == agent.ShellEnabled && cached.Policy == policy &&
+            cached.Profile == profile && cached.Heartbeat == heartbeat)
             return cached.Files;
         var path = WorkspacePath(id);
         var initialize = !Directory.Exists(path);
-        var files = new WorkspaceService(path, agent.ShellEnabled, ReadSecurity(policy));
-        if (initialize) files.InitializeAgentFiles();
-        _files[id] = (agent.ShellEnabled, policy, files);
+        var persona = ReadPersona(profile);
+        var files = new WorkspaceService(path, agent.ShellEnabled, ReadSecurity(policy))
+        {
+            Persona = new(persona.Files, heartbeat, persona.Onboarding, persona.Language),
+            AutomaticMemory = persona.AutomaticMemory
+        };
+        if (initialize) files.InitializeAgentFiles(persona.Language, persona.Onboarding);
+        _files[id] = (agent.ShellEnabled, policy, profile, heartbeat, files);
         return files;
     }
 
@@ -216,6 +226,9 @@ public sealed partial class PawHost : IAsyncDisposable
         await DrainChannelsAsync().ConfigureAwait(false);
         try
         {
+            if (_dispatch != null)
+                try { await _dispatch.ConfigureAwait(false); }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
             if (_scheduled != null)
                 try { await _scheduled.ConfigureAwait(false); }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }

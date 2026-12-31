@@ -11,7 +11,7 @@ public sealed partial class MemoryService
     {
         // Request the workspace's core documents and skill list without its lightweight recall.
         string context = await workspace.BuildContextAsync("", cancellationToken).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(query))
+        if (!workspace.AutomaticMemory || string.IsNullOrWhiteSpace(query))
             return context;
         var hits = await SearchAsync(query, 3, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (hits.Count == 0)

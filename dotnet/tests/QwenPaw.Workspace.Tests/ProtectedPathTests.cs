@@ -34,6 +34,17 @@ public sealed class ProtectedPathTests : WorkspaceFixture
         }
     }
 
+    [Fact]
+    public async Task CreateBytesOnlyPublishesNewFilesAndHonorsProtectedPaths()
+    {
+        var host = Guarded("blocked/");
+        await host.CreateBytesAsync("new/sample.bin", [0, 1, 2], Ct);
+        await Assert.ThrowsAsync<IOException>(() => host.CreateBytesAsync("new/sample.bin", [3], Ct));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => host.CreateBytesAsync("blocked/sample.bin", [4], Ct));
+        Assert.Equal(new byte[] { 0, 1, 2 }, await host.ReadBytesAsync("new/sample.bin", Ct));
+        Assert.False(Directory.Exists(Local("blocked")));
+    }
+
     [Theory]
     [InlineData("finance/private.md")]
     [InlineData("./finance//private.md")]
