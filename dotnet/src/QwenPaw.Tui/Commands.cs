@@ -45,7 +45,7 @@ internal sealed partial class TerminalSession
         Tab completes a command    PgUp/PgDn scroll    Ctrl+End follows
         Ctrl+A/E line start/end    Ctrl+W delete word    Ctrl+U/K trim line
         Ctrl+T hides tools    Ctrl+I inspects    Esc cancels    Ctrl+C quits
-        Use // to send a message beginning with a slash.
+        Use /[skill] for details, /[skill] <task> to run it, or // for a literal slash.
         """;
 
     private Action<string>? _choose;
@@ -109,9 +109,7 @@ internal sealed partial class TerminalSession
                 else SetTheme(arg);
                 return;
             case "/skills":
-                var enabled = _host.Workspace(Agent.Id).ListSkills().Where(s => s.Enabled)
-                    .Select(s => $"{s.Name}  ·  {s.Description}").ToArray();
-                Info = enabled.Length == 0 ? "No skills enabled." : string.Join('\n', enabled);
+                Info = await _host.ChatCommandAsync(Chat ?? ChatSpec.Create(Agent.Id), "/skills", _stop.Token);
                 return;
             case "/attach":
                 if (arg.Length == 0) throw new ArgumentException("Enter a workspace path after /attach.");
@@ -181,6 +179,13 @@ internal sealed partial class TerminalSession
                 _command = _host.ChatCommandAsync(Chat, (command + " " + arg).Trim(), _commandStop.Token);
                 return;
             default:
+                if (_host.ResolveSkill(Chat ?? ChatSpec.Create(Agent.Id), input) is { } skill)
+                {
+                    if (!skill.HasInput && _files.Count == 0) { Info = skill.Preview; return; }
+                    Start(new Draft(input, _files.ToArray()), workflow: true);
+                    _files.Clear();
+                    return;
+                }
                 throw new ArgumentException("Unknown command. Type /help or use // for a literal slash.");
         }
     }

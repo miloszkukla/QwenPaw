@@ -32,7 +32,7 @@ public sealed partial class SidebarChat(ChatSpec spec, ShellModel shell) : Obser
 public sealed partial class ShellModel : ObservableObject, IDisposable
 {
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly Dictionary<string, (string Draft, Attachment[] Files)> _drafts = [];
+    private readonly Dictionary<string, (string Draft, Attachment[] Files, bool SkillOnly)> _drafts = [];
     private readonly Dictionary<string, string> _observing = [];
     private CancellationTokenSource? _search;
     private LiveRun? _run;
@@ -61,6 +61,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool Busy { get; private set; }
     [ObservableProperty] public partial bool PlainChat { get; private set; }
     [ObservableProperty] public partial bool ScrollOnly { get; private set; }
+    [ObservableProperty] public partial bool SkillOnly { get; set; }
     [ObservableProperty] public partial string? Status { get; private set; }
     [ObservableProperty] public partial ToolApproval? Approval { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<SidebarChat> Recent { get; private set; } = [];
@@ -69,15 +70,23 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ObservableCollection<MessageModel> Messages { get; } = [];
     public ObservableCollection<Attachment> Attachments { get; } = [];
     public bool HasFiles => Attachments.Count > 0;
-    public string ToolLabel => PlainChat ? "Chat only" : ScrollOnly ? "Scroll only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
-    public string ToolHint => ScrollOnly ? "Restore this agent’s tools and workspace context" :
+    public string ToolLabel => SkillOnly ? "Skill only" :
+        PlainChat ? "Chat only" : ScrollOnly ? "Scroll only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
+    public string ToolHint => SkillOnly ? "Uncheck Skill only to change tool access." :
+        ScrollOnly ? "Restore this agent’s tools and workspace context" :
         PlainChat ? "Use Scroll recall without other tools or automatic workspace context" :
         "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
     partial void OnPlainChatChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
     partial void OnScrollOnlyChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
+    partial void OnSkillOnlyChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
     [RelayCommand]
     private void ToggleTools()
     {
+        if (SkillOnly)
+        {
+            Report("Uncheck Skill only to change tool access.", false);
+            return;
+        }
         if (HasAdvisor)
         {
             Report("Turn off Advisor before changing tool access.");
@@ -87,6 +96,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             Agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true;
         PlainChat = !PlainChat && !ScrollOnly;
         ScrollOnly = recall;
+        Changed(nameof(ShowSkillOnly), nameof(HasChatExtras));
     }
     public bool CanSend => !Busy && !Archived && (HasFiles || !string.IsNullOrWhiteSpace(Draft));
     public bool ShowSetup => Provider.Id == ModelRouter.Local.Id && !Host.Models.IsReady;
@@ -172,7 +182,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     }
 
     partial void OnRecentChanged(IReadOnlyList<SidebarChat> value) => Changed(nameof(HasHistory), nameof(EmptyHistory));
-    partial void OnDraftChanged(string value) => Changed(nameof(CanSend));
+    partial void OnDraftChanged(string value)
+    {
+        if (SkillOnly && !ShowSkillOnly) SkillOnly = false;
+        Changed(nameof(CanSend), nameof(ShowSkillOnly), nameof(HasChatExtras));
+    }
     partial void OnNoticeChanged(string? value) => Changed(nameof(HasNotice));
     partial void OnPageChanged(string value) => Changed(nameof(InChat), nameof(Header));
     partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus));
@@ -191,7 +205,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(PinLabel), nameof(ArchiveLabel),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
-            nameof(VoiceReady), nameof(HasAdvisor), nameof(HasChatExtras), nameof(AdvisorLabel));
+            nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));
     }
 
     public void Report(string? message, bool error = true)
@@ -262,7 +276,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     private void SaveDraft()
     {
         if (Draft.Length == 0 && !HasFiles) _drafts.Remove(DraftKey);
-        else _drafts[DraftKey] = (Draft, [.. Attachments]);
+        else _drafts[DraftKey] = (Draft, [.. Attachments], SkillOnly);
     }
 
     [RelayCommand]
@@ -292,6 +306,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         if (_drafts.TryGetValue(DraftKey, out var saved))
         {
             Draft = saved.Draft;
+            SkillOnly = saved.SkillOnly;
             foreach (var file in saved.Files) Attachments.Add(file);
         }
         Host.Store.SetSetting("last-chat:" + Agent.Id, chat?.Id);

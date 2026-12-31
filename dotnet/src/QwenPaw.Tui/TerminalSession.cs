@@ -120,8 +120,9 @@ internal sealed partial class TerminalSession : IAsyncDisposable
     private void Start(Draft draft, bool workflow = false)
     {
         Chat ??= _host.CreateChat(Agent.Id, providerId: _provider);
-        _live = workflow ? _host.StartTurn(Chat.Id, draft.Prompt) :
-            _host.StartLiteral(Chat.Id, draft.Prompt, draft.Files.Length == 0 ? null : draft.Files);
+        var files = draft.Files.Length == 0 ? null : draft.Files;
+        _live = workflow ? _host.StartTurn(Chat.Id, draft.Prompt, files) :
+            _host.StartLiteral(Chat.Id, draft.Prompt, files);
         _ownsLive = true;
         Snapshot = null;
         Offset = 0;

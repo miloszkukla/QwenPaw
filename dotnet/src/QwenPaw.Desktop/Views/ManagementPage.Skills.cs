@@ -66,6 +66,8 @@ public sealed partial class ManagementPage
                         Selectable(workspace.ReadSkill(skill.Name), true), "Close"), "flat"));
                 actions.Children.Add(ActionButton("Scan", () => WindowActions.DialogAsync(Owner, "Skill scan",
                     ScanResults(market.ScanInstalled(skill.Name)), "Close"), "flat"));
+                if (skill.Enabled)
+                    actions.Children.Add(ActionButton("Use in chat", () => _shell.PrepareSkill(skill.Name), "primary"));
                 if (!skill.BuiltIn)
                 {
                     if (!skill.Managed) actions.Children.Add(ActionButton("Edit", () => EditSkillAsync(skill), "flat"));

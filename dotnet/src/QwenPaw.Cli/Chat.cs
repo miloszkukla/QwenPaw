@@ -33,7 +33,10 @@ public sealed partial class Program
         var provider = Option(args, "--provider");
         bool plain = Flag(args, "--no-tools");
         bool recall = Flag(args, "--scroll-only");
+        bool skill = Flag(args, "--skill-only");
         var visual = Option(args, "--visual");
+        if (skill && (plain || recall || visual != null))
+            throw new ArgumentException("Use --skill-only on its own with a direct skill command.");
         if (visual != null && (plain || recall)) throw new ArgumentException("Visual Compact needs full Scroll access.");
         if (plain && recall) throw new ArgumentException("Choose either --no-tools or --scroll-only.");
         var executable = Option(args, "--browser-executable");
@@ -42,12 +45,13 @@ public sealed partial class Program
         while (Option(args, "--browser-origin") is { } origin) origins.Add(origin);
         if ((executable != null || visible) && origins.Count == 0)
             throw new ArgumentException("Supply at least one --browser-origin for browser access.");
-        if (origins.Count != 0 && (plain || recall || Console.IsInputRedirected))
+        if (origins.Count != 0 && (plain || recall || skill || Console.IsInputRedirected))
             throw new ArgumentException("Browser access needs an interactive terminal and tools enabled.");
-        var options = recall ? RunOptions.ScrollOnly(!Console.IsInputRedirected) :
+        var options = skill ? RunOptions.SkillOnly(!Console.IsInputRedirected) :
+            recall ? RunOptions.ScrollOnly(!Console.IsInputRedirected) :
             new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
             EnableTools: !plain, IncludeWorkspace: !plain);
-        if ((plain || recall) && args.TakeWhile(x => x != "--").Contains("--trust-mcp"))
+        if ((plain || recall || skill) && args.TakeWhile(x => x != "--").Contains("--trust-mcp"))
             throw new ArgumentException("MCP servers require full tool access.");
         if (provider != null) host.Provider(provider);
         var chat = id != null ? host.Chat(id) : host.CreateChat(Agent.Id, providerId: provider);
@@ -122,6 +126,8 @@ public sealed partial class Program
 
     private async Task SendAsync(ChatSpec chat, string prompt, Attachment[]? files, RunOptions options)
     {
+        if (options.DirectSkillOnly && host.ResolveSkill(chat, prompt) == null)
+            throw new ArgumentException("Use --skill-only with a direct skill command such as /[file_reader] <task>.");
         if (files == null && await host.ChatCommandAsync(chat, prompt, token) is { } command)
         {
             Print(command);

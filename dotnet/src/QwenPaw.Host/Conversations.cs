@@ -89,7 +89,8 @@ public sealed partial class PawHost
                     "/goal <objective>   /goal status   /mission <objective>   /mission list\n" +
                     "/advisor <task>   /advisor on|off|status|transcript   /checkpoint\n" +
                     "/new   /clear   /dump_history   /load_history   /auto_memory_status   /proactive on|off|status|minutes\n" +
-                    "/status   /model [list|reset|info|provider]   /skills   /tools   /approval   /stop";
+                    "/status   /model [list|reset|info|provider]   /skills   /tools   /approval   /stop\n" +
+                    "/[skill] for details   /[skill] <task> to run   // for a literal slash";
             case "/proactive":
                 return ProactiveCommand(chat, argument);
             case "/clear" or "/dump_history" or "/load_history" or "/auto_memory_status" or "/new":
@@ -121,7 +122,7 @@ public sealed partial class PawHost
                 return $"{usage.Sum(u => (long)u.InputTokens):N0} input · {usage.Sum(u => (long)u.OutputTokens):N0} output · " +
                     $"{usage.Sum(u => (long)u.CachedTokens):N0} cached tokens";
             default:
-                return null;
+                return ResolveSkill(chat, input) is { HasInput: false } skill ? skill.Preview : null;
         }
     }
 }

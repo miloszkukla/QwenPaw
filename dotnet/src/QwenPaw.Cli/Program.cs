@@ -275,6 +275,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
              [--attach <path>] [--trust-mcp <name>]     Repeat for additional files or servers
              [--native-pdf]                             Send original PDFs to a compatible provider
              [--no-tools]                               Omit tools and automatic workspace context
+             [--skill-only]                             Load one reviewed skill, then answer without tools
         agents list | use <id> | add <id> <name> <provider> [instructions]
         agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
         models list | catalog | install | discover <id> | use <id>

@@ -87,6 +87,14 @@ public sealed partial class PawHost
     {
         var chat = Chat(chatId);
         bool requested = !literal && input.StartsWith("/advisor ", StringComparison.Ordinal);
+        if (options.DirectSkillOnly && (requested || ActiveAdvisor(chat) != null))
+            throw new InvalidOperationException("Turn off Advisor before using Skill only.");
+        if (!literal && !requested && ResolveSkill(chat, input) is { } skill)
+        {
+            if (!skill.HasInput && files is not { Length: > 0 })
+                throw new ArgumentException(skill.Preview);
+            options = options with { RequiredSkill = new(skill.Name, Persona(chat.AgentId).Language == "zh" ? "zh" : "en") };
+        }
         if (requested && files is { Length: > 0 })
             throw new ArgumentException("Turn Advisor on before attaching files.");
         if (requested && AdvisorCommand(chat, input[9..].Trim()) is { } instruction)

@@ -109,6 +109,7 @@ public partial class ChatPage : UserControl
         ModePicker.Flyout?.Hide();
         if (sender is not Button { Tag: string mode } || _model == null) return;
         if (mode == "loops") _model.Navigate("Goals and missions");
+        else if (mode == "skills") _model.Navigate("Skills");
         else _model.PrepareMode(mode);
     }
 

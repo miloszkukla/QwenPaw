@@ -5,6 +5,23 @@ namespace QwenPaw.Tui.Tests;
 public sealed class RunTests
 {
     [Fact]
+    public async Task SkillPreviewIsLocalAndExecutionPreservesTheInvocationAndToolRound()
+    {
+        await using var app = new TuiFixture();
+        await app.Send("/[file_reader]");
+        Assert.Contains("SKILL.md", app.Session.Info);
+        Assert.Empty(app.Prompts);
+        await app.Send("/[file_reader] Read this note");
+        await app.Idle();
+        Assert.Equal("/[file_reader] Read this note", Assert.Single(app.Prompts));
+        Assert.Contains(app.Host.Store.History(app.Session.Chat!.Id), m => m.ToolName == "read_skill" && !m.IsError);
+        await app.Send("//file_reader hello");
+        await app.Idle();
+        Assert.Equal("/file_reader hello", app.Prompts.Last());
+        Assert.Single(app.Host.Store.History(app.Session.Chat.Id), m => m.ToolName == "read_skill");
+    }
+
+    [Fact]
     public async Task StreamingShowsOnePartialAndHidesScrollHeadlinesUntilTheFinalMessageReplacesIt()
     {
         await using var app = new TuiFixture();

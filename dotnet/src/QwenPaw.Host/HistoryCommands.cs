@@ -160,10 +160,11 @@ public sealed partial class PawHost
             case "/skills":
                 var skills = Workspace(chat.AgentId).ListSkills().Where(s => s.Enabled).ToArray();
                 return skills.Length == 0 ? "No skills enabled." :
-                    string.Join('\n', skills.Select(s => $"{s.Name} · {s.Description}"));
+                    string.Join('\n', skills.Select(s => $"/[{s.Name}] · {s.Description}")) +
+                    "\nSend /[name] for details or /[name] followed by your task to run it.";
             case "/tools":
                 if (!agent.ToolsEnabled) return "Agent tools are disabled.";
-                return "Workspace and memory tools\n" + string.Join('\n', Memory(chat.AgentId).Tools
+                return "Workspace and memory tools\n" + string.Join('\n', WorkspaceTools(chat)
                     .Where(t => agent.DisabledTools?.Contains(t.Name) != true &&
                         (agent.ShellEnabled || t.Name != "execute_shell_command"))
                     .Select(t => t.Name + (t.RequiresApproval ? " · approval" : "")));

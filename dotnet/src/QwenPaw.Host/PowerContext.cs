@@ -56,6 +56,14 @@ public sealed partial class PawHost
         return service.ScopeId;
     }
 
+    private IReadOnlyList<ToolDefinition> WorkspaceTools(ChatSpec chat)
+    {
+        if (chat is not { Channel: "console", Source: "chat", UserId: "local" } ||
+            PowerContext(chat.AgentId) is not { } profile) return Memory(chat.AgentId).Tools;
+        using var service = new PowerContextService(Root, chat.AgentId, profile.Options, profile.Credential());
+        return service.Attach(Workspace(chat.AgentId)).Tools;
+    }
+
     private TurnMemory? OpenTurnMemory(ChatSpec chat, RunInfo run)
     {
         if (PowerContext(chat.AgentId) is not { } profile) return null;

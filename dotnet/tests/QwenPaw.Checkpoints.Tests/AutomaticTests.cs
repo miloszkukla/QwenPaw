@@ -79,6 +79,48 @@ public sealed class AutomaticTests : CheckpointFixture
     }
 
     [Fact]
+    public async Task CompetingAutomaticRequestsWaitForTheLeaseButManualCommandsStillFailFast()
+    {
+        await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0));
+        Write("overlap");
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var holder = Reopen("other", new Guard(() =>
+        {
+            entered.SetResult();
+            return release.Task;
+        })).SnapshotAsync("under lock");
+        Task<CheckpointInfo?> pending;
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            pending = Service.TryAutoSnapshotAsync("automatic");
+            Assert.False(pending.IsCompleted);
+            using var cancel = new CancellationTokenSource();
+            var interrupted = Reopen().TryAutoSnapshotAsync("other", cancel.Token);
+            await cancel.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => interrupted);
+            await Assert.ThrowsAsync<IOException>(() => Reopen().GetOptionsAsync());
+        }
+        finally { release.SetResult(); }
+        await holder;
+        Assert.NotNull(await pending);
+        Assert.Single(await Service.ListAsync());
+    }
+
+    [Fact]
+    public async Task UnchangedDebouncedRequestClearsItsPendingMarker()
+    {
+        Write("unchanged");
+        await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0.01));
+        var first = Assert.IsType<CheckpointInfo>(await Service.TryAutoSnapshotAsync());
+        Assert.Null(await Service.TryAutoSnapshotAsync());
+        string path = Path.Combine(SessionFolder(first.Id), ".native-checkpoints-v1.json");
+        using var settings = System.Text.Json.JsonDocument.Parse(await File.ReadAllBytesAsync(path));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, settings.RootElement.GetProperty("Pending").ValueKind);
+    }
+
+    [Fact]
     public async Task DisablingAutomaticModeSupersedesAPendingRequest()
     {
         var settings = await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0.3));

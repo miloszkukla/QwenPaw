@@ -192,8 +192,9 @@ internal static class WorkspaceFiles
         var handle = new Microsoft.Win32.SafeHandles.SafeFileHandle(fd, ownsHandle: true);
         try
         {
-            if (!IsRegular("", fd) || LockFile(fd, exclusive | noWait) != 0)
-                throw new IOException("Another process is using this workspace's checkpoint store.");
+            if (!IsRegular("", fd)) throw new IOException("The checkpoint lock must be a regular file.");
+            if (LockFile(fd, exclusive | noWait) != 0)
+                throw new IOException("Cannot acquire this workspace's checkpoint lock.", Marshal.GetLastPInvokeError());
             return new FileStream(handle, FileAccess.Write);
         }
         catch

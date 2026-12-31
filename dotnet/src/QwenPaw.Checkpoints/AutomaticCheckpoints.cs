@@ -18,7 +18,7 @@ public sealed partial class WorkspaceCheckpoints
         if (query?.TrimStart().StartsWith('/') == true) return null;
         string pending = Guid.NewGuid().ToString("N");
         TimeSpan delay;
-        await using (var mutex = Acquire(cancellationToken))
+        await using (var mutex = await AcquireAutomaticAsync(cancellationToken))
         {
             var history = await ReadHistoryAsync(mutex, cancellationToken);
             if (!history.Options.Automatic) return null;
@@ -29,10 +29,32 @@ public sealed partial class WorkspaceCheckpoints
         }
 
         await Task.Delay(delay, cancellationToken);
-        await using var active = Acquire(cancellationToken);
+        await using var active = await AcquireAutomaticAsync(cancellationToken);
         var latest = await ReadHistoryAsync(active, cancellationToken);
         if (!latest.Options.Automatic || latest.Pending != pending) return null;
-        return await CaptureAsync(active, latest with { Pending = null }, conversation, cancellationToken);
+        var settled = latest with { Pending = null };
+        var captured = await CaptureAsync(active, settled, conversation, cancellationToken);
+        if (captured == null) await WriteHistoryAsync(active, settled, cancellationToken);
+        return captured;
+    }
+
+    // Two hosts can finish their debounce at the same instant, especially on a busy machine.
+    // Wait only on sharing violations, then re-read the winning request under the lock.
+    private async ValueTask<CheckpointLease> AcquireAutomaticAsync(CancellationToken token)
+    {
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (true)
+        {
+            try { return Acquire(token); }
+            catch (IOException ex) when (IsContended(ex.HResult) &&
+                System.Diagnostics.Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(2))
+            {
+                await Task.Delay(25, token).ConfigureAwait(false);
+            }
+        }
+
+        static bool IsContended(int code) => code is unchecked((int)0x80070020) or unchecked((int)0x80070021) ||
+            OperatingSystem.IsLinux() && code == 11 || OperatingSystem.IsMacOS() && code == 35;
     }
 
     private async Task<CheckpointInfo?> CaptureAsync(CheckpointLease mutex, History state, ConversationAnchor? conversation,

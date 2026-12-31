@@ -26,7 +26,9 @@ public sealed partial class ShellModel
     public void DisableVisual() => _visual.Remove((Agent.Id, Provider));
 
     public bool HasAdvisor => Host.ActiveAdvisor(Chat) != null;
-    public bool HasChatExtras => HasFiles || HasAdvisor;
+    public bool ShowSkillOnly => Draft.AsSpan().TrimStart().StartsWith("/[") && Draft.Contains(']') &&
+        (SkillOnly || !PlainChat && !ScrollOnly && !HasAdvisor);
+    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly;
     public string AdvisorLabel
     {
         get
@@ -68,6 +70,21 @@ public sealed partial class ShellModel
             text = text[(text.IndexOf(' ') + 1)..];
         Navigate("Chat");
         Prompt("/" + mode + " " + text);
+    }
+
+    public void PrepareSkill(string name)
+    {
+        if (Busy || Archived || PlainChat || ScrollOnly || !Agent.ToolsEnabled || Agent.DisabledTools?.Contains("read_skill") == true)
+        {
+            Report("Choose an idle chat with Tools on and read_skill enabled.");
+            return;
+        }
+        var text = Draft;
+        int close = text.IndexOf(']');
+        if (text.StartsWith("/[", StringComparison.Ordinal) && close > 2)
+            text = text[(close + 1)..].TrimStart();
+        Navigate("Chat");
+        Prompt($"/[{name}] " + text);
     }
 
     public async Task RunLoopActionAsync(string command)
@@ -119,7 +136,7 @@ public sealed partial class ShellModel
         else
         {
             var old = _drafts.GetValueOrDefault(key);
-            _drafts[key] = (Append(old.Draft ?? "", text), old.Files ?? []);
+            _drafts[key] = (Append(old.Draft ?? "", text), old.Files ?? [], old.SkillOnly);
             Report("The transcript is in the original conversation’s draft.", false);
         }
     });
@@ -171,6 +188,8 @@ public sealed partial class ShellModel
         {
             var input = Draft.Trim();
             Report(null);
+            if (SkillOnly && (PlainChat || ScrollOnly || HasAdvisor))
+                throw new InvalidOperationException("Uncheck Skill only and restore Tools on before running this skill.");
             if (!HasFiles && input.StartsWith('/'))
             {
                 if (input == "/new")
@@ -222,7 +241,7 @@ public sealed partial class ShellModel
                 advice?.ResolveAdvisor(Provider.Id) == ModelRouter.Local.Id)) { Navigate("Models"); return; }
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
-            var options = ScrollOnly ? RunOptions.ScrollOnly() :
+            var options = SkillOnly ? RunOptions.SkillOnly() : ScrollOnly ? RunOptions.ScrollOnly() :
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
                 new RunOptions(VisualEffort: worker == Provider.Id ? VisualMode : null);
             var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);

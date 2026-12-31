@@ -13,6 +13,8 @@ public sealed partial class PawHost
 
     public LiveRun StartTurn(string chatId, string input, Attachment[]? files = null, RunOptions? options = null)
     {
+        if (options?.DirectSkillOnly == true) return StartChatTurn(chatId, input, files, options);
+        if (input.StartsWith("//", StringComparison.Ordinal)) return StartLiteral(chatId, input[1..], files, options);
         if (files is { Length: > 0 } || LoopCommand.Parse(input) is not { } command)
             return StartChatTurn(chatId, input, files, options ?? new());
         return StartLoop(chatId, input, command, options ?? new());

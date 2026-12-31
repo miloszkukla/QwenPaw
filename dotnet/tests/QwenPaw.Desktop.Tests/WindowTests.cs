@@ -96,6 +96,64 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task ChoosingASkillStagesTheDraftAndLoadsItOnlyOnSend()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var model = window.Model;
+            model.ChooseProviderCommand.Execute(host.Provider("codex"));
+            model.Draft = "Summarize this document";
+            model.Navigate("Skills");
+            Button? Use() => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == "Use in chat" && b.IsEffectivelyVisible);
+            await UntilAsync(() => Use() != null);
+            Use()!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => model.Draft.StartsWith("/[", StringComparison.Ordinal));
+            Assert.Equal("/[file_reader] Summarize this document", model.Draft);
+            Assert.Null(model.Chat);
+            await model.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !model.Busy);
+            Assert.False(model.Error, model.Notice);
+            Assert.NotNull(model.Chat);
+            var history = host.Store.History(model.Chat.Id);
+            Assert.Equal("/[file_reader] Summarize this document", history.First().Text);
+            Assert.Single(history, m => m.ToolName == "read_skill" && !m.IsError);
+            await DrawAsync(window, "skill-chat");
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task SkillOnlyStaysWithTheDraftAndDoesNotPersistAfterSend()
+    {
+        var loop = new MockLoop();
+        await WithWindowAsync(async (window, host) =>
+        {
+            var model = window.Model;
+            var chat = host.CreateChat("default", "Summary", "codex");
+            model.SelectChat(chat);
+            model.PrepareSkill("file_reader");
+            model.Draft += "Summarize the attached file";
+            await DrawAsync(window, "skill-choice");
+            var choice = Element<CheckBox>(window, "SkillOnly");
+            Assert.True(choice.IsEffectivelyVisible);
+            choice.IsChecked = true;
+            Assert.True(model.SkillOnly);
+            model.NewChat();
+            Assert.False(model.SkillOnly);
+            model.SelectChat(chat);
+            Assert.True(model.SkillOnly);
+            Assert.Equal("Skill only", model.ToolLabel);
+            await model.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !model.Busy);
+            Assert.False(model.Error, model.Notice);
+            Assert.Empty(loop.Last!.Tools);
+            Assert.Single(loop.Last.History, m => m.ToolName == "read_skill");
+            Assert.False(model.SkillOnly);
+            Assert.Equal("Tools on", model.ToolLabel);
+        }, loop);
+    }
+
+    [AvaloniaFact]
     public async Task ScrollPanelCanCompactAndRecoverArchivedText()
     {
         await WithWindowAsync(async (window, host) =>

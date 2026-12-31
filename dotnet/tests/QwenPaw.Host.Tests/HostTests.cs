@@ -8,7 +8,7 @@ using QwenPaw.Workspace;
 
 namespace QwenPaw.Host.Tests;
 
-public sealed class HostTests : IAsyncDisposable
+public sealed partial class HostTests : IAsyncDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("paw-host-");
     private readonly ReplyLoop _loop = new();
