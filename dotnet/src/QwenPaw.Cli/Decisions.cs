@@ -22,6 +22,11 @@ public sealed partial class Program
             {
                 ["review", var flag] => settings with { ReviewEnabled = On(flag) },
                 ["compaction", var flag] => settings with { CompactionEnabled = On(flag) },
+                ["timeouts", var review, var compaction] => settings with
+                {
+                    ReviewTimeoutSeconds = double.Parse(review, CultureInfo.InvariantCulture),
+                    CompactionTimeoutSeconds = double.Parse(compaction, CultureInfo.InvariantCulture)
+                },
                 ["limits", var drop, var recent, var preview] => settings with
                 {
                     DropThreshold = double.Parse(drop, CultureInfo.InvariantCulture),

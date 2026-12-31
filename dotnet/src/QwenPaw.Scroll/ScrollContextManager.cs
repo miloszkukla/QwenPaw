@@ -9,7 +9,7 @@ public sealed record ScrollOptions(
     bool Enabled = true, double TriggerRatio = .8, double ReserveRatio = .1,
     bool GenerateSummaries = true, double SummaryTimeoutSeconds = 300,
     int ToolPreviewBytes = 50_000, int RecallPageBytes = 12_000, bool AllowCrossAgentRecall = false,
-    string? SummaryProviderId = null)
+    string? SummaryProviderId = null, bool EnableHistoryQueries = false)
 {
     public static ScrollOptions Load(IPawStore store, string agentId) =>
         store.Setting("scroll-options:" + agentId) is { } json

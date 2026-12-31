@@ -44,7 +44,9 @@ public sealed partial class DesktopApi
     {
         var body = call.Body;
         body.Only("enabled", "trigger_ratio", "reserve_ratio", "generate_summaries", "summary_timeout_seconds",
-            "tool_preview_bytes", "recall_page_bytes", "allow_cross_agent_recall", "summary_provider_id");
+            "tool_preview_bytes", "recall_page_bytes", "allow_cross_agent_recall", "summary_provider_id", "enable_history_queries");
+        if (body.Flag("enable_history_queries") == true)
+            throw new Rejected(403, "History analysis cannot be granted by this endpoint.");
         if (body.Flag("allow_cross_agent_recall") == true)
             throw new Rejected(403, "Cross-agent recall cannot be granted by this endpoint.");
         var current = ScrollOptions.Load(_host.Store, call.AgentId);
@@ -60,6 +62,7 @@ public sealed partial class DesktopApi
             ToolPreviewBytes = body.Number("tool_preview_bytes") ?? current.ToolPreviewBytes,
             RecallPageBytes = body.Number("recall_page_bytes") ?? current.RecallPageBytes,
             AllowCrossAgentRecall = body.Flag("allow_cross_agent_recall") ?? current.AllowCrossAgentRecall,
+            EnableHistoryQueries = body.Flag("enable_history_queries") ?? current.EnableHistoryQueries,
             SummaryProviderId = provider
         };
         updated.Save(_host.Store, call.AgentId);

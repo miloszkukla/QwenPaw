@@ -27,6 +27,21 @@ public sealed partial class ManagementPage
                     await ReloadAsync("Summary model saved.");
                 }, "primary")));
 
+        var analyze = Toggle("Allow read-only history queries", settings.EnableHistoryQueries);
+        var across = Toggle("Allow recall from other local agents", settings.AllowCrossAgentRecall);
+        Add(Card(Text("Recall access", "section"), analyze,
+            Text("Adds a SQLite query tool for the current agent’s local history in full tool mode. " +
+                "Only a temporary copy is queried. The model can see the returned rows.", "muted"), across,
+            Text("Wider access lets this agent explicitly search your other local agents’ conversations. " +
+                "SQL queries always stay within the current agent.", "muted"),
+            ActionButton("Save recall access", async () =>
+            {
+                var current = ScrollOptions.Load(Host.Store, _agentId);
+                (current with { EnableHistoryQueries = analyze.IsChecked == true,
+                    AllowCrossAgentRecall = across.IsChecked == true }).Save(Host.Store, _agentId);
+                _shell.Context.Reload();
+                await ReloadAsync("Recall access updated.");
+            })));
         DecisionSettings();
         var active = _shell.VisualMode;
         var effort = Select(Enum.GetNames<VisualEffort>(), (active ?? VisualEffort.Low).ToString());

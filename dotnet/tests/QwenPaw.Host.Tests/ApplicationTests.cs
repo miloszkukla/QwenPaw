@@ -4,6 +4,7 @@ using QwenPaw.Core;
 using QwenPaw.Documents;
 using QwenPaw.Kanban;
 using QwenPaw.Runtime;
+using QwenPaw.Scroll;
 using QwenPaw.Workspace;
 
 namespace QwenPaw.Host.Tests;
@@ -61,6 +62,27 @@ public sealed class ApplicationTests : IAsyncDisposable
         Assert.Equal(approve, !_loop.Result!.IsError);
         Assert.Equal(approve, File.Exists(Path.Combine(_host.Workspace("default").Root, "report.docx")));
         if (approve) Assert.Contains("1959", (await _host.Documents("default").ReadAsync("report.docx", Token)).Text);
+    }
+
+    [Fact]
+    public async Task HistorySqlRequiresExplicitApprovalInThisAgentsFullToolMode()
+    {
+        await _host.Runtime.Start(_chat.Id, "Initial message").Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Request.Tools, tool => tool.Name == "recall_history_sql");
+        new ScrollOptions(EnableHistoryQueries: true).Save(_host.Store, "default");
+        await _host.Runtime.Start(_chat.Id, "Recall only", options: RunOptions.ScrollOnly()).Completion.WaitAsync(Token);
+        Assert.Equal("recall_history", Assert.Single(_loop.Request.Tools).Name);
+        _loop.Call = new("count", "recall_history_sql", """{"sql":"SELECT COUNT(*) AS n FROM history WHERE role='user'"}""");
+        var outcome = await _host.Runtime.Start(_chat.Id, "Count previous questions").Completion.WaitAsync(Token);
+        Assert.Equal(RunState.Completed, outcome.State);
+        Assert.Contains(_loop.Request.Tools, tool => tool.Name == _loop.Call.Name);
+        Assert.Contains("\"rows\":[[2]]", _loop.Result!.Text);
+        _loop.Call = null;
+        await _host.Runtime.Start(_chat.Id, "Background", options: new(Interactive: false)).Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Request.Tools, tool => tool.Name == "recall_history_sql");
+        new ScrollOptions(Enabled: false, EnableHistoryQueries: true).Save(_host.Store, "default");
+        await _host.Runtime.Start(_chat.Id, "Disabled").Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Request.Tools, tool => tool.Name == "recall_history_sql");
     }
 
     [Fact]

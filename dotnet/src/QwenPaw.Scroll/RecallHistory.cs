@@ -94,6 +94,41 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
     public RecallPage Read(RecallQuery query, CancellationToken token = default) =>
         ReadCore(query, false, false, token);
 
+    private static bool Excluded(ChatMessage message)
+    {
+        static bool Recall(string? name) => name is "recall_history" or "recall_history_sql" or "recall_history_python";
+        return message.IsPartial || Recall(message.ToolName) || message.ToolCalls?.Any(c => Recall(c.Name)) == true;
+    }
+
+    /// <summary>Scoped rows for a private, read-only analysis snapshot. Never expose a database handle.</summary>
+    public IEnumerable<(ChatSpec Chat, HistoryRow Row, string Kind)> AnalysisRows(string? sessionId = null,
+        long? lo = null, long? hi = null, bool includeCurrentTurn = false, CancellationToken token = default)
+    {
+        if (lo <= 0 || hi <= 0 || lo > hi) throw new ArgumentException("Supply positive seq bounds in ascending order.");
+        if (current.Channel != "console" || current.UserId != "local" || current.Source != "chat")
+            throw new UnauthorizedAccessException("History analysis requires a local chat.");
+        var timer = Stopwatch.StartNew();
+        foreach (var chat in Scope(new("sessions", SessionId: sessionId)))
+        {
+            token.ThrowIfCancellationRequested();
+            bool skip = chat.Id == current.Id && !includeCurrentTurn;
+            // Locate the active request before applying hi, even when the range ends inside this turn.
+            foreach (var row in store.Scan(chat.Id, lo ?? 1, skip ? long.MaxValue : hi ?? long.MaxValue, newestFirst: true))
+            {
+                token.ThrowIfCancellationRequested();
+                if (timer.Elapsed > TimeSpan.FromSeconds(8))
+                    throw new InvalidDataException("History projection timed out. Narrow the session or sequence range.");
+                if (skip)
+                {
+                    if (row.Message.IsRequest) skip = false;
+                    continue;
+                }
+                if (row.Seq > hi || Excluded(row.Message)) continue;
+                yield return (chat, row, Kind(row.Message));
+            }
+        }
+    }
+
     /// <summary>A local reader sees chat names and message text. Keep the model wire format separate.</summary>
     public RecallPage ReadForDisplay(RecallQuery query, bool includeCurrentTurn, CancellationToken token = default) =>
         ReadCore(query, true, includeCurrentTurn, token);
@@ -238,8 +273,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                     if (msg.IsRequest) skip = false;
                     continue;
                 }
-                if (msg.IsPartial || msg.ToolName is "recall_history" or "recall_history_python" ||
-                    msg.ToolCalls?.Any(c => c.Name is "recall_history" or "recall_history_python") == true) continue;
+                if (Excluded(msg)) continue;
                 bytes += Encoding.UTF8.GetByteCount(msg.Text) +
                     (msg.ToolCalls?.Sum(c => (long)Encoding.UTF8.GetByteCount(c.Arguments)) ?? 0);
                 if (bytes > 4 * 1024 * 1024 || turn.Count >= 1000)

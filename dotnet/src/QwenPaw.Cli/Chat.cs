@@ -249,6 +249,17 @@ public sealed partial class Program
             return;
         }
         var list = args.ToList();
+        if (list[0] == "sql")
+        {
+            var session = Option(list, "--session");
+            long? lo = Option(list, "--lo") is { } first ? long.Parse(first, CultureInfo.InvariantCulture) : null;
+            long? hi = Option(list, "--hi") is { } last ? long.Parse(last, CultureInfo.InvariantCulture) : null;
+            if (list.Count != 2) throw new ArgumentException("Supply one quoted SELECT over history.");
+            var settings = ScrollOptions.Load(Store, chat.AgentId);
+            var analysis = new QwenPaw.Data.HistoryAnalysis(new(Store, chat, settings), settings.RecallPageBytes);
+            Print(analysis.ReadForDisplay(list[1], session, lo, hi, host.Runtime.Find(chat.Id) == null, token));
+            return;
+        }
         var cursor = Option(list, "--cursor");
         RecallQuery query = list.ToArray() switch
         {
@@ -274,6 +285,8 @@ public sealed partial class Program
             [] => current,
             [var value] => current with { Enabled = On(value) },
             ["summaries", var value] => current with { GenerateSummaries = On(value) },
+            ["queries", var value] => current with { EnableHistoryQueries = On(value) },
+            ["cross-agent", var value] => current with { AllowCrossAgentRecall = On(value) },
             ["summary-model", var id] => current with { SummaryProviderId = id == "auto" ? null : host.Provider(id).Id },
             ["budget", var trigger, var reserve] => current with
             {

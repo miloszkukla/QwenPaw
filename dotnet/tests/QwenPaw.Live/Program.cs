@@ -7,13 +7,18 @@ using QwenPaw.Storage;
 using QwenPaw.Workspace;
 
 // Explicit live smoke check. No network or Codex request is made by dotnet test.
+if (args is ["decision", var endpoint, var alias])
+    return await DecisionSmoke.RunAsync(endpoint, alias);
+
 bool lean = args.Contains("--lean");
 bool summary = args.Contains("--summary");
 bool visual = args.Contains("--visual");
-args = args.Where(option => option is not ("--lean" or "--summary" or "--visual")).ToArray();
+bool sql = args.Contains("--sql");
+if (sql && (visual || summary || lean)) throw new ArgumentException("Use --sql on its own.");
+args = args.Where(option => option is not ("--lean" or "--summary" or "--visual" or "--sql")).ToArray();
 if (args is not (["codex" or "managed"] or ["local", _, _]))
 {
-    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary or --visual.");
+    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --visual or --sql.");
     return 2;
 }
 
@@ -41,7 +46,7 @@ try
     {
         seed.SaveProvider(profile);
         seed.SaveAgent(new("main", "QwenPaw", "You are a helpful QwenPaw assistant.", profile.Id, MaxSteps: 4));
-        new ScrollOptions(GenerateSummaries: summary).Save(seed, "main");
+        new ScrollOptions(GenerateSummaries: summary, EnableHistoryQueries: sql).Save(seed, "main");
         seed.SaveChat(chat);
         seed.Append(chat.Id, new(Role.User, "Remember the exact project verification code " + phrase + "."));
         var padding = summary ? string.Concat(Enumerable.Repeat(" Routine progress.", 3500)) : "";
@@ -59,9 +64,15 @@ try
     }
 
     using var store = new PawStore(temp.FullName);
-    await using var runtime = new PawRuntime(temp.FullName, store, model, _ => workspace);
+    await using var runtime = new PawRuntime(temp.FullName, store, model, _ => workspace)
+    {
+        CreateHistoryQuery = (recall, bytes) => new QwenPaw.Data.HistoryAnalysis(recall, bytes).Bind()
+    };
     var watch = Stopwatch.StartNew();
-    var run = runtime.Start(chat.Id, summary ?
+    var run = runtime.Start(chat.Id, sql ?
+        "Use recall_history_sql twice. First query SELECT seq FROM history WHERE content LIKE '%project verification code%' " +
+        "AND role='user' with save_as='matches'. Next query SELECT content FROM history JOIN matches USING(seq). " +
+        "Return the exact project verification code from the matching message, with no other text. Use no other tools." : summary ?
         "From the archived task summary, return only the exact project verification code. Do not call tools." :
         "Call recall_history once with op=\"expand\", lo=1, hi=2 to read the archived project verification code. " +
         "Then reply with that exact code only. Do not guess or use other tools.",
@@ -79,8 +90,15 @@ try
     }
     var outcome = await run.Completion;
     var messages = store.History(chat.Id);
-    bool called = messages.Any(m => m.ToolName == "recall_history" && m.Role == Role.Tool &&
+    bool called = messages.Any(m => m.ToolName == (sql ? "recall_history_sql" : "recall_history") && m.Role == Role.Tool &&
         !m.IsError && m.Text.Contains(phrase, StringComparison.Ordinal));
+    if (sql)
+    {
+        var calls = messages.Where(m => m.Role == Role.Tool).ToArray();
+        called &= calls is [{ ToolName: "recall_history_sql", IsError: false }, { ToolName: "recall_history_sql" }]
+            && calls[0].Text.Contains("\"saved_as\":\"matches\"", StringComparison.Ordinal)
+            && !calls[0].Text.Contains(phrase, StringComparison.Ordinal);
+    }
     var answer = EvictionIndex.VisibleText(messages[^1]);
     bool exact = answer.Trim() == phrase;
     var state = new ScrollContextManager(store, chat).State;

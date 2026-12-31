@@ -128,7 +128,7 @@ dotnet run --project src/QwenPaw.Cli -- history <chat-id> expand 1 12
 dotnet run --project src/QwenPaw.Cli -- scroll budget 0.8 0.1
 ```
 
-The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. The agent has no general-purpose Python history evaluator.
+The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. See the [Scroll guide](src/QwenPaw.Scroll/README.md) for the pressure pipeline, agent boundaries, and the optional `recall_history_sql` tool. **Analyze history** runs read-only SQLite on an in-memory projection, including turn-local scratch results. No Python evaluator is required.
 
 By default the active model summarizes earlier turns. Select another configured model under **Models → Context** or with `scroll summary-model <provider-id>`. This sends older excerpts to the selected provider. Use `scroll summary-model auto` to return to the active chat model.
 
@@ -140,6 +140,7 @@ In **Models → Context → Decision model**, select a separate [local Piccolo s
 
 - `decision compaction on` lets Scroll shorten selected older tool results in the model input. The original evidence stays available for recall.
 - `decision review on` lets the service request additional approval for a tool. An existing approval requirement always takes precedence.
+- `decision timeouts 7 30` sets the review and compaction timeouts in seconds. Each accepts up to 300. CPU inference can take minutes per review.
 - `decision show` inspects the active agent’s settings. `decision clear` removes them.
 
 ### Chat commands and checkpoints
@@ -269,6 +270,8 @@ Use **Settings → View report** to review usage per model and purpose for any l
 ```sh
 dotnet test QwenPaw.slnx -c Release -m:2
 ```
+
+To test a separate local Piccolo endpoint with synthetic inputs, run `dotnet run --project tests/QwenPaw.Live -c Release -- decision http://127.0.0.1:8001 <model-alias>`. Supply the key through `QWENPAW_TEST_DECISION_KEY` if needed. The test checks mandatory approvals and forces a preview so it can verify full recovery after reopening the database.
 
 Automated tests use temporary profiles, local sockets, simulated transports, and temporary Git repositories. The managed model tests skip large optional assets when absent. The following explicit smoke tests use real models. They archive a random value, reopen the chat, require a recall tool exchange and verify the exact answer.
 

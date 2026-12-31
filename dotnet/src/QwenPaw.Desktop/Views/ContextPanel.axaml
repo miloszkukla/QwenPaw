@@ -34,6 +34,15 @@
                             <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="tool" Content="Tool" />
                             <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="sessions" Content="Sessions" />
                         </WrapPanel>
+                        <Expander Header="Analyze history" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="muted" TextWrapping="Wrap" Text="Read-only SQL over this agent’s local history. Content previews are limited to 8 KiB." />
+                                <TextBox Classes="code" Text="{Binding Sql}" MinHeight="86" AcceptsReturn="True" TextWrapping="Wrap"
+                                         AutomationProperties.Name="History SQL" />
+                                <Button Command="{Binding RecallCommand}" CommandParameter="sql" Content="Run query" />
+                            </StackPanel>
+                        </Expander>
+                        <Button Command="{Binding CancelReadCommand}" Content="Cancel lookup" IsVisible="{Binding RecallCommand.IsRunning}" />
                         <Border Classes="card" IsVisible="{Binding HasResults}" Padding="12">
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="label" Text="{Binding ResultLabel}" />

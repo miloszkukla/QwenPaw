@@ -113,12 +113,17 @@ public sealed class WindowTests
             Assert.False(window.Model.Error, window.Model.Notice);
             Assert.Equal(2, panel.State.EvictedRows);
             panel.Search = "1-2";
-            panel.RecallCommand.Execute("expand");
+            await panel.RecallCommand.ExecuteAsync("expand");
             Assert.Contains("ORCHID-31415", panel.Results);
             Assert.DoesNotContain("session_id=", panel.Results);
             Assert.DoesNotContain("⟦", panel.Results);
             Assert.Equal(4, host.Store.History(chat.Id).Count);
             await DrawAsync(window, "scroll");
+            await panel.RecallCommand.ExecuteAsync("sql");
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Contains("role · user", panel.Results);
+            Assert.Contains("messages · 2", panel.Results);
+            Assert.False(panel.More);
         });
     }
 

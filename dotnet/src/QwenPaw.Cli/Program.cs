@@ -135,10 +135,10 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 History(id, recall);
                 return;
             case ["context", var id]:
-                Print(new ScrollContextManager(Store, host.Chat(id)).Describe());
+                Print(new ScrollContextManager(Store, OwnedChat(id)).Describe());
                 return;
             case ["compact", var id, .. var focus]:
-                Print(await host.ChatCommandAsync(host.Chat(id), "/compact " + string.Join(' ', focus), token));
+                Print(await host.ChatCommandAsync(OwnedChat(id), "/compact " + string.Join(' ', focus), token));
                 return;
             case ["decision", .. var decision]:
                 Decisions([.. decision]);
@@ -284,11 +284,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
         chats fork <id> <seq> [title]
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
+        scroll queries on|off                     Allow read-only history queries in local tool-enabled chats
+        scroll cross-agent on|off                 Allow structured recall across your local agents
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
         decision show | clear | configure <loopback-url> <model> [--key-variable NAME]
         decision review on|off | compaction on|off | limits <drop-probability> <preserve-recent> <preview-characters>
+        decision timeouts <review-seconds> <compaction-seconds>     Up to 300 seconds each
         proactive <chat-id> [status|on|off|1-1440|check]   Suggestions go to the local inbox
         history <chat> [search <words>|expand <lo> <hi>|tool <call-id>|sessions] [--cursor <value>]
+        history <chat> sql <select> [--session <id>] [--lo <seq>] [--hi <seq>]
         files list [path] | read <path> | put <source> <path> | mkdir <path> | delete <path> --confirm
         documents tools on|off | read <path> | create <file> <title> <text> | draft <file> <draft.json>
         persona show | preview | list | files [names...] | defaults | language en|zh|ru

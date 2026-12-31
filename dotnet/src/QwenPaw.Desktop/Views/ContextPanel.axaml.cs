@@ -12,6 +12,6 @@ public partial class ContextPanel : UserControl
     {
         if (e.Key != Key.Enter || DataContext is not ContextModel context) return;
         e.Handled = true;
-        context.RecallCommand.Execute("search");
+        if (context.RecallCommand.CanExecute("search")) context.RecallCommand.Execute("search");
     }
 }

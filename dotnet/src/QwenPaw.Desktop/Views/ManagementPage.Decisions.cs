@@ -18,12 +18,16 @@ public sealed partial class ManagementPage
         var threshold = Entry((settings?.DropThreshold ?? .1).ToString(CultureInfo.InvariantCulture));
         var preserve = Entry((settings?.PreserveRecentMessages ?? 6).ToString());
         var preview = Entry((settings?.PreviewChars ?? 300).ToString());
+        var reviewSeconds = Entry((settings?.ReviewTimeoutSeconds ?? 7).ToString(CultureInfo.InvariantCulture));
+        var compactSeconds = Entry((settings?.CompactionTimeoutSeconds ?? 30).ToString(CultureInfo.InvariantCulture));
         var actions = Row(ActionButton("Save decision model", async () =>
         {
             var next = (settings ?? new DecisionOptions(Value(model))) with
             {
                 BaseUrl = Value(endpoint), Model = Value(model), KeyVariable = Optional(key),
                 ReviewEnabled = review.IsChecked == true, CompactionEnabled = compact.IsChecked == true,
+                ReviewTimeoutSeconds = double.Parse(Value(reviewSeconds), CultureInfo.InvariantCulture),
+                CompactionTimeoutSeconds = double.Parse(Value(compactSeconds), CultureInfo.InvariantCulture),
                 DropThreshold = double.Parse(Value(threshold), CultureInfo.InvariantCulture),
                 PreserveRecentMessages = int.Parse(Value(preserve)), PreviewChars = int.Parse(Value(preview))
             };
@@ -41,7 +45,9 @@ public sealed partial class ManagementPage
             Field("Loopback service", endpoint), Columns(Field("Model alias", model), Field("Key variable", key)),
             compact, review, Text("Decisions can request extra review. Required approvals always stay in effect.", "muted"),
             Columns(Field("Drop threshold (0–1)", threshold), Field("Protect recent messages", preserve)),
-            Field("Tool excerpt characters", preview), actions);
+            Field("Tool excerpt characters", preview),
+            Columns(Field("Review timeout (s)", reviewSeconds), Field("Compaction timeout (s)", compactSeconds)),
+            Text("Up to 300 seconds each. CPU reviews can add minutes to every tool call.", "muted"), actions);
         Add(Card(Text("Decision model", "section"),
             Text(settings == null ? "Optional · Off" : $"{settings.Model} · " +
                 $"Compaction {(settings.CompactionEnabled ? "on" : "off")} · Review {(settings.ReviewEnabled ? "on" : "off")}"),

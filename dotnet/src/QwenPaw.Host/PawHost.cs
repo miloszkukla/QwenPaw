@@ -67,7 +67,8 @@ public sealed partial class PawHost : IAsyncDisposable
             Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
             {
                 AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
-                CreateDecisionClient = chat => DecisionModel(chat.AgentId) is { } settings ? new(settings) : null
+                CreateDecisionClient = chat => DecisionModel(chat.AgentId) is { } settings ? new(settings) : null,
+                CreateHistoryQuery = (recall, bytes) => new Data.HistoryAnalysis(recall, bytes).Bind()
             };
             Inbox = new(Root);
             Proactive = new(Store, GenerateSuggestionAsync, PublishSuggestionAsync, suggestionClock);

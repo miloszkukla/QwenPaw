@@ -43,6 +43,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     public Func<ChatSpec, CancellationToken, Task>? AfterTurn { get; init; }
     public Action<ChatSpec, RunInfo>? Committed { get; init; }
     public Func<ChatSpec, Decisions.DecisionClient?>? CreateDecisionClient { get; init; }
+    public Func<RecallHistory, int, ToolBinding>? CreateHistoryQuery { get; init; }
     public IReadOnlyList<LiveRun> Active => _active.Values.ToArray();
 
     public PawRuntime(string profile, IPawStore store, IAgentLoop loop, Func<AgentProfile, IWorkspace> workspace,
@@ -218,6 +219,12 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 foreach (var name in agent.DisabledTools ?? []) tools.Remove(name);
             }
             if (scroll != null) tools.Add(RecallHistory.Definition.Name, new(RecallHistory.Definition, scroll.Recall.ExecuteAsync));
+            if (scroll != null && settings.EnableHistoryQueries && options.Interactive && options.IncludeWorkspace &&
+                allowed == null && chat is { Channel: "console", Source: "chat", UserId: "local" } && CreateHistoryQuery != null)
+            {
+                var query = CreateHistoryQuery(scroll.Recall, settings.RecallPageBytes);
+                if (agent.DisabledTools?.Contains(query.Definition.Name) != true) tools.Add(query.Definition.Name, query);
+            }
             VisualRecall? visualRecall = null;
             if (scroll != null && options.VisualEffort != null && Visual.SupportsImages(provider) &&
                 agent.DisabledTools?.Contains(VisualRecall.Definition.Name) != true)
