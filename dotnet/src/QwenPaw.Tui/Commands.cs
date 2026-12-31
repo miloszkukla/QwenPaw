@@ -1,0 +1,175 @@
+using System.Text;
+using QwenPaw.Core;
+using QwenPaw.Host;
+
+namespace QwenPaw.Tui;
+
+internal sealed partial class TerminalSession
+{
+    internal static readonly Choice[] Commands =
+    [
+        new("/help", "Commands and keyboard shortcuts"),
+        new("/resume", "Choose a recent chat, list all, or enter an ID prefix"),
+        new("/theme", "Choose a theme or enter a name or prompt"),
+        new("/inspect", "Expand reasoning, tool parameters and results"),
+        new("/tools", "Hide or show completed tool calls"),
+        new("/model", "Show your model, list presets, select provider:model, or reset"),
+        new("/clear", "Start fresh and keep this chat in history"),
+        new("/compact", "Compact this chat with optional focus text"),
+        new("/compact_str", "Read the continuation summary"),
+        new("/context", "Show Scroll context usage"),
+        new("/history", "List recent rows or search for words"),
+        new("/message", "Expand a message by sequence number"),
+        new("/usage", "Show input, output and cached tokens"),
+        new("/skills", "List enabled skills"),
+        new("/attach", "Stage a workspace file by relative path"),
+        new("/detach", "Remove staged attachments"),
+        new("/retry", "Retry a paused queue"),
+        new("/cancel", "Stop the current run or command"),
+        new("/quit", "Close the terminal")
+    ];
+
+    private const string HelpKeys = """
+        Enter sends or queues    Shift+Enter or Ctrl+J adds a line
+        ↑ recalls the last queued draft when the editor is empty
+        Tab completes a command    PgUp/PgDn scroll    Ctrl+End follows
+        Ctrl+A/E line start/end    Ctrl+W delete word    Ctrl+U/K trim line
+        Ctrl+T hides tools    Ctrl+I inspects    Esc cancels    Ctrl+C quits
+        Use // to send a message beginning with a slash.
+        """;
+
+    private Action<string>? _choose;
+    internal int SuggestionIndex { get; private set; }
+
+    internal Choice[] Suggestions => Editor.Text.StartsWith('/') && !Editor.Text.Any(char.IsWhiteSpace)
+        ? Commands.Where(c => c.Id.StartsWith(Editor.Text, StringComparison.OrdinalIgnoreCase)).ToArray()
+        : [];
+
+    private void Pick(string title, Choice[] choices, Action<string> select)
+    {
+        if (choices.Length == 0) throw new InvalidOperationException("There are no options for this agent yet.");
+        _choose = select;
+        Menu = new(title, choices);
+    }
+
+    private void SetTheme(string name)
+    {
+        var theme = TerminalTheme.Resolve(name);
+        _host.Store.SetSetting("tui:theme", theme.Id);
+        Theme = theme;
+        Info = $"Theme · {theme.Name}";
+    }
+
+    private void SetModel(string id)
+    {
+        var reset = id == "reset";
+        var provider = reset ? _host.Provider(Agent.ProviderId) :
+            _host.Store.Providers().FirstOrDefault(p => id == p.Id || id == $"{p.Id}:{p.Model}")
+            ?? throw new ArgumentException("Choose a configured provider or provider:model from /model list.");
+        _provider = reset ? null : provider.Id;
+        if (Chat != null)
+        {
+            var updated = _host.Chat(Chat.Id) with { ProviderId = _provider };
+            _host.Store.SaveChat(updated);
+            Chat = updated;
+        }
+        Model = provider;
+        Info = $"Model · {Model.Id}:{Model.Model}";
+    }
+
+    private async Task CommandAsync(string input)
+    {
+        var parts = input.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var command = parts[0].ToLowerInvariant();
+        var arg = parts.ElementAtOrDefault(1) ?? "";
+        switch (command)
+        {
+            case "/help":
+                Info = "Keyboard\n" + HelpKeys + "\n\nCommands\n" +
+                    string.Join('\n', Commands.Select(c => $"{c.Id,-14} {c.Label}"));
+                return;
+            case "/quit": Quitting = true; return;
+            case "/cancel": Interrupt(); return;
+            case "/retry": _queuePaused = false; return;
+            case "/inspect": Inspect = !Inspect; return;
+            case "/tools": ToolsHidden = !ToolsHidden; return;
+            case "/theme":
+                if (arg is "" or "gallery")
+                    Pick("Theme gallery", TerminalTheme.Gallery.Select(t => new Choice(t.Id, $"{t.Name}  ·  {t.Id}")).ToArray(), SetTheme);
+                else SetTheme(arg);
+                return;
+            case "/skills":
+                var enabled = _host.Workspace(Agent.Id).ListSkills().Where(s => s.Enabled)
+                    .Select(s => $"{s.Name}  ·  {s.Description}").ToArray();
+                Info = enabled.Length == 0 ? "No skills enabled." : string.Join('\n', enabled);
+                return;
+            case "/attach":
+                if (arg.Length == 0) throw new ArgumentException("Enter a workspace path after /attach.");
+                var bytes = await _host.Workspace(Agent.Id).ReadBytesAsync(arg, _stop.Token);
+                await AddFileAsync(Path.GetFileName(arg), bytes);
+                return;
+            case "/detach": _files.Clear(); return;
+        }
+
+        if (Busy || _queue.Count != 0)
+            throw new InvalidOperationException("Finish or cancel the current work first.");
+        switch (command)
+        {
+            case "/resume":
+                if (arg is "" or "list")
+                {
+                    var chats = _host.Store.Chats(Agent.Id).OrderByDescending(c => c.UpdatedAt)
+                        .Take(arg.Length == 0 ? 20 : int.MaxValue);
+                    Pick("Resume chat", chats.Select(c => new Choice(c.Id,
+                        $"{c.Id[..Math.Min(8, c.Id.Length)]}  {c.UpdatedAt.LocalDateTime:MMM dd HH:mm}  {c.Name}")).ToArray(), Resume);
+                }
+                else Resume(arg);
+                return;
+            case "/model":
+                if (arg == "") Info = $"Model · {Model.Id}:{Model.Model}";
+                else if (arg == "list")
+                    Pick("Model presets", _host.Store.Providers().Select(p =>
+                        new Choice(p.Id, $"{p.Id}:{p.Model}  ·  {p.Name}")).ToArray(), SetModel);
+                else SetModel(arg);
+                return;
+            case "/clear":
+                Select(null);
+                Info = "New chat. Use /resume to return to a previous conversation.";
+                return;
+            case "/compact" or "/compact_str" or "/context" or "/history" or "/message" or "/usage":
+                if (Chat == null) throw new InvalidOperationException("Send a message or resume a chat first.");
+                _commandStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                _command = _host.ChatCommandAsync(Chat, (command + " " + arg).Trim(), _commandStop.Token);
+                return;
+            default:
+                throw new ArgumentException("Unknown command. Type /help or use // for a literal slash.");
+        }
+    }
+
+    private async Task AddFileAsync(string name, byte[] bytes)
+    {
+        if (_files.Count >= 10) throw new ArgumentException("Attach up to ten files per message.");
+        using var stream = new MemoryStream(bytes, writable: false);
+        var file = await PawHost.AttachmentAsync(name, stream, _stop.Token);
+        if (_files.Sum(a => a.DataBase64.Length) + file.DataBase64.Length > 24 * 1024 * 1024)
+            throw new ArgumentException("Attachments exceed the combined upload limit.");
+        _files.Add(file);
+    }
+
+    internal void PasteTooLarge() => Alert = "Paste exceeds 2 MiB. Shorten it or attach a smaller file.";
+
+    internal async Task PasteAsync(string text)
+    {
+        if (Approval != null || Menu != null) return;
+        try
+        {
+            text = text.Replace("\r\n", "\n").Replace('\r', '\n');
+            if (text.Length > 2000 || text.Count(c => c == '\n') >= 12)
+                await AddFileAsync($"paste-{_files.Count + 1}.md", Encoding.UTF8.GetBytes(text));
+            else Editor.Insert(TerminalText.Clean(text));
+            Alert = null;
+            SuggestionIndex = 0;
+        }
+        catch (Exception ex) { Alert = ex.Message; }
+    }
+}

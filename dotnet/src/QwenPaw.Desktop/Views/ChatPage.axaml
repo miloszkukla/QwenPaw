@@ -111,10 +111,16 @@
                              VerticalContentAlignment="Top" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                        <Button Classes="icon" Command="{Binding AddFilesCommand}" ToolTip.Tip="Attach files"
-                                AutomationProperties.Name="Attach files">
-                            <LucideIcon Kind="Paperclip" Size="19" />
-                        </Button>
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <Button Classes="icon" Command="{Binding AddFilesCommand}" ToolTip.Tip="Attach files"
+                                    AutomationProperties.Name="Attach files">
+                                <LucideIcon Kind="Paperclip" Size="19" />
+                            </Button>
+                            <Button Classes="icon" IsVisible="{Binding VoiceReady}" Command="{Binding TranscribeCommand}"
+                                    ToolTip.Tip="Transcribe audio to draft" AutomationProperties.Name="Transcribe audio">
+                                <LucideIcon Kind="AudioLines" Size="19" />
+                            </Button>
+                        </StackPanel>
                         <Button Grid.Column="1" x:Name="ModelPicker" Classes="flat" HorizontalAlignment="Left"
                                 HorizontalContentAlignment="Stretch" IsEnabled="{Binding !Busy}"
                                 ToolTip.Tip="Choose a model" AutomationProperties.Name="Choose a model">

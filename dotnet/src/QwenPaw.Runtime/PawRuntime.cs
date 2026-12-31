@@ -9,7 +9,7 @@ namespace QwenPaw.Runtime;
 public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute);
 
 public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
-    bool IncludeWorkspace = true);
+    bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true);
 
 public sealed class ChatBusyException() : InvalidOperationException("This chat is already running.");
 
@@ -69,6 +69,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     {
         if (string.IsNullOrWhiteSpace(prompt) && attachments is not { Length: > 0 })
             throw new ArgumentException("Enter a message or attach a file.");
+        if (options?.AllowedTools is { } allowed) options = options with { AllowedTools = [.. allowed] };
         if (prompt.Length > 1_000_000 || attachments is { Length: > 10 }
             || attachments?.Sum(a => (long)a.DataBase64.Length) > 24 * 1024 * 1024)
             throw new ArgumentException("Message or attachments exceed the upload limit.");
@@ -140,10 +141,12 @@ public sealed partial class PawRuntime : IAsyncDisposable
         {
             using var workspaceLease = options.IncludeWorkspace ? WorkspaceLease.Acquire(_profile, agent.Id) : null;
             var workspace = options.IncludeWorkspace ? _workspace(agent) : null;
-            var context = workspace == null ? "" : BoundWorkspace(
+            var context = workspace == null || !options.IncludeWorkspaceContext ? "" : BoundWorkspace(
                 await workspace.BuildContextAsync(input, token).ConfigureAwait(false), provider);
             var settings = ScrollOptions.Load(_store, agent.Id);
+            var allowed = options.AllowedTools?.ToHashSet(StringComparer.Ordinal);
             var scroll = settings.Enabled && options.EnableTools && agent.ToolsEnabled &&
+                allowed?.Contains(RecallHistory.Definition.Name) != false &&
                 agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true
                 ? new ScrollContextManager(_store, chat, settings) : null;
             var tools = new Dictionary<string, ToolBinding>(StringComparer.Ordinal);
@@ -159,6 +162,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 foreach (var name in agent.DisabledTools ?? []) tools.Remove(name);
             }
             if (scroll != null) tools.Add(RecallHistory.Definition.Name, new(RecallHistory.Definition, scroll.Recall.ExecuteAsync));
+            if (allowed != null)
+                foreach (var name in tools.Keys.Where(name => !allowed.Contains(name)).ToArray()) tools.Remove(name);
             var definitions = tools.Values.Select(t => t.Definition).ToArray();
             var activeProvider = provider;
 

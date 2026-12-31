@@ -12,7 +12,15 @@ public sealed partial class Program
     {
         var id = Option(args, "--chat");
         var provider = Option(args, "--provider");
-        bool plain = args.Remove("--no-tools");
+        bool plain = Flag(args, "--no-tools");
+        var executable = Option(args, "--browser-executable");
+        bool visible = Flag(args, "--show-browser");
+        var origins = new List<string>();
+        while (Option(args, "--browser-origin") is { } origin) origins.Add(origin);
+        if ((executable != null || visible) && origins.Count == 0)
+            throw new ArgumentException("Supply at least one --browser-origin for browser access.");
+        if (origins.Count != 0 && (plain || Console.IsInputRedirected))
+            throw new ArgumentException("Browser access needs an interactive terminal and tools enabled.");
         var options = new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
             EnableTools: !plain, IncludeWorkspace: !plain);
         if (plain && args.Contains("--trust-mcp"))
@@ -22,6 +30,8 @@ public sealed partial class Program
         if (id != null && provider != null && chat.ProviderId != provider)
             Store.SaveChat(chat = chat with { ProviderId = provider });
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
+        if (origins.Count != 0)
+            host.Browser.Enable(chat.AgentId, new(executable, !visible, origins));
         while (Option(args, "--trust-mcp") is { } name)
         {
             var spec = host.Connectors(chat.AgentId).SingleOrDefault(c => c.Name == name)
@@ -34,6 +44,7 @@ public sealed partial class Program
             await using var file = File.OpenRead(path);
             files.Add(await PawHost.AttachmentAsync(path, file, token));
         }
+        if (args is ["--", ..]) args.RemoveAt(0);
         if (args.Count > 0 || files.Count > 0)
         {
             await SendAsync(chat, string.Join(" ", args), files.Count == 0 ? null : [.. files], options);
@@ -48,6 +59,17 @@ public sealed partial class Program
             var input = await Console.In.ReadLineAsync(token);
             if (input is null or "/exit" or "/quit") break;
             if (string.IsNullOrWhiteSpace(input)) continue;
+            if (input == "/browser-resume")
+            {
+                Print(host.Browser.Resume(chat.AgentId, chat.Id) ? "Browser resumed." : "No pending handoff.");
+                continue;
+            }
+            if (input == "/browser-close")
+            {
+                await host.Browser.CloseAsync(chat.AgentId, chat.Id);
+                Print("Browser closed.");
+                continue;
+            }
             if (input == "/new")
             {
                 chat = host.CreateChat(chat.AgentId, providerId: chat.ProviderId);

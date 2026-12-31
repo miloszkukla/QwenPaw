@@ -59,6 +59,20 @@ public sealed class WindowActions(Window owner) : IWindowActions
         await clipboard.SetTextAsync(text);
     }
 
+    public async Task<string?> PickAudioAsync()
+    {
+        var selection = await owner.StorageProvider.OpenFilePickerAsync(new()
+        {
+            Title = "Transcribe audio",
+            FileTypeFilter = [new FilePickerFileType("Audio")
+            {
+                Patterns = ["*.wav", "*.mp3", "*.flac", "*.ogg", "*.webm", "*.m4a", "*.aac"]
+            }]
+        });
+        using var file = selection.SingleOrDefault();
+        return file?.TryGetLocalPath();
+    }
+
     public async Task<IReadOnlyList<Attachment>> PickFilesAsync()
     {
         var selection = await owner.StorageProvider.OpenFilePickerAsync(new()

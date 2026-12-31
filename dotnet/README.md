@@ -28,6 +28,10 @@ Use Enter to send, Shift+Enter for another line and Escape to stop a response. C
 
 ![New conversation in dark mode](images/welcome.png)
 
+### Terminal
+
+Run `dotnet run --project src/QwenPaw.Cli -c Release -- tui` in an interactive terminal. Use `tui --resume <chat-id-prefix>` to reopen a conversation. Press Esc to interrupt generation and type `/help` for the chat and inspection commands. See the [terminal guide](src/QwenPaw.Tui/README.md).
+
 ### Model setup
 
 The default provider runs locally. Installation is explicit. The first command below downloads approximately 1.6 GB. It verifies the GGUF and the native runtime before use. Starting the app alone never installs a model.
@@ -48,6 +52,12 @@ dotnet run --project src/QwenPaw.Cli -c Release -- chat --provider codex "Reply 
 Codex uses the current CLI login and account allowance. Ephemeral CLI sessions share that login. This sends the supplied conversation context, workspace excerpts, tool descriptions and any subsequent tool results to the selected model. The Codex harness uses a temporary working directory with its own tools disabled. QwenPaw retains the transcript and handles tool approval. The preset requests `gpt-6.3-astra`, maximum reasoning effort and the fast service tier. Access depends on the signed-in account.
 
 Other choices include DashScope, Ollama, OpenAI chat and Responses endpoints, Anthropic and Gemini. Use `models catalog`, `models preset <id> [model]`, `models discover <id>` or `models add <id> <kind> <url> <model> [key-variable]`. Supply the name of an environment variable that holds the API key. Use `models use <id>` to change the current agent's default. See [provider contracts](src/QwenPaw.Providers/README.md).
+
+### Semantic search and audio
+
+In **Models → Embeddings**, choose a backend and vector size. **Test connection** sends a short sample. Saving enables semantic retrieval in the selected agent’s memory. Searches can send the query and note passages to that endpoint. Model-initiated searches require approval. Turn embeddings off for local keyword search.
+
+In **Models → Voice**, choose a local Whisper executable with a model file or an OpenAI-compatible transcription endpoint. The audio button in chat opens a recording and puts the transcript in an editable draft. A remote upload needs confirmation. The CLI writes the transcript to stdout. See the [media guide](src/QwenPaw.Media/README.md).
 
 ### Scroll
 
@@ -76,6 +86,8 @@ The default trigger is 80% of estimated model context. Scroll pre-trims old tool
 - [Scheduled tasks, MCP, channels and checkpoints](Integrations.md) describes the independent native adapters. Only one scheduler can own a profile at a time. Use `cron serve` or `serve` to process due jobs. Scheduled runs deny requests that need interactive approval. A stored MCP server must be explicitly trusted on connection.
 - [Inbox and background tasks](src/QwenPaw.Inbox/README.md) documents task ownership, artifacts and trace retention.
 - [Coding projects](src/QwenPaw.Coding/README.md) use the local Git executable. [Web search and page retrieval](src/QwenPaw.Web/README.md) are disabled by default.
+- [Browser automation](src/QwenPaw.Browser/README.md) uses an isolated Chromium profile for each chat. In **Connections → Browser**, choose a trusted executable and exact permitted origins. A grant lasts for this app session and every model action still needs approval. In the interactive CLI, repeat `--browser-origin https://example.org` for each origin on the `chat` command. Use `--show-browser` for handoffs, `/browser-resume` after your manual step and `/browser-close` to discard the chat’s browser.
+- Configure Telegram, Slack, Discord, Matrix, Mattermost or OneBot v11 under **Connections → Channels**. Enter exact sender and conversation IDs. A running listener sends replies automatically using a chat isolated from workspace tools. Run `channels list` for credential names. Use `channels configure <name> <senders> <conversations>` with comma-separated IDs. Matrix needs `--server` and `--bot-id`, Mattermost needs `--server` and OneBot needs `--bot-id` with an optional `--port`. Start an authorized connection with `channels listen <name>`.
 - [Loopback API](src/QwenPaw.Api/README.md) lists implemented routes and compatibility limits. Set a private `QWENPAW_API_TOKEN` before using `serve`. Only the health endpoints allow anonymous access.
 
 ## Tests

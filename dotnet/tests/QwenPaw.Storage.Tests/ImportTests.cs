@@ -222,6 +222,81 @@ public sealed class ImportTests : IDisposable
         Assert.Equal(["question", "answer"], _store.History(chat.Id).Select(m => m.Text));
     }
 
+    private void Session(string path, string json)
+    {
+        var file = Path.Combine(_source, "sessions", path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, json);
+    }
+
+    [Fact]
+    public void SessionJsonUsesTheRegistryOwnerAndSplitsParallelTools()
+    {
+        Registry(new { session_id = "room:1", user_id = "u/s", channel = "team:chat" });
+        Session("u--s_room--1.json", "old copy should be ignored");
+        Session("orphan.json", "no registry association");
+        Session("team--chat/u--s_room--1.json", """
+            {"agent":{"state":{"session_id":"other","context":[
+                {"role":"system","content":"hidden"},
+                {"role":"user","id":"r","content":"show notes","created_at":"2026-03-10T00:00:00Z"},
+                {"role":"assistant","id":"r","content":[
+                    {"type":"text","text":"I will read both."},
+                    {"type":"tool_call","id":"a","name":"read","input":{"x":1}},
+                    {"type":"tool_use","id":"b","name":"read","input":"{\"x\":2}"},
+                    {"type":"tool_result","id":"a","name":"read","output":[{"type":"text","text":"first"}]},
+                    {"type":"tool_result","id":"b","name":"read","output":"second","state":"failed"}]},
+                {"role":"user","metadata":{"qwenpaw_tag":"auto_continue"},"content":"keep going"},
+                {"role":"assistant","name":"external","content":[
+                    {"type":"hint","source":"internal","hint":"never include"},
+                    {"type":"hint","source":"qwenpaw_session_notice","hint":"visible"}]},
+                {"role":"user","metadata":{"qwenpaw_tag":"scroll_memory"},"content":"obsolete banner"}
+            ]}}}
+            """);
+        Assert.Equal(new ImportResult(1, 6, 0), _store.ImportUpstream(_source, "native"));
+        var chat = Assert.Single(_store.Chats("native"));
+        Assert.Equal("room:1", chat.SessionId);
+        Assert.Equal("u/s", chat.UserId);
+        var messages = _store.History(chat.Id);
+        Assert.Equal(messages.Count, messages.Select(m => m.Id).Distinct().Count());
+        Assert.Equal("r", messages[0].Id);
+        Assert.Equal(2026, messages[0].CreatedAt.Year);
+        Assert.Equal(2, messages[1].ToolCalls!.Length);
+        Assert.Equal("""{"x":2}""", messages[1].ToolCalls![1].Arguments);
+        Assert.Equal(("a", "first"), (messages[2].ToolCallId, messages[2].Text));
+        Assert.True(messages[3].IsError);
+        Assert.False(messages[4].IsRequest);
+        Assert.Equal("visible", messages[5].Text);
+        Assert.Equal(new ImportResult(0, 0, 1), _store.ImportUpstream(_source, "native"));
+    }
+
+    [Fact]
+    public void FlatOneXMemoryDropsMarksAndUntrustedHints()
+    {
+        Registry(new { id = "test", session_id = "one", user_id = "one", channel = "" });
+        Session("one.json", """
+            {"memory":{"content":[[{"role":"user","content":[{"type":"text","text":"question"}]},["a"]],
+                [{"role":"assistant","content":[{"type":"hint","hint":"hidden"}]},[]],
+                {"role":"assistant","content":"answer"}]}}
+            """);
+        Assert.Equal(2, _store.ImportUpstream(_source, "native").Messages);
+        Assert.Equal(["question", "answer"], _store.History("test").Select(m => m.Text));
+    }
+
+    [Fact]
+    public void AmbiguousSanitizedNamesAndLinkedChannelsCannotCrossOwners()
+    {
+        Registry(new { id = "a", session_id = "a:b" }, new { id = "b", session_id = "a--b" });
+        Session("a--b.json", "{}");
+        Assert.Throws<InvalidDataException>(() => _store.ImportUpstream(_source, "native"));
+        Assert.Empty(_store.Chats("native"));
+        Registry(new { id = "a", session_id = "a:b", channel = ".." });
+        Assert.Throws<InvalidDataException>(() => _store.ImportUpstream(_source, "native"));
+        if (OperatingSystem.IsWindows()) return;
+        Registry(new { id = "a", session_id = "a:b", channel = "console" });
+        Directory.CreateSymbolicLink(Path.Combine(_source, "sessions", "console"), _root.FullName);
+        Assert.Throws<InvalidDataException>(() => _store.ImportUpstream(_source, "native"));
+    }
+
     public void Dispose()
     {
         _store.Dispose();

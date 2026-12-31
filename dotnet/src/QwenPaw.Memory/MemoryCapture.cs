@@ -37,7 +37,7 @@ public sealed partial class MemoryService
         foreach (var message in history)
         {
             token.ThrowIfCancellationRequested();
-            if (message.Role is not (Role.Assistant or Role.User) || message.IsError || message.IsPartial ||
+            if ((!message.IsRequest && message.Role != Role.Assistant) || message.IsError || message.IsPartial ||
                 message.ToolCalls?.Length > 0 || string.IsNullOrWhiteSpace(message.Text) ||
                 string.IsNullOrWhiteSpace(message.Id) || WorkspaceService.ContainsCredentials(message.Text) ||
                 Acknowledgements.Contains(message.Text.Trim().TrimEnd('.', '!', '?')))

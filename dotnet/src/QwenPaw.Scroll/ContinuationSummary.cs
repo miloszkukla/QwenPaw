@@ -76,7 +76,7 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
             var body = msg.Role == Role.Assistant ? EvictionIndex.VisibleText(msg) : msg.Text;
             var calls = msg.ToolCalls == null ? "" : string.Join(' ', msg.ToolCalls.Select(c =>
                 $"{c.Name} {c.Id} {TextBounds.Clip(Redact(c.Arguments), 400)}"));
-            var priority = msg.Role == Role.User ? 0 : msg.Role == Role.Tool ? 2 : 1;
+            var priority = msg.IsRequest ? 0 : msg.Role == Role.Tool ? 2 : 1;
             var excerpt = TextBounds.Clip(Redact(body), priority == 0 ? 6000 : priority == 1 ? 1200 : 500);
             entries.Add((priority, seq, $"{stamp} {msg.ToolCallId} {calls} {excerpt}"));
         }

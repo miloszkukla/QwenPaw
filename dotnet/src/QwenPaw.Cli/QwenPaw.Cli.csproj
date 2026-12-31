@@ -10,6 +10,7 @@
     <ProjectReference Include="../QwenPaw.Portability/QwenPaw.Portability.csproj" />
     <ProjectReference Include="../QwenPaw.Host/QwenPaw.Host.csproj" />
     <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />
+    <ProjectReference Include="../QwenPaw.Tui/QwenPaw.Tui.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 </Project>

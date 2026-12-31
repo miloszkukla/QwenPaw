@@ -13,9 +13,10 @@ public sealed partial class ManagementPage
     private void Connections()
     {
         Add(Text("Connections for " + Agent.Name, "title"));
-        switch (Tabs("MCP servers", "Web tools", "Channels", "Plugins"))
+        switch (Tabs("MCP servers", "Web tools", "Browser", "Channels", "Plugins"))
         {
             case "Web tools": WebSettings(); break;
+            case "Browser": BrowserSettings(); break;
             case "Channels": Channels(); break;
             case "Plugins": Plugins(); break;
             default: McpServers(); break;
@@ -112,18 +113,26 @@ public sealed partial class ManagementPage
     private void Channels()
     {
         Add(Text("Start a listener to reply automatically to selected conversations. Channel replies have no workspace or tool access."));
-        foreach (var name in new[] { "telegram", "slack" })
+        foreach (var (name, platform, variables) in ChannelConfig.Platforms)
         {
-            var platform = name == "telegram" ? "Telegram" : "Slack";
-            var variables = name == "telegram" ? "TELEGRAM_BOT_TOKEN" : "SLACK_BOT_TOKEN and SLACK_APP_TOKEN";
             var owner = Host.ListeningAgent(name);
             var config = Host.Channel(_agentId, name);
             var senders = Entry(string.Join(", ", config.Senders));
             var conversations = Entry(string.Join(", ", config.Conversations));
             var mention = Toggle("Require a mention in groups", config.RequireMention);
-            var form = Stack(Columns(Field("Allowed sender IDs", senders), Field("Conversation IDs", conversations)), mention);
+            var follow = Toggle("Follow accepted threads without another mention", config.FollowThreads);
+            var server = Entry(config.Server, "https://example.org");
+            var account = Entry(config.BotId, name == "matrix" ? "@bot:example.org" : "Numeric QQ account ID");
+            var port = Entry(config.Port.ToString());
+            var form = Stack(Columns(Field("Allowed sender IDs", senders), Field("Conversation IDs", conversations)));
+            if (name is "mattermost" or "matrix") form.Children.Add(Field("Server URL", server));
+            if (name == "matrix") form.Children.Add(Field("Matrix bot ID", account));
+            if (name == "onebot")
+                form.Children.Add(Columns(Field("Bot account", account), Field("Loopback WebSocket port", port)));
+            form.Children.Add(name == "mattermost" ? follow : mention);
             form.IsEnabled = owner == null;
-            ChannelConfig Read() => new(name, Values(senders), Values(conversations), mention.IsChecked == true);
+            ChannelConfig Read() => new(name, Values(senders), Values(conversations), mention.IsChecked == true,
+                Optional(server), Optional(account), int.Parse(Value(port)), follow.IsChecked == true);
             var control = ActionButton(owner == null ? "Start listener" : "Stop listener", async () =>
             {
                 if (owner == null)

@@ -115,6 +115,12 @@ public static partial class UpstreamMigration
             }
         }
 
+        if (File.Exists(Path.Combine(root, prefix + "chats.json")))
+            snapshot.Tree(prefix + "sessions", (path, directory) =>
+                WorkspaceService.IsSafePackageSegment(Path.GetFileName(path)) &&
+                (directory ? !path[(prefix.Length + "sessions/".Length)..].Contains('/') :
+                    path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)), token);
+
         foreach (var folder in new[] { "memory", "digest" })
             snapshot.Tree(prefix + folder, (path, directory) =>
                 WorkspaceService.IsSafePackageSegment(Path.GetFileName(path)) &&

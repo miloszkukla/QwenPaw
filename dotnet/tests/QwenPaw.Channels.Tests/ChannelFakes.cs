@@ -26,7 +26,7 @@ internal sealed class BotEnvironment : IDisposable
     }
 }
 
-internal sealed record Request(Uri Url, string? Authorization, JsonElement Body);
+internal sealed record Request(Uri Url, string? Authorization, JsonElement Body, HttpMethod Method);
 
 internal sealed class FakeHttp(Func<Request, object> respond) : HttpMessageHandler
 {
@@ -35,10 +35,11 @@ internal sealed class FakeHttp(Func<Request, object> respond) : HttpMessageHandl
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        Assert.Equal(HttpMethod.Post, request.Method);
+        if (request.RequestUri?.Host is "api.telegram.org" or "slack.com")
+            Assert.Equal(HttpMethod.Post, request.Method);
         JsonElement body = request.Content?.Headers.ContentType?.MediaType == "application/json"
             ? await request.Content.ReadFromJsonAsync<JsonElement>(cancellationToken) : default;
-        var received = new Request(request.RequestUri!, request.Headers.Authorization?.ToString(), body);
+        var received = new Request(request.RequestUri!, request.Headers.Authorization?.ToString(), body, request.Method);
         Requests.Add(received);
         object response = respond(received);
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(response) };
@@ -61,6 +62,7 @@ internal sealed class FakeSocket(CancellationTokenSource stop, params object[] f
     private readonly Queue<byte[]> _frames = new(frames.Select(frame => JsonSerializer.SerializeToUtf8Bytes(frame)));
     private int _offset;
     public List<string> Acknowledged { get; } = [];
+    public List<JsonElement> Sent { get; } = [];
     public bool Disposed { get; private set; }
 
     public override Task<WebSocketReceiveResult> ReceiveAsync(
@@ -91,7 +93,9 @@ internal sealed class FakeSocket(CancellationTokenSource stop, params object[] f
         Assert.Equal(WebSocketMessageType.Text, messageType);
         Assert.True(endOfMessage);
         using var ack = JsonDocument.Parse(Encoding.UTF8.GetString(buffer));
-        Acknowledged.Add(ack.RootElement.GetProperty("envelope_id").GetString()!);
+        Sent.Add(ack.RootElement.Clone());
+        if (ack.RootElement.TryGetProperty("envelope_id", out var id))
+            Acknowledged.Add(id.GetString()!);
         return Task.CompletedTask;
     }
 

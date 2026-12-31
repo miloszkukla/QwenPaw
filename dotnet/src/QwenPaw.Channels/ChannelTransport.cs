@@ -5,12 +5,21 @@ using System.Text.Json.Serialization;
 
 namespace QwenPaw.Channels;
 
+using System.Net.WebSockets;
+
 internal sealed class ChannelTransport(HttpMessageHandler? handler) : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
+
+    // The bot authenticates after the upgrade. A redirect could change who receives the credential.
+    private static readonly HttpMessageInvoker WebSocketHandshake = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
 
     private readonly HttpClient _client = new(handler ?? new SocketsHttpHandler
     {
@@ -53,6 +62,37 @@ internal sealed class ChannelTransport(HttpMessageHandler? handler) : IDisposabl
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
         request.Content = body is null ? new FormUrlEncodedContent([]) : JsonContent.Create(body, options: JsonOptions);
 
+        var result = await SendRequestAsync(request, cancellationToken);
+        if (result.Field("ok").ValueKind != JsonValueKind.True)
+            throw new HttpRequestException("Channel API rejected the request.");
+        return result;
+    }
+
+    public static Uri ValidateBaseUri(Uri endpoint)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        if (!endpoint.IsAbsoluteUri || endpoint.UserInfo.Length != 0 || endpoint.Query.Length != 0 ||
+            endpoint.Fragment.Length != 0 || string.IsNullOrEmpty(endpoint.Host) ||
+            !(endpoint.Scheme == "https" || (endpoint.Scheme == "http" && endpoint.IsLoopback)))
+            throw new ArgumentException("Expected an HTTPS or loopback HTTP server base URL.", nameof(endpoint));
+        return endpoint.AbsolutePath.EndsWith('/') ? endpoint : new Uri(endpoint.AbsoluteUri + "/");
+    }
+
+    public async Task<JsonElement> RequestAsync(HttpMethod method, Uri url, string scheme, string credential,
+        object? body, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var request = new HttpRequestMessage(method, url);
+        request.Headers.Authorization = new AuthenticationHeaderValue(scheme, credential);
+        if (scheme == "Bot" && url.Host == "discord.com")
+            request.Headers.UserAgent.ParseAdd("DiscordBot (https://github.com/agentscope-ai/QwenPaw, 1.0)");
+        if (body != null)
+            request.Content = JsonContent.Create(body, options: JsonOptions);
+        return await SendRequestAsync(request, cancellationToken);
+    }
+
+    private async Task<JsonElement> SendRequestAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
         // Telegram credentials are in the URL. Never propagate the request URI or a raw error body.
         HttpResponseMessage response;
         try
@@ -72,11 +112,49 @@ internal sealed class ChannelTransport(HttpMessageHandler? handler) : IDisposabl
         {
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException("Channel HTTP request failed.", null, response.StatusCode);
-            JsonElement result = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cancellationToken);
-            if (result.Field("ok").ValueKind != JsonValueKind.True)
-                throw new HttpRequestException("Channel API rejected the request.");
-            return result;
+            return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, cancellationToken);
         }
+    }
+
+    public static async Task<WebSocket> ConnectAsync(Uri url, CancellationToken cancellationToken)
+    {
+        var socket = new ClientWebSocket();
+        try
+        {
+            await socket.ConnectAsync(url, WebSocketHandshake, cancellationToken);
+            return socket;
+        }
+        catch
+        {
+            socket.Dispose();
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new WebSocketException("Channel WebSocket connection failed.");
+        }
+    }
+
+    public static async Task<JsonElement?> ReadAsync(WebSocket socket, CancellationToken cancellationToken)
+    {
+        var buffer = new byte[8192];
+        using var data = new MemoryStream();
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var part = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
+            if (part.MessageType == WebSocketMessageType.Close)
+                return null;
+            if (part.MessageType != WebSocketMessageType.Text || data.Length + part.Count > 1024 * 1024)
+                throw new InvalidDataException("Invalid channel WebSocket frame.");
+            data.Write(buffer, 0, part.Count);
+            if (part.EndOfMessage)
+                return JsonSerializer.Deserialize<JsonElement>(data.GetBuffer().AsSpan(0, (int)data.Length));
+        }
+    }
+
+    public static Task SendAsync(WebSocket socket, object frame, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var data = JsonSerializer.SerializeToUtf8Bytes(frame);
+        return socket.SendAsync(new ArraySegment<byte>(data), WebSocketMessageType.Text, true, cancellationToken);
     }
 
     public static IEnumerable<string> Chunks(string text, int limit)

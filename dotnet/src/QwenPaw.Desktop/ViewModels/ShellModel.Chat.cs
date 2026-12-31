@@ -26,6 +26,32 @@ public sealed partial class ShellModel
     });
 
     [RelayCommand]
+    private Task TranscribeAsync(CancellationToken cancellationToken) => GuardAsync(async () =>
+    {
+        var key = DraftKey;
+        var voice = Host.Voice(Agent.Id);
+        if (voice == null || await Actions.PickAudioAsync() is not { } path || key != DraftKey) return;
+        if (voice.Remote is { } remote && !await Actions.ConfirmAsync("Send audio for transcription?",
+            $"Send {Path.GetFileName(path)} to {remote.BaseUrl} using {remote.Model}?", "Transcribe")) return;
+        if (key != DraftKey || voice != Host.Voice(Agent.Id)) return;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Lifetime);
+        var text = await voice.CreateClient().TranscribeFileAsync(path, stop.Token);
+        stop.Token.ThrowIfCancellationRequested();
+        static string Append(string draft, string transcript) => draft.Length == 0 ? transcript : draft + "\n" + transcript;
+        if (key == DraftKey)
+        {
+            Draft = Append(Draft, text);
+            FocusRequested?.Invoke();
+        }
+        else
+        {
+            var old = _drafts.GetValueOrDefault(key);
+            _drafts[key] = (Append(old.Draft ?? "", text), old.Files ?? []);
+            Report("The transcript is in the original conversation’s draft.", false);
+        }
+    });
+
+    [RelayCommand]
     private void MoreMessages() => Guard(() =>
     {
         if (Chat == null || !HasPrevious || Messages.Count == 0) return;
@@ -211,6 +237,7 @@ public sealed partial class ShellModel
                 $"This permanently removes “{target.Name}” and its Scroll history.", "Delete")) return;
         Host.Store.DeleteChat(target.Id);
         _drafts.Remove(target.Id);
+        await Host.Browser.CloseAsync(target.AgentId, target.Id);
         if (Chat?.Id == target.Id) SelectChat(null, save: false);
         else Refresh();
     });

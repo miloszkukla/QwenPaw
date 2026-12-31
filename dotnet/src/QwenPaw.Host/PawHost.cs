@@ -2,11 +2,11 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using QwenPaw.Browser;
 using QwenPaw.Checkpoints;
 using QwenPaw.Core;
 using QwenPaw.Inbox;
 using QwenPaw.Local;
-using QwenPaw.Memory;
 using QwenPaw.Plugins;
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
@@ -21,7 +21,6 @@ public sealed partial class PawHost : IAsyncDisposable
         "You are QwenPaw, a personal assistant. Answer clearly in the user's language. " +
         "Use tools when needed. Ask before consequential actions. Never invent results.";
     private readonly ConcurrentDictionary<(string Id, bool Shell), WorkspaceService> _files = new();
-    private readonly ConcurrentDictionary<(string Id, bool Shell), MemoryService> _memory = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly Lazy<JobScheduler> _scheduler;
     private Task? _scheduled;
@@ -34,6 +33,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public BackgroundTasks Tasks { get; }
     public ModelRouter Models { get; }
     public PluginCatalog Plugins { get; }
+    public BrowserService Browser { get; } = new();
     public JobScheduler Scheduler => _scheduler.Value;
     public static string DefaultRoot => Environment.GetEnvironmentVariable("QWENPAW_DOTNET_HOME") is { Length: > 0 } root
         ? root : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QwenPaw.NET");
@@ -153,14 +153,6 @@ public sealed partial class PawHost : IAsyncDisposable
         });
     }
 
-    public MemoryService Memory(string id, bool summarize = false)
-    {
-        var agent = Agent(id);
-        if (summarize) return new(Workspace(id), (prompt, token) =>
-            Runtime.GenerateTextAsync(Provider(agent.ProviderId), prompt, token));
-        return _memory.GetOrAdd((id, agent.ShellEnabled), _ => new(Workspace(id)));
-    }
-
     private async Task CaptureIfDueAsync(ChatSpec chat, CancellationToken token)
     {
         if (chat.Channel != "console" || chat.Source != "chat" || Store.Setting("memory-auto:" + chat.AgentId) != "1")
@@ -205,6 +197,7 @@ public sealed partial class PawHost : IAsyncDisposable
             if (_scheduler.IsValueCreated) Scheduler.Dispose();
             await Tasks.DisposeAsync().ConfigureAwait(false);
             await Runtime.DisposeAsync().ConfigureAwait(false);
+            await Browser.DisposeAsync().ConfigureAwait(false);
             foreach (var key in _mcp.Keys)
                 await DisconnectAsync(key.Agent, key.Name).ConfigureAwait(false);
             await Models.DisposeAsync().ConfigureAwait(false);

@@ -86,9 +86,11 @@ public sealed class Echo : IMcpAuthorizer
 
 Discovery is required before calls. An empty `AllowedTools` denies every tool. A null value admits all discovered names to the catalog, subject to the authorizer. A tool has a normalized `Name`, original `ServerToolName` and JSON schema. The connection serializes operations and clears the catalog on failed refresh. Avoid re-entering the same connection in the authorizer. Treat tool descriptions, results and schemas as untrusted input. The adapter covers tools, with no OAuth login, prompt or resource API.
 
-## Telegram and Slack
+## Messaging channels
 
-The adapters support incoming and outgoing text. Telegram uses long polling with `TELEGRAM_BOT_TOKEN`. Use a single poller with the webhook disabled. Slack uses Socket Mode with `SLACK_APP_TOKEN` and the Web API with `SLACK_BOT_TOKEN`. Supply tokens through the process environment. Replace the sample IDs with exact platform IDs. Inbound messages must match both allowlists. Outbound calls check the destination conversation. Empty lists deny access.
+All six adapters implement `ITextChannel`. Create one instance per configured bot and keep it alive for both receiving and sending. Pass the receiving instance to the reply path, especially for OneBot, where API acknowledgements arrive on the inbound socket. The host owns the mapping between bot instance, workspace and user.
+
+`ChannelAccess` compares exact, case-sensitive platform IDs. Inbound messages must match both the sender and conversation allowlists. Outbound calls check the destination conversation. Empty lists deny access. Replace the sample IDs with your own. Resolve credentials from the environment, with separate variable names per bot when needed.
 
 ```csharp
 using QwenPaw.Channels;
@@ -101,27 +103,50 @@ public sealed class Bot(Func<IncomingMessage, CancellationToken, Task> enqueue) 
     {
         "telegram" => new TelegramChannel(new ChannelAccess(["42"], ["-1001"]), requireMention: true),
         "slack" => new SlackChannel(new ChannelAccess(["U123"], ["C123"])),
+        "discord" => new DiscordChannel(new ChannelAccess(["42"], ["51", "53"]), requireMention: true),
+        "matrix" => new MatrixChannel(new ChannelAccess(["@alice:example.org"], ["!room:example.org"]),
+            new Uri("https://matrix.example.org"), "@bot:example.org"),
+        "mattermost" => new MattermostChannel(new ChannelAccess(["userID"], ["channelID"]),
+            new Uri("https://chat.example.org")),
+        "onebot" => new OneBotChannel(new ChannelAccess(["42"], ["42", "group:17"]),
+            selfId: 123, port: 6199, requireMention: true),
         _ => throw new ArgumentOutOfRangeException(nameof(service))
     };
 
-    public async Task ListenAsync(string service, CancellationToken stop)
-    {
-        using var channel = Open(service);
+    public async Task ListenAsync(ITextChannel channel, CancellationToken stop) =>
         await channel.RunAsync(this, stop);
-    }
 
-    public static async Task<IReadOnlyList<string>> ReplyAsync(
-        IncomingMessage accepted, string reply, CancellationToken ct)
+    public static Task<IReadOnlyList<string>> ReplyAsync(
+        ITextChannel channel, IncomingMessage accepted, string reply, CancellationToken ct)
     {
-        using var channel = Open(accepted.Channel);
-        return await channel.SendAsync(accepted.Target, reply, ct);
+        if (channel.Name != accepted.Channel)
+            throw new InvalidOperationException("The reply must use the receiving channel.");
+        return channel.SendAsync(accepted.Target, reply, ct);
     }
 }
 ```
 
-`ListenAsync` connects to the selected service. `ReplyAsync` sends real messages when invoked. Persist or enqueue each accepted event quickly before returning from `HandleAsync` so acknowledgement can follow. Deduplicate using the bot identity, `Channel` and `EventId`. Enforce session grants separately from the adapter's routing key. `Target` retains the Telegram topic or Slack thread. Long replies can yield several receipt IDs and may be partially delivered if a request fails.
+| Adapter | Default credential variables | Setup and addressing |
+| --- | --- | --- |
+| Telegram | `TELEGRAM_BOT_TOKEN` | Disable webhooks and use a single long poller. Allowlist chat IDs, including the minus sign for groups. Replies preserve the topic. |
+| Slack | `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` | Enable Socket Mode and subscribe to the intended message and mention events. Allowlist conversation IDs. Replies preserve the thread. |
+| Discord | `DISCORD_TOKEN` | Enable the Message Content intent and grant View Channel, Send Messages and Send Messages in Threads where needed. Allowlist the actual channel or thread ID as `ConversationId`. Leave `ThreadId` null. |
+| Matrix | `MATRIX_ACCESS_TOKEN` | Supply a homeserver base URI, the bot's full user ID, exact sender IDs and joined unencrypted room IDs. The account must match `whoami`. |
+| Mattermost | `MATTERMOST_BOT_TOKEN` | Supply a server base URI including any deployment subpath. The adapter appends `api/v4/`. Use user and channel IDs. Group replies retain the original root post. |
+| OneBot v11 | `ONEBOT_ACCESS_TOKEN` | Configure a Universal reverse WebSocket peer at `ws://127.0.0.1:6199/ws`. Supply the bot's numeric QQ ID as `selfId` and send the same `X-Self-ID` header. Allowlist direct QQ IDs and `group:<id>` separately. |
 
-Use one receiver per bot. Cancel and await it before disposal. The host handles retry after transport errors, durable deduplication and recovery. These libraries do not provide media transfer or a durable outbox.
+### Protocol options
+
+- `DiscordChannel(access, requireMention: false, acceptBotMessages: false, botTokenVariable: "DISCORD_TOKEN")` uses one Gateway shard, heartbeats, reconnect and session resumption. It suppresses outbound pings. Session and duplicate tracking are in memory.
+- `MatrixChannel(access, homeserver, userId, requireMention: true, accessTokenVariable: "MATRIX_ACCESS_TOKEN", since: null)` skips the initial historical batch on a fresh start. Save `NextBatch` per homeserver, account and device, then pass it as `since` to resume. Handle duplicate event IDs after a failed batch. The adapter checks room state before each send and refuses encrypted or incomplete room state. It does not join invites, decrypt messages or backfill truncated timelines.
+- `MattermostChannel(access, endpoint, threadFollowWithoutMention: false, botTokenVariable: "MATTERMOST_BOT_TOKEN")` checks REST identity and authenticates a WebSocket. Group messages require a mention. Opting into thread following allows later posts in a previously accepted group thread without another mention. Direct messages keep a channel session.
+- `OneBotChannel(access, selfId, port: 6199, requireMention: false, shareSessionInGroup: false, accessTokenVariable: "ONEBOT_ACCESS_TOKEN", apiTimeout: null)` binds IPv4 loopback at `/ws` or `/ws/`. Use an Authorization header with the Bearer or Token scheme. Query credentials are rejected. The adapter accepts one peer at a time, parses CQ strings and segment arrays, and uses per-sender group sessions unless sharing is enabled. Send on the connected instance. Each action needs a matching echo and receipt within 30 seconds by default. A disconnect or timeout can leave delivery uncertain.
+
+For Matrix and Mattermost, use a trusted HTTPS server or loopback HTTP endpoint. Credentials stay on the configured service and HTTP redirects are disabled. Keep tokens out of URLs, logs and stored routing data.
+
+`ListenAsync` starts the receiver. `ReplyAsync` sends real messages when invoked. Persist or enqueue each accepted event quickly before returning from `HandleAsync` so acknowledgement can follow. Deduplicate using the bot identity, `Channel` and `EventId`. Enforce session grants separately from routing keys. Long replies can yield several receipt IDs and may be partially delivered if a request fails.
+
+Use one receiver per bot. Cancel and await it before disposal. The host handles retry after transport errors, durable deduplication and recovery. These text adapters do not provide media transfer or a durable outbox.
 
 ## File checkpoints
 

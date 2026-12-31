@@ -7,10 +7,49 @@ using QwenPaw.Scroll;
 
 namespace QwenPaw.Host;
 
-public sealed record ChannelConfig(string Name, string[] Senders, string[] Conversations, bool RequireMention = true)
+public sealed record ChannelConfig(string Name, string[] Senders, string[] Conversations, bool RequireMention = true,
+    string? Server = null, string? BotId = null, int Port = 6199, bool FollowThreads = false)
 {
-    public ITextChannel Open()
+    public static IReadOnlyList<(string Id, string Title, string Credentials)> Platforms { get; } =
+    [
+        ("telegram", "Telegram", "TELEGRAM_BOT_TOKEN"),
+        ("slack", "Slack", "SLACK_BOT_TOKEN and SLACK_APP_TOKEN"),
+        ("discord", "Discord", "DISCORD_TOKEN"),
+        ("matrix", "Matrix", "MATRIX_ACCESS_TOKEN"),
+        ("mattermost", "Mattermost", "MATTERMOST_BOT_TOKEN"),
+        ("onebot", "OneBot v11", "ONEBOT_ACCESS_TOKEN")
+    ];
+
+    public void Validate()
     {
+        if (!Platforms.Any(p => p.Id == Name)) throw new ArgumentException("Unsupported messaging channel.");
+        if (Senders.Concat(Conversations).Any(id => string.IsNullOrWhiteSpace(id) || id.Any(char.IsControl)))
+            throw new ArgumentException("Choose exact sender and conversation IDs.");
+        if (Name is "matrix" or "mattermost")
+        {
+            if (!Uri.TryCreate(Server, UriKind.Absolute, out var uri) || uri.UserInfo != "" ||
+                uri.Query != "" || uri.Fragment != "" || uri.Host == "" ||
+                !(uri.Scheme == "https" || uri.Scheme == "http" && uri.IsLoopback))
+                throw new ArgumentException("Use an HTTPS or loopback HTTP server URL without credentials.");
+        }
+        else if (Server != null) throw new ArgumentException("This channel does not use a custom server.");
+        if (Name == "matrix" && (BotId is not ['@', ..] || BotId.IndexOf(':') < 2 || BotId.EndsWith(':')
+            || BotId.Any(char.IsWhiteSpace))) throw new ArgumentException("Enter a full Matrix bot ID such as @bot:example.org.");
+        if (Name == "onebot" && (!long.TryParse(BotId, out long id) || id <= 0 || Port is < 1 or > 65535))
+            throw new ArgumentException("OneBot needs a positive QQ account number and a port from 1 to 65535.");
+        if (Name is not ("matrix" or "onebot") && BotId != null)
+            throw new ArgumentException("This channel discovers its own account ID.");
+        if (Name != "mattermost" && FollowThreads)
+            throw new ArgumentException("Following group threads is a Mattermost option.");
+    }
+
+    internal string? AccountScope() => Server == null && BotId == null ? null :
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+            new[] { Name, Server == null ? null : new Uri(Server).AbsoluteUri.TrimEnd('/'), BotId })));
+
+    public ITextChannel Open(string? since = null)
+    {
+        Validate();
         if (Senders.Length == 0 || Conversations.Length == 0)
             throw new ArgumentException("Choose authorized senders and conversations before connecting.");
         var access = new ChannelAccess(Senders, Conversations);
@@ -18,12 +57,16 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
         {
             "telegram" => new TelegramChannel(access, RequireMention),
             "slack" => new SlackChannel(access, RequireMention),
+            "discord" => new DiscordChannel(access, RequireMention),
+            "matrix" => new MatrixChannel(access, new Uri(Server!), BotId!, RequireMention, since: since),
+            "mattermost" => new MattermostChannel(access, new Uri(Server!), FollowThreads),
+            "onebot" => new OneBotChannel(access, long.Parse(BotId!), Port, RequireMention),
             _ => throw new ArgumentException("Unsupported messaging channel.")
         };
     }
 }
 
-public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel channel) : IChannelHandler
+public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel channel, string? account = null) : IChannelHandler
 {
     private readonly SemaphoreSlim _queue = new(1, 1);
 
@@ -35,13 +78,14 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
         await _queue.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            var session = account == null ? message.SessionId : account + ":" + message.SessionId;
             var key = "received:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
-                JsonSerializer.Serialize(new[] { agentId, message.Channel, message.SessionId, message.SenderId, message.EventId }))));
+                JsonSerializer.Serialize(new[] { agentId, message.Channel, session, message.SenderId, message.EventId }))));
             if (host.Store.Setting(key) != null) return;
-            var chat = host.Store.FindChat(agentId, message.SessionId, message.SenderId, message.Channel);
+            var chat = host.Store.FindChat(agentId, session, message.SenderId, message.Channel);
             if (chat == null)
             {
-                chat = ChatSpec.Create(agentId, $"{channel.Name} · {message.SenderId}", message.SessionId,
+                chat = ChatSpec.Create(agentId, $"{channel.Name} · {message.SenderId}", session,
                     message.SenderId, message.Channel, "channel") with { GroupId = channel.Name };
                 host.Store.SaveChat(chat);
             }
@@ -127,15 +171,22 @@ public sealed partial class PawHost
     public void SaveChannel(string agentId, ChannelConfig config)
     {
         Agent(agentId);
-        if (config.Name is not ("telegram" or "slack")) throw new ArgumentException("Unsupported channel.");
+        config.Validate();
         Store.SetSetting($"channel:{agentId}:{config.Name}", JsonSerializer.Serialize(config));
     }
 
     public async Task ListenAsync(string agentId, ChannelConfig config, CancellationToken token)
     {
         Agent(agentId);
-        using var channel = config.Open();
+        config.Validate();
+        var scope = config.AccountScope();
+        var cursor = $"matrix-since:{agentId}:{scope}";
+        using var channel = config.Open(config.Name == "matrix" ? Store.Setting(cursor) : null);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, token);
-        await channel.RunAsync(new ChannelBridge(this, agentId, channel), linked.Token).ConfigureAwait(false);
+        try { await channel.RunAsync(new ChannelBridge(this, agentId, channel, scope), linked.Token).ConfigureAwait(false); }
+        finally
+        {
+            if (channel is MatrixChannel { NextBatch: { } since }) Store.SetSetting(cursor, since);
+        }
     }
 }

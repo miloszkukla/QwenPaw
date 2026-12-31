@@ -212,5 +212,25 @@ public sealed class MigrationTests : IDisposable
         Assert.Equal(before, SourceHashes());
     }
 
+    [Fact]
+    public void LegacySessionIsBoundToTheReviewedCopy()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Put("agent.json", """{"id":"solo","name":"Solo"}""");
+        Put("chats.json", """{"chats":[{"session_id":"one","user_id":"me","channel":"console"}]}""");
+        Put("sessions/console/me_one.json", """{"state":{"context":[{"role":"user","content":"before"}]}}""");
+        var plan = UpstreamMigration.Preview(Source, token);
+        Assert.Equal(1, Assert.Single(plan.Agents).Messages);
+        Put("sessions/console/me_one.json", """{"state":{"context":[{"role":"user","content":"changed"}]}}""");
+        Assert.Throws<InvalidDataException>(() => UpstreamMigration.Apply(Source, Destination, plan.Fingerprint, token));
+        var before = SourceHashes();
+        var current = UpstreamMigration.Preview(Source, token);
+        UpstreamMigration.Apply(Source, Destination, current.Fingerprint, token);
+        using var store = new PawStore(Destination);
+        var chat = Assert.Single(store.Chats("solo"));
+        Assert.Equal("changed", Assert.Single(store.History(chat.Id)).Text);
+        Assert.Equal(before, SourceHashes());
+    }
+
     public void Dispose() => Directory.Delete(_root, recursive: true);
 }

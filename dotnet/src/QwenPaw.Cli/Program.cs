@@ -17,6 +17,13 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
     private static void Json<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, PawHost.Json));
     private static void Print(string? value) => Console.WriteLine(Clean(value));
     private static string Clean(string? value) => new((value ?? "").Where(c => !char.IsControl(c) || c is '\n' or '\t').ToArray());
+    private static bool Flag(List<string> args, string name)
+    {
+        int index = args.IndexOf(name);
+        if (index < 0 || args.IndexOf("--") is >= 0 and var end && end < index) return false;
+        args.RemoveAt(index);
+        return true;
+    }
     private static string? Option(List<string> args, string name)
     {
         int end = args.IndexOf("--");
@@ -50,6 +57,12 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 return 0;
             }
             await using var app = new PawHost(profile);
+            if (list is ["tui", ..])
+            {
+                var resume = Option(list, "--resume");
+                if (list.Count != 1) throw new ArgumentException("Usage: tui [--resume <chat id>]");
+                return await Tui.TerminalApp.RunAsync(app, agent, resume, stop.Token);
+            }
             var program = new Program(app, agent ?? app.CurrentAgent.Id, stop.Token);
             await program.DispatchAsync([.. list]);
             return 0;
@@ -107,6 +120,12 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 return;
             case ["memory", .. var memory]:
                 await MemoryAsync(memory);
+                return;
+            case ["embeddings", .. var embeddings]:
+                await EmbeddingsAsync([.. embeddings]);
+                return;
+            case ["voice", .. var voice]:
+                await VoiceAsync([.. voice]);
                 return;
             case ["files", .. var files]:
                 await FilesAsync(files);
@@ -177,6 +196,13 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
 
         init | doctor                                  Show profile and model readiness
         chat [--chat <id>] [--provider <id>] [prompt]  Omit prompt to chat interactively
+        tui [--resume <chat id>]                      Open the full-screen terminal
+        chat --browser-origin <origin> [--browser-executable <path>] [--show-browser] [prompt]
+        embeddings show | check | off
+        embeddings set <backend> <url> <model> <dimensions> [--key-env <name>] [--send-dimensions]
+        voice show | off | transcribe <file>
+        voice remote <url> <model> [--key-env <name>] [--language <code>]
+        voice local <whisper-cli> <model file> [--ffmpeg <path>] [--language <code>]
              [--attach <path>] [--trust-mcp <name>]     Repeat for additional files or servers
              [--no-tools]                               Omit tools and automatic workspace context
         agents list | use <id> | add <id> <name> <provider> [instructions]
@@ -197,7 +223,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         cron history|pause|resume|run|delete <id> | serve | tools on|off
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
         mcp discover <name> --trust | remove <name>
-        channels show|listen telegram|slack | configure telegram|slack <sender-ids> <conversation-ids>
+        channels list | show|listen <channel>
+        channels configure <channel> <sender-ids> <conversation-ids> [--server <url>] [--bot-id <id>]
+                           [--port <port>] [--no-mention] [--follow-threads]
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
         task list | show <id> | run <caller-chat> <target-agent> <prompt>

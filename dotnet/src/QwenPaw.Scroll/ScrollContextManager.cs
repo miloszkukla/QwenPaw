@@ -152,7 +152,7 @@ public sealed class ScrollContextManager
         var reserve = (int)Math.Min(40_000, Math.Max(size * _options.ReserveRatio, Math.Min(10_000, size * .1)));
         var rows = LiveRows(token);
         if (rows.Count > 0) _pendingThrough = rows[^1].Seq;
-        int active = Math.Max(0, rows.FindLastIndex(r => r.Message.Role == Role.User));
+        int active = Math.Max(0, rows.FindLastIndex(r => r.Message.IsRequest));
         var protectedResults = rows.Where(r => r.Message.Role == Role.Tool).TakeLast(5)
             .Select(r => r.Seq).ToHashSet();
         var system = new ChatMessage(Role.System, instructions);
@@ -199,7 +199,7 @@ public sealed class ScrollContextManager
             var reserved = tail.Skip(active).Sum(Count);
             while (start > 0)
             {
-                int previous = rows.FindLastIndex(start - 1, r => r.Message.Role == Role.User);
+                int previous = rows.FindLastIndex(start - 1, r => r.Message.IsRequest);
                 if (previous < 0) break;
                 var extra = tail.GetRange(previous, start - previous).Sum(Count);
                 if (reserved + extra > reserve || force && previous == 0) break;
@@ -270,7 +270,7 @@ public sealed class ScrollContextManager
         {
             token.ThrowIfCancellationRequested();
             var message = row.Message;
-            if (message.IsPartial || message.Role == Role.System) continue;
+            if (message.IsPartial || message.Role == Role.System || message.ContextTag == "scroll_memory") continue;
             if (message.Role == Role.Tool)
             {
                 if (pending == null || message.ToolCallId == null || !pending.Remove(message.ToolCallId)) continue;
@@ -307,7 +307,7 @@ public sealed class ScrollContextManager
             END OF ARCHIVED INDEX
             The current live turn follows. Answer the latest live user request.
             </system-info>
-            """);
+            """) { ContextTag = "scroll_memory" };
     }
 
     private ChatMessage Project(HistoryRow row)

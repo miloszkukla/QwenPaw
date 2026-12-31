@@ -34,7 +34,8 @@ public sealed class BackgroundTasks : IAsyncDisposable
 
     public TaskRecord Submit(string callerChatId, string targetChatId, string prompt, Attachment[]? attachments = null,
         string? title = null, string? clientRequestId = null, string? parentTaskId = null,
-        double timeoutSeconds = 3600, bool notifyUser = false, JsonElement? metadata = null, bool interactive = false)
+        double timeoutSeconds = 3600, bool notifyUser = false, JsonElement? metadata = null, bool interactive = false,
+        string[]? allowedTools = null, bool includeWorkspaceContext = true)
     {
         lock (_gate)
         {
@@ -48,7 +49,8 @@ public sealed class BackgroundTasks : IAsyncDisposable
             try
             {
                 live = _runtime.Start(target.Id, prompt, attachments,
-                    new RunOptions(Interactive: interactive, AllowDelegation: false));
+                    new RunOptions(Interactive: interactive, AllowDelegation: false, AllowedTools: allowedTools,
+                        IncludeWorkspaceContext: includeWorkspaceContext));
                 task = Inbox.Bind(task, live.Snapshot.Info.Id);
                 if (task.State != TaskState.Running)
                 {

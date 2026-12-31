@@ -40,6 +40,13 @@ public sealed record ChatMessage(
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ContextTag { get; init; }
+
+    // Model-facing user messages can be continuation instructions within an active turn.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsRequest => Role == Role.User && ContextTag is not
+        ("auto_continue" or "loop_continuation" or "rubric_evaluation" or "task_notification" or "scroll_memory");
 }
 
 public sealed record HistoryRow(long Seq, ChatMessage Message);

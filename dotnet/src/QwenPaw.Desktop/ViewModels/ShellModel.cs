@@ -14,6 +14,7 @@ public interface IWindowActions
     Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false);
     Task CopyAsync(string text);
     Task<IReadOnlyList<Attachment>> PickFilesAsync();
+    Task<string?> PickAudioAsync();
     Task<bool> SaveAsync(string name, string text);
 }
 
@@ -83,6 +84,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool InChat => Page == "Chat";
     public bool Welcome => Messages.Count == 0 && !Busy;
     public bool HasChat => Chat != null;
+    public bool VoiceReady => Host.Store.Setting("voice:" + Agent.Id) != null;
     public bool Archived => Chat?.Archived == true;
     public string Header => InChat ? Chat?.Name ?? "New chat" : Page;
     public string ModelLabel => Provider.Id == ModelRouter.Local.Id ? "QwenPaw-Flash 2B" :
@@ -173,7 +175,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         UpdateSidebar();
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(PinLabel), nameof(ArchiveLabel),
-            nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel));
+            nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
+            nameof(VoiceReady));
     }
 
     public void Report(string? message, bool error = true)

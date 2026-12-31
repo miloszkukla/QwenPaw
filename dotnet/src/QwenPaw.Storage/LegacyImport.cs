@@ -18,7 +18,7 @@ public sealed partial class PawStore
         if (!columns.IsSupersetOf(["seq", "session_id", "kind"]))
             throw new InvalidDataException("This Scroll history is missing required columns.");
         string[] fields = ["agent_id", "role", "content", "name", "tool_call_id", "tool_input",
-            "tool_state", "blocks", "created_at", "dedup_key", "headline"];
+            "tool_state", "blocks", "created_at", "dedup_key", "headline", "metadata"];
         var optional = fields.Select(name => columns.Contains(name) ? name : $"NULL AS {name}");
         return $"(SELECT seq, session_id, kind, {string.Join(", ", optional)} FROM conversation_history)";
     }
@@ -46,7 +46,7 @@ public sealed partial class PawStore
         var count = 0;
         var sql = $"""
             SELECT seq, kind, role, content, name, tool_call_id, tool_input, tool_state,
-                blocks, created_at, dedup_key, headline
+                blocks, created_at, dedup_key, headline, metadata
             FROM {LegacyProjection(source)} WHERE {LegacyFilter} AND session_id = $2 ORDER BY seq
             """;
         foreach (var row in source.Query(sql, reader =>
@@ -65,7 +65,8 @@ public sealed partial class PawStore
                 Blocks = Text(8),
                 Created = Text(9),
                 Key = Text(10),
-                Headline = Text(11)
+                Headline = Text(11),
+                Metadata = Text(12)
             };
         }, chat.AgentId, chat.SessionId))
         {
@@ -91,11 +92,15 @@ public sealed partial class PawStore
                     text = $"⟦ {row.Headline} ⟧\n{text}";
             }
 
+            using var metadata = string.IsNullOrWhiteSpace(row.Metadata) ? null : JsonDocument.Parse(row.Metadata);
+            var tag = Field(metadata?.RootElement ?? default, "qwenpaw_tag");
+            if (tag == "scroll_memory") continue;
             var message = new ChatMessage(role, text, calls.Count == 0 ? null : calls.ToArray(),
                 role == Role.Tool ? row.ToolId : null, role == Role.Tool ? row.Name : null,
                 IsError: row.State is "failed" or "error" or "cancelled") with
             {
                 Id = string.IsNullOrWhiteSpace(row.Key) ? $"legacy-{row.Seq}" : row.Key,
+                ContextTag = tag,
                 CreatedAt = Timestamp(row.Created, chat.CreatedAt)
             };
             ImportMessage(db, chat.Id, message);

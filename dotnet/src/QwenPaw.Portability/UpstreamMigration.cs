@@ -154,6 +154,7 @@ public static partial class UpstreamMigration
             foreach (var file in new[] { "chats.json", "history.db", "transcript_catalog.db" })
                 if (File.Exists(Path.Combine(root, file))) included.Add(file);
             if (Directory.Exists(Path.Combine(root, "transcripts"))) included.Add("transcripts/");
+            if (Directory.Exists(Path.Combine(root, "sessions"))) included.Add("sessions/");
             if (result.Skipped > 0) warnings.Add($"Skipped {result.Skipped} duplicate conversations for {agent.Id}.");
         }
         return new MigrationAgent(agent.Id, name, documents, skills, jobs, chats, messages,

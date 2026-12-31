@@ -20,15 +20,23 @@ public static partial class UpstreamMigration
             throw new InvalidDataException("Invalid upstream chat registry.");
         var ids = new HashSet<string>();
         var rename = new Dictionary<string, string>();
+        var generated = 0;
         foreach (var entry in entries)
         {
+            if (entry is JsonObject chat && !chat.ContainsKey("id") &&
+                chat["session_id"]?.GetValue<string>() is { Length: > 0 } session)
+            {
+                chat["id"] = PawStore.LegacyChatId(agentId, session, chat["user_id"]?.GetValue<string>() ?? "",
+                    chat["channel"]?.GetValue<string>() ?? "console");
+                generated++;
+            }
             var id = entry?["id"]?.GetValue<string>();
             if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
                 throw new InvalidDataException("Missing or repeated chat identity within one agent.");
             if (store.GetChat(id) is not null)
                 rename.Add(id, "import-" + Transfer.Hash(agentId + "\n" + id)[..32]);
         }
-        if (rename.Count == 0) return;
+        if (rename.Count == 0 && generated == 0) return;
         var catalog = File.Exists(Path.Combine(root, "transcript_catalog.db"));
         foreach (var node in entries)
         {
@@ -47,6 +55,7 @@ public static partial class UpstreamMigration
         // Only the private staging copy is rewritten. Apply is bound to the
         // fingerprint of the original registry that was presented for review.
         File.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(registry));
-        warnings.Add($"Remapped {rename.Count} overlapping chat IDs for {agentId} and preserved their parent links.");
+        if (rename.Count > 0)
+            warnings.Add($"Remapped {rename.Count} overlapping chat IDs for {agentId} and preserved their parent links.");
     }
 }

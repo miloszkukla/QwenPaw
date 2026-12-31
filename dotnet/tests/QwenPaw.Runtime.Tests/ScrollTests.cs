@@ -103,6 +103,33 @@ public sealed class ScrollTests : IDisposable
         Assert.Equal(96, QwenTokenCounter.Instance.Count(string.Concat(Enumerable.Repeat("这是一个长句子。", 24))));
     }
 
+    [Theory]
+    [InlineData("auto_continue")]
+    [InlineData("loop_continuation")]
+    [InlineData("rubric_evaluation")]
+    [InlineData("task_notification")]
+    public async Task ContinuationsStayInsideTheActiveRequest(string tag)
+    {
+        Add(Role.User, "prior");
+        Add(Role.Assistant, "done");
+        Add(Role.User, "unique-active-request");
+        Add(Role.Assistant, new string('x', 350));
+        _store.Append(_chat.Id, new(Role.User, "continue") { ContextTag = tag });
+        var manager = Manager();
+        var window = await manager.PrepareAsync(_provider, "", [], force: true, cancellationToken: Token);
+        Assert.Equal(2, window.Evicted);
+        Assert.Equal("unique-active-request", Assert.Single(window.Messages, m => m.IsRequest).Text);
+        Assert.Equal(tag, window.Messages[^1].ContextTag);
+        var search = new RecallQuery("search", Query: "unique-active-request");
+        Assert.DoesNotContain("unique-active-request", manager.Recall.Read(search, Token).Text);
+        var plain = ConversationContext.Build(_store.History(_chat.Id), "", "", characterBudget: 10);
+        Assert.Equal("unique-active-request", plain[0].Text);
+        Add(Role.User, "next");
+        var evidence = Manager().Recall.Read(search, Token).Text;
+        Assert.Contains("unique-active-request", evidence);
+        Assert.Contains("continue", evidence);
+    }
+
     [Fact]
     public async Task ExactlyAtTriggerKeepsEverything()
     {

@@ -97,7 +97,7 @@ public sealed class CodexLoop : IAgentLoop
                 start.ArgumentList.Add(provider.ServiceTier);
             }
             int current = history.Count - 1;
-            while (current > 0 && history[current].Role != Role.User) current--;
+            while (current > 0 && !history[current].IsRequest) current--;
             foreach (var attachment in history.Skip(current).SelectMany(m => m.Attachments ?? []))
             {
                 if (IsText(attachment)) continue;

@@ -12,6 +12,11 @@ public sealed partial class ManagementPage
 
     private void Models()
     {
+        switch (Tabs("Chat models", "Embeddings", "Voice"))
+        {
+            case "Embeddings": Embeddings(); return;
+            case "Voice": Voice(); return;
+        }
         var options = ModelRouter.Templates.Where(p => p.Id != ModelRouter.Local.Id).ToArray();
         var preset = Select(options.Select(p => p.Name), options[0].Name);
         var local = Host.Models;

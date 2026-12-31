@@ -133,9 +133,12 @@ public sealed partial class ManagementPage
             {
                 var hits = await memory.SearchAsync(Value(term), 25, cancellationToken: Token);
                 matches.Children.Clear();
+                if (memory.LastEmbeddingWarning is { } warning) matches.Children.Add(Text(warning));
                 matches.Children.Add(ListItems(hits, hit => Stack(Pair(Text($"{hit.Name} · lines {hit.StartLine}–{hit.EndLine}", "label"),
                     ActionButton("Open", () => EditNoteAsync(memory, hit.Path))), Selectable(hit.Text)), "No matching notes."));
-            }, "primary")), matches), notes);
+            }, "primary")), Text(memory.EmbeddingsEnabled
+                ? "Semantic search sends queries and note passages to your embedding provider."
+                : "Local keyword search · Configure semantic search in Models."), matches), notes);
         var files = await Task.Run(workspace.ListMemory, Token);
         var tags = await memory.TagsAsync(Token);
         if (tags.Count != 0) notes.Children.Add(Text(string.Join("   ", tags.Take(20).Select(t => $"#{t.Name} · {t.FileCount}"))));

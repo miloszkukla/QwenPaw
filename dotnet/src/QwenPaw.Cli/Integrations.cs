@@ -75,13 +75,23 @@ public sealed partial class Program
     {
         static string[] Values(string value) =>
             value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        switch (args)
+        var list = args.ToList();
+        var server = Option(list, "--server");
+        var account = Option(list, "--bot-id");
+        var port = Option(list, "--port");
+        var mention = !Flag(list, "--no-mention");
+        var follow = Flag(list, "--follow-threads");
+        switch (list)
         {
+            case [] or ["list"]:
+                Json(ChannelConfig.Platforms.Select(p => new { p.Id, p.Title, p.Credentials }));
+                return;
             case ["show", var name]:
                 Json(host.Channel(Agent.Id, name));
                 return;
             case ["configure", var name, var senders, var conversations]:
-                host.SaveChannel(agentId, new(name, Values(senders), Values(conversations)));
+                host.SaveChannel(agentId, new(name, Values(senders), Values(conversations), mention,
+                    server, account, port == null ? 6199 : int.Parse(port), follow));
                 return;
             case ["listen", var name]:
                 await host.ListenAsync(agentId, host.Channel(agentId, name), token);

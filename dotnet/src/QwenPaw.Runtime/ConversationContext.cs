@@ -17,8 +17,8 @@ public static class ConversationContext
         for (var index = 0; index < history.Count; index++)
         {
             var message = history[index];
-            if (message.IsPartial || message.Role == Role.System) continue;
-            if (message.Role == Role.User) turns.Add([]);
+            if (message.IsPartial || message.Role == Role.System || message.ContextTag == "scroll_memory") continue;
+            if (message.IsRequest) turns.Add([]);
             if (turns.Count == 0 || message.Role == Role.Tool) continue;
             if (message.ToolCalls is not { Length: > 0 } calls)
             {

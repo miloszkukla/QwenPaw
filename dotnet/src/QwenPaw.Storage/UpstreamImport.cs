@@ -27,6 +27,7 @@ public sealed partial class PawStore
         var chats = File.Exists(registry) ? ReadRegistry(registry, agentId) : [];
         using var legacy = File.Exists(history) ? new SourceDatabase(history) : null;
         var sessions = legacy is null ? [] : LegacySessions(legacy.Db, agentId);
+        var files = SessionFiles(root, chats);
         var counts = chats.CountBy(chat => chat.SessionId).ToDictionary();
 
         return Write(db =>
@@ -61,6 +62,8 @@ public sealed partial class PawStore
                         throw new InvalidDataException("Legacy history cannot distinguish two owners of the same session.");
                     messages += ImportLegacy(db, chat, legacy.Db);
                 }
+                else if (files.TryGetValue(chat.Id, out var file))
+                    messages += ImportSession(db, chat, file);
             }
 
             // Former Scroll stores could outlive entries in chats.json. Only
@@ -109,10 +112,12 @@ public sealed partial class PawStore
         var chats = new List<ChatSpec>();
         foreach (var entry in entries.EnumerateArray())
         {
-            var id = Required(entry, "id");
             var session = Required(entry, "session_id");
             var user = Field(entry, "user_id") ?? "";
             var channel = Field(entry, "channel") ?? "console";
+            if (channel.Length == 0) channel = "console";
+            var id = entry.TryGetProperty("id", out _) ? Required(entry, "id") :
+                LegacyChatId(agentId, session, user, channel);
             var storage = Field(entry, "storage_id");
             if (catalog is not null)
             {

@@ -149,7 +149,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                             if (row.Message.Role == Role.Tool && row.Message.ToolCallId == query.ToolCallId)
                                 output = row;
                         }
-                        else if (row.Message.Role == Role.User) break;
+                        else if (row.Message.IsRequest) break;
                         else if (row.Message.ToolCalls?.Any(c => c.Id == query.ToolCallId) == true)
                         {
                             input = row;
@@ -235,7 +235,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 var msg = row.Message;
                 if (skip)
                 {
-                    if (msg.Role == Role.User) skip = false;
+                    if (msg.IsRequest) skip = false;
                     continue;
                 }
                 if (msg.IsPartial || msg.ToolName is "recall_history" or "recall_history_python" ||
@@ -249,7 +249,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 {
                     Message = msg with { Attachments = msg.Attachments.Select(a => a with { DataBase64 = "" }).ToArray() }
                 });
-                if (msg.Role == Role.User && CommitTurn()) return;
+                if (msg.IsRequest && CommitTurn()) return;
             }
             if (CommitTurn()) return;
         }

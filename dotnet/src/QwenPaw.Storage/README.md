@@ -10,6 +10,8 @@
 
 ## Transfer
 
+When neither a current transcript nor an older Scroll database has the chat, import also checks the registered JSON file in `sessions/<channel>/` and then `sessions/`. Both AgentScope 1.x memory tuples and 2.x state contexts are supported. The registry determines the owner, even if a different session ID appears in the file. Unregistered files and private runtime hints are ignored. Duplicate sanitized filenames with ambiguous ownership stop the import. Synthetic continuation messages remain in their originating turn. Old Scroll banners are rebuilt from native state.
+
 `Backup(newFilePath)` writes a standalone, consistent SQLite snapshot. `Restore(trustedFilePath)` replaces the idle database in a single transaction after checking the snapshot. Close other hosts before a restore and run the usual recovery on startup. Backups contain conversations, attachments and settings in plaintext. Keep them private. Workspace files, checkpoints and external credentials are separate.
 
 `ImportUpstream(workspacePath, agentId)` reads an upstream agent directory containing `chats.json` or `history.db`. Select an existing native agent. Close the upstream app for a stable snapshot. The importer stages private read-only copies of SQLite databases and any committed WAL pages. It never writes to the original workspace. Imports are atomic, and existing conversations are skipped.
