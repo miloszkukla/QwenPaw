@@ -168,7 +168,11 @@ public sealed partial class PawHost
                     "\nSend /[name] for details or /[name] followed by your task to run it.";
             case "/tools":
                 if (!agent.ToolsEnabled) return "Agent tools are disabled.";
-                return "Workspace and memory tools\n" + string.Join('\n', WorkspaceTools(chat)
+                IEnumerable<ToolDefinition> tools = WorkspaceTools(chat);
+                if (chat is { Channel: "console", Source: "chat", UserId: "local" } &&
+                    QwenPaw.Loops.LoopOptions.Load(Store, agent.Id).ToolBatches)
+                    tools = tools.Append(Batch.ToolBatch.Definition);
+                return "Workspace and memory tools\n" + string.Join('\n', tools
                     .Where(t => agent.DisabledTools?.Contains(t.Name) != true &&
                         (agent.ShellEnabled || t.Name != "execute_shell_command"))
                     .Select(t => t.Name + (t.RequiresApproval ? " · approval" : "")));

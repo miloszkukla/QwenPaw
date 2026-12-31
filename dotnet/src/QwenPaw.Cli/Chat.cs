@@ -17,11 +17,12 @@ public sealed partial class Program
         {
             [] or ["show"] => current,
             ["repetition", "on" or "off"] => current with { Repetition = args[1] == "on" },
+            ["batches", "on" or "off"] => current with { ToolBatches = args[1] == "on" },
             ["create-goal", "on" or "off"] => current with { CreateGoal = args[1] == "on" },
             ["rubric", "on" or "off"] => current with { CompletionCheck = args[1] == "on" },
             ["rubric", "on", var count] => current with { CompletionCheck = true, Reminders = int.Parse(count, CultureInfo.InvariantCulture) },
             ["prompt", .. var text] => current with { Prompt = string.Join(' ', text) },
-            _ => throw new ArgumentException("Use loop show, repetition, create-goal, rubric or prompt.")
+            _ => throw new ArgumentException("Use loop show, repetition, batches, create-goal, rubric or prompt.")
         };
         if (current != next) next.Save(Store, agentId);
         Json(next);

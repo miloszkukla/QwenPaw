@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using QwenPaw.Advisor;
+using QwenPaw.Batch;
 using QwenPaw.Core;
 using QwenPaw.Loops;
 using QwenPaw.Scroll;
@@ -12,6 +13,7 @@ namespace QwenPaw.Runtime;
 public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
 {
     public bool Delegates { get; init; }
+    public Func<ToolCall, ToolReview>? Review { get; init; }
     // Only independent operations with their own enforced deadline can outlive a turn.
     public TimeSpan? OffloadTimeout { get; init; }
 }
@@ -328,6 +330,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
             if (scroll != null && decisions != null)
                 scroll.SelectionCompleted = result => DecisionCost(result.Usage, "decision-compaction");
 
+            bool batches = loopOptions.ToolBatches && options.Interactive && options.EnableTools && agent.ToolsEnabled &&
+                workspace != null && options.IncludeWorkspaceContext && allowed == null &&
+                chat is { Channel: "console", Source: "chat", UserId: "local" } &&
+                agent.DisabledTools?.Contains(ToolBatch.Name) != true;
+
             // Direct invocation is a real tool round, subject to the same guard, budget, approvals
             // and durable Scroll history as a model-requested read. Never splice a file into the prompt.
             if (options.RequiredSkill is { } skill)
@@ -350,7 +357,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 ? await BeginAdvisingAsync(selection, run, chat, Usage, token).ConfigureAwait(false) : null;
             if (advisor?.CanConsult == true && agent.DisabledTools?.Contains(AdvisorRun.ConsultTool.Name) != true)
                 tools.Add(AdvisorRun.ConsultTool.Name, new(AdvisorRun.ConsultTool, advisor.ConsultAsync));
-            var definitions = tools.Values.Select(t => t.Definition).ToArray();
+            ToolDefinition[] Definitions() => batches ? [.. tools.Values.Select(t => t.Definition), ToolBatch.Definition]
+                : tools.Values.Select(t => t.Definition).ToArray();
+            var definitions = Definitions();
 
             async Task<IReadOnlyList<ChatMessage>> Prepare(bool recoverOverflow, CancellationToken ct)
             {
@@ -405,11 +414,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 return cached ? Task.FromResult(history) : Refresh(recoverOverflow, ct);
             }
             if (visualRecall == null && options.VisualEffort != null && tools.Remove(VisualRecall.Definition.Name))
-                definitions = tools.Values.Select(t => t.Definition).ToArray();
+                definitions = Definitions();
             var request = new TurnRequest(provider, history, definitions, Math.Clamp(agent.MaxSteps, 1, 100),
                 fallback, scroll == null && advisor == null ? null : Window, agent.Id);
 
-            async Task<ChatMessage> Invoke(ToolCall call, CancellationToken ct)
+            async Task<ChatMessage> Invoke(ToolCall parent, CancellationToken ct)
             {
                 using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, ct);
                 var stop = linked.Token;
@@ -417,22 +426,31 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 try
                 {
                     string? halt = null;
-                    ChatMessage Denied(string message) => new(Role.Tool, message,
-                        ToolCallId: call.Id, ToolName: call.Name, IsError: true);
-                    async Task<ChatMessage> Execute()
+                    BatchJournal? batch = null;
+                    async Task<ChatMessage> Execute(ToolCall call, bool nested = false)
                     {
+                        ChatMessage Denied(string message) => new(Role.Tool, message,
+                            ToolCallId: call.Id, ToolName: call.Name, IsError: true);
+                        if (halt != null) return Denied(halt);
                         if (string.IsNullOrWhiteSpace(call.Id) || !seenCalls.Add(call.Id))
                             return Denied("Missing or repeated tool call identifier.");
                         if (seenCalls.Count > options.MaxToolCalls)
                             return Denied("The task’s tool budget is exhausted. Stop and report your progress.");
-                        if (!tools.TryGetValue(call.Name, out var binding)) return Denied("Tool is disabled or unknown.");
+                        ToolBinding? binding;
+                        if (call.Name == ToolBatch.Name && !nested && batches)
+                        {
+                            batch = new BatchJournal(_store, chat.Id, info.Id, step => Execute(step, true));
+                            binding = new(ToolBatch.Definition, batch.ExecuteAsync);
+                        }
+                        else if (call.Name == ToolBatch.Name || !tools.TryGetValue(call.Name, out binding))
+                            return Denied("Tool is disabled or unknown.");
                         if (repetition?.Observe(call) is { Action: not GateAction.Bypass } warning)
                         {
                             if (warning.Action == GateAction.Stop) halt = warning.Reason;
                             return Denied(warning.Reason);
                         }
                         var review = workspace?.Tools.Any(t => t.Name == call.Name) == true
-                            ? workspace.Review(call) : null;
+                            ? workspace.Review(call) : binding.Review?.Invoke(call);
                         if (review?.Blocked == true) return Denied(review.Message ?? "Blocked by policy.");
                         bool requiresApproval = binding.Definition.RequiresApproval || call.Name == "execute_shell_command";
                         string? caution = review?.Message;
@@ -447,6 +465,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         if (requiresApproval)
                         {
                             if (!options.Interactive) return Denied("This tool requires interactive approval.");
+                            if (nested) caution = "Requested by a tool batch. Review this resolved action." +
+                                (caution == null ? "" : "\n" + caution);
                             if (review != null && call.Name == "execute_shell_command" && PrepareShell != null &&
                                 await PrepareShell(chat, stop).ConfigureAwait(false) is { } prepared)
                             {
@@ -462,7 +482,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         run.Update(s => s with { Status = $"Running {call.Name}" });
                         try
                         {
-                            var result = offloads != null && binding.OffloadTimeout != null && !binding.Delegates
+                            var result = !nested && offloads != null && binding.OffloadTimeout != null && !binding.Delegates
                                 ? await offloads.InvokeAsync(chat, info, binding, call,
                                     pending => run.Update(s => s with { Foreground = pending }), stop).ConfigureAwait(false)
                                 : await binding.Execute(call, stop).ConfigureAwait(false);
@@ -474,7 +494,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         }
                     }
 
-                    var message = await Execute().ConfigureAwait(false);
+                    var message = await Execute(parent).ConfigureAwait(false);
+                    if (batch != null) message = batch.Finish(message);
                     // Persist the outcome before control returns to a provider, even if the next
                     // network request is cancelled or the process is killed between rounds.
                     _store.Append(chat.Id, message, info.Id);

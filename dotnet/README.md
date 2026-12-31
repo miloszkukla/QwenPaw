@@ -69,6 +69,12 @@ Each stage has its own archived conversation. The verifier gets read-only tools,
 
 In ordinary chat the third identical tool request is declined with a reminder and the fourth stops the run. Configure this under **Goals and missions** or use `loop repetition off`. Optional `loop rubric on 1` asks the model to review a text-only answer once, within the agent’s step limit. Optional `loop create-goal on` enables an approval-required tool that saves a proposal. Start it separately with `/goal run <id>`. See the [loop controls](src/QwenPaw.Loops/README.md).
 
+### Tool batches
+
+Enable **Allow tool batches** in **Goals and missions** or use `loop batches on`. In full local chats, the model can run a sequence of tools with one `run_tool_batch` call. Supply actions inline or save a [workflow](src/QwenPaw.Batch/README.md) as a workspace JSON file. The file is read through the normal guarded `read_file` tool. Batches are off by default.
+
+Each resolved action uses the agent’s tool rules, remaining budget and usual approvals. The approval dialog shows the resolved arguments, including any substitutions. The batch waits for each result before continuing. Scroll stores a single paired result. Interrupted batches leave an incomplete receipt, and completed writes remain in place. Check the workspace before retrying. Turn this off with `loop batches off`.
+
 ### Advisor mode
 
 In **Goals and missions → Advisor settings**, select the planning and worker models and enable Advisor. Choose **Ask with Advisor** in the composer or enter `/advisor <task>`. The banner identifies both models. `/advisor on` also enables advice for the rest of the current chat in this process. Use `/advisor status`, `/advisor transcript` and `/advisor off` to inspect or end the session.

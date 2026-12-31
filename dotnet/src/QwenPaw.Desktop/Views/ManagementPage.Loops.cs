@@ -9,6 +9,7 @@ public sealed partial class ManagementPage
     {
         var current = LoopOptions.Load(Host.Store, _agentId);
         var repetition = Toggle("Stop repeated tool calls", current.Repetition);
+        var batches = Toggle("Allow tool batches with separate approvals for each action", current.ToolBatches);
         var complete = Toggle("Review text-only answers", current.CompletionCheck);
         var propose = Toggle("Let this agent propose goals for approval", current.CreateGoal);
         var prompt = Entry(current.Prompt, lines: 2);
@@ -25,12 +26,12 @@ public sealed partial class ManagementPage
                     Text("Review a plan first. Each story gets a fresh worker and verifier. File changes need your approval."),
                     ActionButton("Plan a mission", () => _shell.PrepareMode("mission")))),
             AdvisorSettings(),
-            Card(Text("Regular chat · " + Agent.Name, "section"), repetition, propose, complete, completion,
+            Card(Text("Regular chat · " + Agent.Name, "section"), repetition, batches, propose, complete, completion,
                 Text("Each extra check uses another model request. The turn’s step limit still applies.", "muted"),
                 ActionButton("Save settings", async () =>
                 {
                     new LoopOptions(repetition.IsChecked == true, complete.IsChecked == true, int.Parse(Value(count)),
-                        Value(prompt), propose.IsChecked == true).Save(Host.Store, _agentId);
+                        Value(prompt), propose.IsChecked == true, batches.IsChecked == true).Save(Host.Store, _agentId);
                     await ReloadAsync("Loop settings saved.");
                 })));
         if (_shell.Chat is not { } chat || chat.AgentId != _agentId)

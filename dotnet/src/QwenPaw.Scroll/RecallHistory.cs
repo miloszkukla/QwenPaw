@@ -96,8 +96,9 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
 
     private static bool Excluded(ChatMessage message)
     {
-        static bool Recall(string? name) => name is "recall_history" or "recall_history_sql" or "recall_history_python";
-        return message.IsPartial || Recall(message.ToolName) || message.ToolCalls?.Any(c => Recall(c.Name)) == true;
+        static bool Recall(string? name) => name is "recall_history" or "recall_history_sql" or "recall_history_python" or "recall_context";
+        return message.IsPartial || message.ContextTag == "batch_recall" || Recall(message.ToolName) ||
+            message.ToolCalls?.Any(c => Recall(c.Name)) == true;
     }
 
     /// <summary>Scoped rows for a private, read-only analysis snapshot. Never expose a database handle.</summary>

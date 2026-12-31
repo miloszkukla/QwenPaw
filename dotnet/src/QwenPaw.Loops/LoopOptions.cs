@@ -4,7 +4,8 @@ using QwenPaw.Core;
 namespace QwenPaw.Loops;
 
 public sealed record LoopOptions(bool Repetition = true, bool CompletionCheck = false, int Reminders = 1,
-    string Prompt = "Check your answer against the request. Complete any missing work.", bool CreateGoal = false)
+    string Prompt = "Check your answer against the request. Complete any missing work.", bool CreateGoal = false,
+    bool ToolBatches = false)
 {
     public static LoopOptions Load(IPawStore store, string agentId)
     {

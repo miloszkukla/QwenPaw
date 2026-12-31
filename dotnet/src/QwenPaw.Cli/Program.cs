@@ -265,7 +265,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         advisor plan|followup|consult on|off
         advisor limits <consults> <recent-messages> <timeout-seconds>
         advisor triggers <consecutive> <window-size> <failures> <cooldown> <max-interventions>
-        loop show | repetition on|off | rubric on [count] | rubric off | prompt <text> | create-goal on|off
+        loop show | repetition on|off | batches on|off | rubric on [count] | rubric off | prompt <text> | create-goal on|off
         chat --visual low|medium|high [prompt]       Test image support and enable Visual Compact
         guard show | test | isolation on|off | apply <policy.json> | inspect <tool> '<arguments-json>'
         auth model <id> status|logout|login [--config <public-client.json>] [--device]

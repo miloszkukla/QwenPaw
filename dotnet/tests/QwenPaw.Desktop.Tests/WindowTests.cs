@@ -379,6 +379,25 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task BatchToolsAreOptInForTheSelectedAgent()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            window.Model.Navigate("Goals and missions");
+            CheckBox? Batches() => window.GetVisualDescendants().OfType<CheckBox>()
+                .FirstOrDefault(c => c.Content?.ToString()?.StartsWith("Allow tool batches", StringComparison.Ordinal) == true);
+            await UntilAsync(() => Batches() != null);
+            Assert.False(Batches()!.IsChecked);
+            Batches()!.IsChecked = true;
+            var save = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.IsEffectivelyVisible && b.Content?.ToString() == "Save settings");
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Loops.LoopOptions.Load(host.Store, "default").ToolBatches);
+            Assert.True(Loops.LoopOptions.Load(host.Store, "default").Repetition);
+        });
+    }
+
+    [AvaloniaFact]
     public async Task EarlierMessagesRemainReachableBeyondTheStorePageSize()
     {
         await WithWindowAsync(async (window, host) =>
