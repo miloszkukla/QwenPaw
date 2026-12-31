@@ -35,6 +35,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public BackgroundTasks Tasks { get; }
     public TeamService Teams { get; }
     public ModelRouter Models { get; }
+    public AccountAccess Accounts { get; }
     public PluginCatalog Plugins { get; }
     public BrowserService Browser { get; } = new();
     public JobScheduler Scheduler => _scheduler.Value;
@@ -46,9 +47,10 @@ public sealed partial class PawHost : IAsyncDisposable
         Root = Path.GetFullPath(root ?? DefaultRoot);
         Plugins = new(Path.Combine(Root, "plugins"), Path.Combine(Root, "plugin-state"));
         Store = new(Root);
-        Models = new(Root, custom);
         try
         {
+            Accounts = new(Root, Store);
+            Models = new(Root, custom, Accounts);
             if (Store.Providers().Count == 0)
             {
                 Store.SaveProvider(ModelRouter.Local);
@@ -71,7 +73,8 @@ public sealed partial class PawHost : IAsyncDisposable
         {
             Inbox?.Dispose();
             Store.Dispose();
-            Models.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            Models?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            Accounts?.Dispose();
             throw;
         }
     }
@@ -223,6 +226,7 @@ public sealed partial class PawHost : IAsyncDisposable
             foreach (var key in _mcp.Keys)
                 await DisconnectAsync(key.Agent, key.Name).ConfigureAwait(false);
             await Models.DisposeAsync().ConfigureAwait(false);
+            Accounts.Dispose();
             Inbox.Dispose();
             Store.Dispose();
             _stop.Dispose();

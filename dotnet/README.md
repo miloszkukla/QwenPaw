@@ -61,6 +61,21 @@ Codex uses the current CLI login and account allowance. Ephemeral CLI sessions s
 
 Other choices include DashScope, Ollama, OpenAI chat and Responses endpoints, Anthropic and Gemini. Use `models catalog`, `models preset <id> [model]`, `models discover <id>` or `models add <id> <kind> <url> <model> [key-variable]`. Supply the name of an environment variable that holds the API key. Use `models use <id>` to change the current agent's default. See [provider contracts](src/QwenPaw.Providers/README.md).
 
+### Interactive sign-in
+
+Codex uses the login of the installed Codex CLI. OpenRouter and HTTP MCP servers have a separate **Sign in** action. Configure the provider or server first. For MCP, leave the bearer variable empty and choose the client ID or opt into registration with the trusted server. Connecting to a tool server remains a separate action.
+
+By default, the desktop keeps credentials in memory. The profile keeps the selected login method and public client metadata. Sign in again after closing the app or choose **Sign out** to return to the environment variable. The native CLI and persistent desktop sessions require `QWENPAW_OAUTH_KEY` for saved logins. Supply 32 random bytes in Base64 from a private secret store and keep the key outside the profile. The encrypted token files under `oauth/` are excluded from profile exports. Removing a local login does not revoke a grant at its issuer.
+
+```sh
+dotnet run --project src/QwenPaw.Cli -- auth model openrouter login
+dotnet run --project src/QwenPaw.Cli -- auth model openrouter status
+dotnet run --project src/QwenPaw.Cli -- auth mcp example login --client example-client
+dotnet run --project src/QwenPaw.Cli -- auth mcp example logout
+```
+
+For another compatible public client, supply `auth model <id> login --config <file>` with trusted server metadata. Add `--device` when the service supports device authorization. Credentials are scoped to the source, endpoint and agent. [Authorization](src/QwenPaw.Authorization/README.md) describes the supported flows and trust checks.
+
 ### Semantic search and audio
 
 In **Models → Embeddings**, choose a backend and vector size. **Test connection** sends a short sample. Saving enables semantic retrieval in the selected agent’s memory. Searches can send the query and note passages to that endpoint. Model-initiated searches require approval. Turn embeddings off for local keyword search.

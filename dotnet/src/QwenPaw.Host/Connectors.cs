@@ -53,6 +53,7 @@ public sealed partial class PawHost
     public async Task RemoveConnectorAsync(string agentId, string name)
     {
         await DisconnectAsync(agentId, name).ConfigureAwait(false);
+        await Accounts.SignOutAsync(agentId, name, true, CancellationToken.None).ConfigureAwait(false);
         Store.SetSetting("mcp:" + agentId, JsonSerializer.Serialize(Connectors(agentId).Where(c => c.Name != name)));
     }
 
@@ -64,7 +65,8 @@ public sealed partial class PawHost
         Agent(agentId);
         var server = trusted.ToServer();
         var auth = new ConnectorScope(server);
-        var client = await McpConnection.ConnectAsync(server, auth, token).ConfigureAwait(false);
+        var client = await McpConnection.ConnectAsync(server, auth, Accounts.ConnectorHandler(agentId, trusted), token)
+            .ConfigureAwait(false);
         try
         {
             var tools = await client.DiscoverAsync(token).ConfigureAwait(false);

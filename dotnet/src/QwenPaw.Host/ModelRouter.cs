@@ -19,6 +19,7 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
     }) { Timeout = TimeSpan.FromMinutes(10) };
     private readonly HttpClient _downloads = new() { Timeout = TimeSpan.FromHours(2) };
     private readonly AgentLoop _remote;
+    private readonly AccountAccess? _accounts;
     private readonly LocalModelFiles? _custom;
     private LocalModelServer? _server;
     private bool _disposed;
@@ -37,8 +38,9 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
     public bool IsRunning => _server?.IsRunning == true;
     public bool HasCustomFiles => _custom != null;
 
-    public ModelRouter(string root, LocalModelFiles? custom = null)
+    public ModelRouter(string root, LocalModelFiles? custom = null, AccountAccess? accounts = null)
     {
+        _accounts = accounts;
         _remote = new(_http);
         Installer = new(Path.Combine(root, "models"), _downloads);
         _custom = custom;
@@ -82,9 +84,26 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
         var fallback = request.Fallback;
         if (fallback?.Id == Local.Id)
             fallback = IsReady ? await ResolveAsync(fallback, cancellationToken).ConfigureAwait(false) : null;
+        using var primaryClient = _accounts?.ProviderClient(request.AgentId, profile);
+        using var fallbackClient = _accounts?.ProviderClient(request.AgentId, fallback);
+        if (primaryClient != null || fallbackClient != null)
+        {
+            if (primaryClient != null) profile = profile with { KeyVariable = null };
+            if (fallbackClient != null) fallback = fallback! with { KeyVariable = null };
+            transport = new AgentLoop(_http, selected => selected == profile ? primaryClient ?? _http :
+                selected == fallback ? fallbackClient ?? _http : throw new InvalidOperationException("Unexpected fallback provider."));
+        }
         var turn = request with { Provider = profile, Fallback = fallback };
         await foreach (var ev in transport.RunAsync(turn, execute, cancellationToken).ConfigureAwait(false))
-            yield return ev;
+            yield return ev.ActiveProvider == null ? ev :
+                ev with { ActiveProvider = ev.ActiveProvider == profile ? request.Provider : request.Fallback };
+    }
+
+    public async Task<IReadOnlyList<string>> ListModelsAsync(string agentId, ProviderProfile provider, CancellationToken token)
+    {
+        using var client = _accounts?.ProviderClient(agentId, provider);
+        return client == null ? await ListModelsAsync(provider, token).ConfigureAwait(false) :
+            await new AgentLoop(client).ListModelsAsync(provider with { KeyVariable = null }, token).ConfigureAwait(false);
     }
 
     public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken = default) =>

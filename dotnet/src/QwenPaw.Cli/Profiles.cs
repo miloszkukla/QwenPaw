@@ -57,7 +57,7 @@ public sealed partial class Program
                 Json(files);
                 return;
             case ["discover", var id]:
-                Json(await host.Models.ListModelsAsync(host.Provider(id), token));
+                Json(await host.Models.ListModelsAsync(Agent.Id, host.Provider(id), token));
                 return;
             case ["use", var id]:
                 Agents(["model", id]);

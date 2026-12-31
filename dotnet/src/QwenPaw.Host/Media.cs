@@ -47,7 +47,7 @@ public sealed partial class PawHost
         var agent = Agent(id);
         var files = Workspace(id);
         if (summarize) return new(files, (prompt, token) =>
-            Runtime.GenerateTextAsync(Provider(agent.ProviderId), prompt, token));
+            Runtime.GenerateTextAsync(Provider(agent.ProviderId), prompt, token, agentId: agent.Id));
 
         lock (_memoryGate)
         {

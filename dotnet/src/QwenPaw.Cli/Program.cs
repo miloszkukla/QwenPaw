@@ -100,6 +100,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["guard", .. var guard]:
                 await GuardAsync(guard);
                 return;
+            case ["auth", .. var auth]:
+                await AuthAsync([.. auth]);
+                return;
             case ["providers" or "models", .. var models]:
                 await ProvidersAsync(models);
                 return;
@@ -213,6 +216,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
         chat --visual low|medium|high [prompt]       Test image support and enable Visual Compact
         guard show | test | isolation on|off | apply <policy.json> | inspect <tool> '<arguments-json>'
+        auth model <id> status|logout|login [--config <public-client.json>] [--device]
+        auth mcp <id> status|logout|login [--client <id>|--register] [--issuer <url>] [--scope <scopes>]
         tui [--resume <chat id>]                      Open the full-screen terminal
         chat --browser-origin <origin> [--browser-executable <path>] [--show-browser] [prompt]
         embeddings show | check | off

@@ -68,12 +68,16 @@ public sealed partial class ManagementPage
                     : "This will connect to an external tool server."), Selectable(spec.Endpoint, true));
                 if (spec.Arguments?.Length > 0) form.Children.Add(Selectable(string.Join("\n", spec.Arguments), true));
                 if (spec.TokenVariable != null) form.Children.Add(Text("Bearer token from " + spec.TokenVariable));
+                if (Host.Accounts.Selected(_agentId, spec.Name, true) != null)
+                    form.Children.Add(Text("Using this agent’s OAuth login."));
                 form.Children.Add(Text("Tools · " + (spec.AllowedTools == null ? "All advertised" : string.Join(", ", spec.AllowedTools))));
                 if (!await WindowActions.DialogAsync(Owner, "Trust " + spec.Name + " this session?", form, "Connect")) return;
                 var tools = await Host.ConnectAsync(_agentId, spec, Token);
                 await ReloadAsync($"Connected to {spec.Name} · {tools.Count} tools.");
             }, connected ? "active" : null));
             if (!connected) actions.Children.Add(ActionButton("Edit", () => EditConnectorAsync(spec)));
+            if (!connected && !Path.IsPathFullyQualified(spec.Endpoint) && spec.TokenVariable == null)
+                AddLoginActions(actions, spec.Name, spec);
             actions.Children.Add(ActionButton("Remove", async () =>
             {
                 if (!await _shell.Actions.ConfirmAsync("Remove server?", spec.Name, "Remove")) return;

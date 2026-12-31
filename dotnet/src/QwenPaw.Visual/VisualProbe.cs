@@ -59,13 +59,14 @@ public sealed partial class VisualCompactService
     }
 
     /// <summary>Use an existing provider loop for the explicit probe, with no chat history, tools or fallback.</summary>
-    public Task<bool> ProbeAsync(ProviderProfile provider, IAgentLoop loop, CancellationToken cancellationToken = default)
+    public Task<bool> ProbeAsync(ProviderProfile provider, IAgentLoop loop, CancellationToken cancellationToken = default,
+        string? agentId = null)
     {
         ArgumentNullException.ThrowIfNull(loop);
         return ProbeAsync(provider, async (prompt, token) =>
         {
             var request = new TurnRequest(provider with { MaxTokens = Math.Clamp(provider.MaxTokens, 16, 256) },
-                [prompt], [], MaxSteps: 1);
+                [prompt], [], MaxSteps: 1, AgentId: agentId);
             var text = new StringBuilder();
             string? final = null;
             await foreach (var item in loop.RunAsync(request, (_, _) =>

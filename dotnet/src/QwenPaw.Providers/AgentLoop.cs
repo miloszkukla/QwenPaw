@@ -5,13 +5,13 @@ using QwenPaw.Core;
 namespace QwenPaw.Providers;
 
 /// <summary>One model request at a time per turn. The host owns the HTTP client, tool policy and transcript.</summary>
-public sealed class AgentLoop(HttpClient client) : IAgentLoop
+public sealed class AgentLoop(HttpClient client, Func<ProviderProfile, HttpClient>? selectClient = null) : IAgentLoop
 {
     private readonly HttpClient _client = client ?? throw new ArgumentNullException(nameof(client));
 
     public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider,
         CancellationToken cancellationToken = default)
-        => ModelDiscovery.FetchAsync(_client, Endpoint.For(provider), cancellationToken);
+        => ModelDiscovery.FetchAsync(selectClient?.Invoke(provider) ?? _client, Endpoint.For(provider), cancellationToken);
 
     public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -39,7 +39,8 @@ public sealed class AgentLoop(HttpClient client) : IAgentLoop
                 cancellationToken.ThrowIfCancellationRequested();
                 response = new ModelResponse(endpoint.Protocol);
                 var body = RequestBody.Create(endpoint, history, tools.Values, replay);
-                await using var reader = response.StreamAsync(_client, endpoint, body, cancellationToken)
+                var transport = selectClient?.Invoke(endpoint.Profile) ?? _client;
+                await using var reader = response.StreamAsync(transport, endpoint, body, cancellationToken)
                     .GetAsyncEnumerator(cancellationToken);
                 ProviderException? failure = null;
                 while (true)

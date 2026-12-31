@@ -16,7 +16,7 @@ public sealed partial class ShellModel
     {
         var target = (Agent.Id, Provider);
         _visual.Remove(target);
-        if (!await Host.Runtime.ProbeImagesAsync(target.Provider, token)) return false;
+        if (!await Host.Runtime.ProbeImagesAsync(target.Provider, token, target.Id)) return false;
         token.ThrowIfCancellationRequested();
         _visual[target] = effort;
         return true;

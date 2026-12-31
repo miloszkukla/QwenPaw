@@ -8,8 +8,8 @@ public sealed partial class PawRuntime
 {
     public VisualCompactService Visual { get; } = new();
 
-    public Task<bool> ProbeImagesAsync(ProviderProfile provider, CancellationToken token) =>
-        Visual.ProbeAsync(provider, _loop, token);
+    public Task<bool> ProbeImagesAsync(ProviderProfile provider, CancellationToken token, string? agentId = null) =>
+        Visual.ProbeAsync(provider, _loop, token, agentId);
 
     public VisualCompactReceipt? LastVisualReceipt(string chatId) =>
         _store.Setting("visual-receipt:" + chatId) is { } value
@@ -40,10 +40,10 @@ public sealed partial class PawRuntime
     // Summary and memory calls use the selected transport but have no tools, chat
     // side effects or nested compaction policy.
     public async Task<string> GenerateTextAsync(ProviderProfile provider, string prompt, CancellationToken token,
-        Action<TokenUsage>? onUsage = null)
+        Action<TokenUsage>? onUsage = null, string? agentId = null)
     {
         var request = new TurnRequest(provider with { MaxTokens = Math.Min(4000, provider.MaxTokens) },
-            [new(Role.User, prompt)], [], MaxSteps: 1);
+            [new(Role.User, prompt)], [], MaxSteps: 1, AgentId: agentId);
         string? text = null;
         await foreach (var ev in _loop.RunAsync(request, (_, _) =>
             throw new InvalidOperationException("Tools are unavailable."), token).ConfigureAwait(false))
@@ -69,7 +69,7 @@ public sealed partial class PawRuntime
         var context = BoundWorkspace(await workspace.BuildContextAsync("", cancellationToken).ConfigureAwait(false), provider);
         var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
         return await manager.PrepareAsync(provider, prompt, [.. workspace.Tools, RecallHistory.Definition],
-            (input, ct) => GenerateTextAsync(SummaryProvider(settings, provider), input, ct), force: true, focus: focus,
+            (input, ct) => GenerateTextAsync(SummaryProvider(settings, provider), input, ct, agentId: agent.Id), force: true, focus: focus,
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

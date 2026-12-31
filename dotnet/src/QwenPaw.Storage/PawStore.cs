@@ -141,6 +141,9 @@ public sealed partial class PawStore : IPawStore
             UNION ALL SELECT 1 FROM chats WHERE provider_id = $1 LIMIT 1
             """, id) is not null)
             throw new InvalidOperationException("Assign a different provider to dependent agents and chats first.");
+        db.Execute("""
+            DELETE FROM settings WHERE key IN (SELECT 'login:' || id || ':provider:' || $1 FROM agents)
+            """, id);
         db.Execute("DELETE FROM providers WHERE id = $1", id);
     });
 
@@ -177,6 +180,7 @@ public sealed partial class PawStore : IPawStore
               OR instr(key, 'creator-chat:' || $1 || ':') = 1
               OR instr(key, 'channel:' || $1 || ':') = 1
               OR instr(key, 'matrix-since:' || $1 || ':') = 1
+              OR instr(key, 'login:' || $1 || ':') = 1
             """, id);
         db.Execute("DELETE FROM agents WHERE id = $1", id);
     });

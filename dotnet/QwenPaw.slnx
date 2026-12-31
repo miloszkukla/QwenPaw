@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/QwenPaw.Acp/QwenPaw.Acp.csproj" />
     <Project Path="src/QwenPaw.Api/QwenPaw.Api.csproj" />
+    <Project Path="src/QwenPaw.Authorization/QwenPaw.Authorization.csproj" />
     <Project Path="src/QwenPaw.Browser/QwenPaw.Browser.csproj" />
     <Project Path="src/QwenPaw.Channels/QwenPaw.Channels.csproj" />
     <Project Path="src/QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
@@ -35,6 +36,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/QwenPaw.Acp.Tests/QwenPaw.Acp.Tests.csproj" />
     <Project Path="tests/QwenPaw.Api.Tests/QwenPaw.Api.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Authorization.Tests/QwenPaw.Authorization.Tests.csproj" />
     <Project Path="tests/QwenPaw.Browser.Tests/QwenPaw.Browser.Tests.csproj" />
     <Project Path="tests/QwenPaw.Channels.Tests/QwenPaw.Channels.Tests.csproj" />
     <Project Path="tests/QwenPaw.Checkpoints.Tests/QwenPaw.Checkpoints.Tests.csproj" />

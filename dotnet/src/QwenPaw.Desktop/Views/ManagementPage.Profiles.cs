@@ -67,18 +67,21 @@ public sealed partial class ManagementPage
             }, chosen ? "active" : null);
             use.IsEnabled = !chosen && (p.Id != ModelRouter.Local.Id || local.IsReady);
             var actions = Row(use);
+            var signed = Host.Accounts.Selected(_agentId, p.Id) != null;
             string info = p.Kind == ProviderKind.Codex
                 ? "Uses the signed-in Codex CLI and its account allowance. Sends the selected chat context to Codex."
                 : p.Id == ModelRouter.Local.Id ? (local.IsReady ? "Local inference ready" : "Download required")
+                : signed ? $"{p.Kind} · {p.BaseUrl} · OAuth"
                 : $"{p.Kind} · {p.BaseUrl}" + (p.KeyVariable == null ? "" :
                     $" · {p.KeyVariable} " + (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(p.KeyVariable)) ? "missing" : "set"));
             if (p.Id != ModelRouter.Local.Id)
             {
+                if (AccountAccess.IsOpenRouter(p) || signed) AddLoginActions(actions, p.Id, null);
                 actions.Children.Add(ActionButton("Edit", () => EditProviderAsync(p)));
                 if (p.Kind != ProviderKind.Codex)
                     actions.Children.Add(ActionButton("Discover", async () =>
                     {
-                        var models = await Host.Models.ListModelsAsync(p, Token);
+                        var models = await Host.Models.ListModelsAsync(_agentId, p, Token);
                         if (models.Count == 0) throw new InvalidOperationException("No models were returned.");
                         var choice = Select(models, models.Contains(p.Model) ? p.Model : models[0]);
                         if (await WindowActions.DialogAsync(Owner, p.Name, Field("Model", choice), "Save"))

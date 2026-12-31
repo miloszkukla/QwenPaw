@@ -89,6 +89,25 @@ public sealed class LoopTests
     }
 
     [Fact]
+    public async Task FallbackSelectsAnIndependentHttpClientForEachProvider()
+    {
+        var primary = new ScriptedHandler((_, _) =>
+        {
+            var response = Json("{}", 429);
+            response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero);
+            return Task.FromResult(response);
+        });
+        var backup = new ScriptedHandler(Answer());
+        using var first = new HttpClient(primary);
+        using var second = new HttpClient(backup);
+        var model = new AgentLoop(first, profile => profile == Fallback ? second : first);
+        await Collect(model, Turn() with { Fallback = Fallback });
+        Assert.Equal(3, primary.Requests.Count);
+        Assert.All(primary.Requests, r => Assert.Equal(new Uri(Qwen.BaseUrl).Host, r.Uri.Host));
+        Assert.Equal(new Uri(Fallback.BaseUrl).Host, Assert.Single(backup.Requests).Uri.Host);
+    }
+
+    [Fact]
     public async Task FallbackRefreshesTheNativeWindowAfterAnnouncingItsModel()
     {
         var handler = new ScriptedHandler((index, _) =>

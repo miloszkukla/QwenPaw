@@ -34,7 +34,7 @@ public sealed class McpConnection : IAsyncDisposable
         McpServer server, IMcpAuthorizer authorizer, CancellationToken cancellationToken = default) =>
         ConnectAsync(server, authorizer, null, cancellationToken);
 
-    internal static async Task<McpConnection> ConnectAsync(
+    public static async Task<McpConnection> ConnectAsync(
         McpServer server, IMcpAuthorizer authorizer, Func<HttpMessageHandler>? handlerFactory,
         CancellationToken cancellationToken = default)
     {

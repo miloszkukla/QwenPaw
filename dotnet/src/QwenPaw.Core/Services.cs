@@ -5,7 +5,7 @@ public delegate Task<IReadOnlyList<ChatMessage>> ContextRefresh(bool recoverOver
 public sealed record TurnRequest(
     ProviderProfile Provider, IReadOnlyList<ChatMessage> History,
     IReadOnlyList<ToolDefinition> Tools, int MaxSteps = 12, ProviderProfile? Fallback = null,
-    ContextRefresh? RefreshContext = null);
+    ContextRefresh? RefreshContext = null, string? AgentId = null);
 
 public enum TurnEventKind { Text, Reasoning, Message, Usage, Status }
 

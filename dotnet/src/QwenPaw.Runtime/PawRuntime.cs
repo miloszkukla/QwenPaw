@@ -203,7 +203,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     (input, stop) =>
                     {
                         run.Update(s => s with { Status = "Updating continuation summary…" });
-                        return GenerateTextAsync(SummaryProvider(settings, activeProvider), input, stop, Usage);
+                        return GenerateTextAsync(SummaryProvider(settings, activeProvider), input, stop, Usage, agent.Id);
                     }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
                 run.Update(s => s with { Status = window.Evicted > 0
                     ? $"Scroll archived {window.Evicted} messages" : "Waiting for model…" });
@@ -235,7 +235,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
             if (visualRecall == null && options.VisualEffort != null && tools.Remove(VisualRecall.Definition.Name))
                 definitions = tools.Values.Select(t => t.Definition).ToArray();
             var request = new TurnRequest(provider, history, definitions, Math.Clamp(agent.MaxSteps, 1, 100),
-                fallback, scroll == null ? null : Window);
+                fallback, scroll == null ? null : Window, agent.Id);
 
             async Task<ChatMessage> Invoke(ToolCall call, CancellationToken ct)
             {

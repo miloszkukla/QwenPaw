@@ -46,7 +46,7 @@ public sealed partial class Program
                 throw new InvalidOperationException("Enable Scroll and recall_history to use Visual Compact.");
             var selected = host.Provider(chat.ProviderId ?? agent.ProviderId);
             Console.Error.WriteLine($"Testing an image with {Clean(selected.Name)}…");
-            if (await host.Runtime.ProbeImagesAsync(selected, token))
+            if (await host.Runtime.ProbeImagesAsync(selected, token, agent.Id))
                 options = options with { VisualEffort = effort };
             else Console.Error.WriteLine("The image challenge failed. Keeping history as text.");
         }
