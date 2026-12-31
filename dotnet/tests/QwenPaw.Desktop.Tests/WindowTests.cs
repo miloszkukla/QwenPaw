@@ -451,6 +451,46 @@ public sealed class WindowTests
         });
     }
 
+    [AvaloniaFact]
+    public async Task ChannelPickerSavesVoiceConfigurationWithoutOpeningAListener()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            window.Width = 1050;
+            window.Height = 800;
+            window.Model.Navigate("Connections");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text && b.IsEffectivelyVisible);
+            await UntilAsync(() => Find("Channels") != null);
+            Find("Channels")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ComboBox? Picker(string name) => window.GetVisualDescendants().OfType<ComboBox>()
+                .FirstOrDefault(c => AutomationProperties.GetName(c) == name);
+            await UntilAsync(() => Picker("Channel") != null);
+            Assert.Equal(18, Picker("Channel")!.ItemCount);
+            Picker("Channel")!.SelectedItem = "Twilio Voice";
+            TextBox? Field(string label) => window.GetVisualDescendants().OfType<TextBox>()
+                .FirstOrDefault(c => AutomationProperties.GetName(c) == label);
+            await UntilAsync(() => Field("Public HTTPS proxy URL") != null);
+            Field("Allowed sender IDs")!.Text = "+12025550120";
+            Field("Conversation IDs")!.Text = "+12025550121";
+            Field("Public HTTPS proxy URL")!.Text = "https://example.org/proxy";
+            Assert.Equal("8080", Field("Loopback HTTP port")!.Text);
+            await DrawAsync(window, "channel-voice");
+            Find("Save")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => host.Channel("default", "voice").Server != null || window.Model.Error);
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Null(host.ListeningAgent("voice"));
+            Assert.Equal("https://example.org/proxy", host.Channel("default", "voice").Server);
+            await UntilAsync(() => Picker("Channel") != null);
+            Picker("Channel")!.SelectedItem = "SIP gateway";
+            await UntilAsync(() => Picker("Audio calls") != null);
+            Assert.Equal(0, Picker("Audio calls")!.SelectedIndex);
+            Picker("Audio calls")!.SelectedIndex = 2;
+            Assert.True(Field("Trusted speech executable")!.IsEffectivelyVisible);
+            await DrawAsync(window, "channel-sip");
+        });
+    }
+
     private static T Element<T>(Window window, string name) where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == name);
 

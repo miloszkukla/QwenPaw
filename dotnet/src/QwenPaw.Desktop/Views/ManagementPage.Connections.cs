@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using QwenPaw.Host;
+using QwenPaw.Speech;
 using QwenPaw.Web;
 
 namespace QwenPaw.Desktop.Views;
@@ -123,10 +124,24 @@ public sealed partial class ManagementPage
         await ReloadAsync("Server saved.");
     }
 
+    private string? _selectedChannel;
+
     private void Channels()
     {
         Add(Text("Start a listener to reply automatically to selected conversations. Channel replies have no workspace or tool access."));
-        foreach (var (name, platform, variables) in ChannelConfig.Platforms)
+        var platforms = ChannelConfig.Platforms;
+        var running = platforms.Where(p => Host.ListeningAgent(p.Id) != null).Select(p => p.Title).ToArray();
+        _selectedChannel ??= running.FirstOrDefault() ?? platforms[0].Title;
+        var picker = Select(platforms.Select(p => p.Title), _selectedChannel);
+        picker.SelectionChanged += async (_, _) =>
+        {
+            if (picker.SelectedItem is not string title || title == _selectedChannel) return;
+            _selectedChannel = title;
+            await _shell.GuardAsync(LoadAsync);
+        };
+        Add(Field("Channel", picker));
+        if (running.Length > 0) Add(Text("Listening · " + string.Join(", ", running)));
+        foreach (var (name, platform, variables) in platforms.Where(p => p.Title == _selectedChannel))
         {
             var owner = Host.ListeningAgent(name);
             var config = Host.Channel(_agentId, name);
@@ -142,6 +157,13 @@ public sealed partial class ManagementPage
             var publish = Entry(config.PublishTopic, "devices/{client_id}/out");
             var authenticate = Toggle("Use broker credentials", config.MqttAuth);
             var port = Entry(config.Port.ToString());
+            var tenant = Entry(config.TenantId, "Optional tenant ID or domain");
+            var database = Entry(config.MessageDatabase, "Absolute path to chat.db");
+            var sender = Entry(config.MessageSender, "Absolute path to the imsg binary");
+            string[] audio = ["Text messages only", "Whisper and eSpeak NG", "Whisper and FFmpeg Flite"];
+            var mode = Select(audio, audio[config.Speech == null ? 0 : config.Speech.Backend == SpeechBackend.EspeakNg ? 1 : 2]);
+            var synthesizer = Entry(config.Speech?.Executable, "Absolute path to eSpeak NG or FFmpeg");
+            var voice = Entry(config.Speech?.Voice, "Default");
             var form = Stack(Columns(Field("Allowed sender IDs", senders), Field("Conversation IDs", conversations)));
             if (name is "mattermost" or "matrix") form.Children.Add(Field("Server URL", server));
             if (name == "matrix") form.Children.Add(Field("Matrix bot ID", account));
@@ -158,12 +180,42 @@ public sealed partial class ManagementPage
             }
             else if (name == "wechat") form.Children.Add(Text("Replies require a fresh iLink message context."));
             else if (name == "xiaoyi") form.Children.Add(Text("Use the session ID in both allowlists."));
+            else if (name == "azure_bot")
+            {
+                form.Children.Add(Columns(Field("Tenant", tenant), Field("Loopback HTTP port", port)));
+                form.Children.Add(mention);
+                form.Children.Add(Text("Forward /api/messages from a trusted HTTPS proxy. Use channelId:conversation.id for each conversation."));
+            }
+            else if (name == "imessage")
+            {
+                form.Children.Add(Field("Messages database", database));
+                form.Children.Add(Field("Trusted imsg executable", sender));
+                form.Children.Add(Text("Direct iMessage only. Use a phone number with country code or email, and imessage:<sender> as the conversation."));
+            }
+            else if (name == "voice")
+            {
+                form.Children.Add(Columns(Field("Public HTTPS proxy URL", server), Field("Loopback HTTP port", port)));
+                form.Children.Add(Text("Use the caller and called numbers as sender and conversation. Twilio handles transcription and speech."));
+            }
+            else if (name == "sip")
+            {
+                form.Children.Add(Field("Loopback TCP port", port));
+                form.Children.Add(Text("Use the full SIP From and To URIs. The gateway must authenticate every connection."));
+                form.Children.Add(Field("Audio calls", mode));
+                var speech = Stack(Text("Voice calls require local Whisper in Models → Voice. Transcripts go to the agent’s model."),
+                    Field("Trusted speech executable", synthesizer), Field("Voice name", voice));
+                speech.IsVisible = mode.SelectedIndex > 0;
+                mode.SelectionChanged += (_, _) => speech.IsVisible = mode.SelectedIndex > 0;
+                form.Children.Add(speech);
+            }
             else form.Children.Add(name == "mattermost" ? follow : mention);
             form.Children.Add(Field("Account label · optional, no secrets", label));
             form.IsEnabled = owner == null;
             ChannelConfig Read() => new(name, Values(senders), Values(conversations), mention.IsChecked == true,
                 Optional(server), Optional(account), int.Parse(Value(port)), follow.IsChecked == true, lark.IsChecked == true,
-                Optional(subscribe), Optional(publish), authenticate.IsChecked == true, Optional(label));
+                Optional(subscribe), Optional(publish), authenticate.IsChecked == true, Optional(label),
+                Optional(tenant), Optional(database), Optional(sender), mode.SelectedIndex > 0 ? new(Value(synthesizer),
+                    mode.SelectedIndex == 1 ? SpeechBackend.EspeakNg : SpeechBackend.FfmpegFlite, Optional(voice)) : null);
             var control = ActionButton(owner == null ? "Start listener" : "Stop listener", async () =>
             {
                 if (owner == null)
@@ -192,7 +244,8 @@ public sealed partial class ManagementPage
             });
             save.IsEnabled = owner == null;
             Add(Card(Pair(Text(platform, "section"), Text(owner == null ? "Stopped" : "Listening with " + owner)),
-                Text("Use comma-separated IDs. Set " + variables + " in your app environment."), form, Row(save, control)));
+                Text(name == "imessage" ? "Requires macOS, a local Messages database and imsg. Use comma-separated IDs."
+                    : "Use comma-separated IDs. Set " + variables + " in your app environment."), form, Row(save, control)));
         }
     }
 }

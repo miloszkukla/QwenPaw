@@ -87,6 +87,8 @@ internal sealed partial class ApplicationInventory
     private static bool PrivateSetting(string key, string value)
     {
         var name = key.Split(':', 2)[0].Replace('_', '-').ToLowerInvariant();
+        if (name == "channel" && (key.EndsWith(":imessage", StringComparison.Ordinal) ||
+            key.EndsWith(":sip", StringComparison.Ordinal))) return true;
         if (name is "login" or "oauth" or "auth" or "api-key" or "apikey" or "access-key" or "credentials" or
             "matrix-since" or "visual-receipt" or "plugin-state" or "cache" or "private-key" or "advisor" or "proactive" or
             "decision-model" or "checkpoint" or "checkpoints" or "checkpoint-settings" || name.Contains("credential") ||

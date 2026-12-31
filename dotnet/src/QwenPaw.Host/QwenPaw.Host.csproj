@@ -23,6 +23,8 @@
     <ProjectReference Include="../QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
     <ProjectReference Include="../QwenPaw.Storage/QwenPaw.Storage.csproj" />
     <ProjectReference Include="../QwenPaw.Teams/QwenPaw.Teams.csproj" />
+    <ProjectReference Include="../QwenPaw.Speech/QwenPaw.Speech.csproj" />
+    <ProjectReference Include="../QwenPaw.Telephony/QwenPaw.Telephony.csproj" />
     <ProjectReference Include="../QwenPaw.Web/QwenPaw.Web.csproj" />
     <ProjectReference Include="../QwenPaw.Workspace/QwenPaw.Workspace.csproj" />
   </ItemGroup>

@@ -4,12 +4,17 @@ using System.Text.Json;
 using QwenPaw.Channels;
 using QwenPaw.Core;
 using QwenPaw.Scroll;
+using QwenPaw.Speech;
+using QwenPaw.Telephony;
 
 namespace QwenPaw.Host;
 
+public sealed record ChannelSpeech(string Executable, SpeechBackend Backend, string? Voice = null);
+
 public sealed record ChannelConfig(string Name, string[] Senders, string[] Conversations, bool RequireMention = true,
     string? Server = null, string? BotId = null, int Port = 6199, bool FollowThreads = false, bool UseLark = false,
-    string? SubscribeTopic = null, string? PublishTopic = null, bool MqttAuth = false, string? AccountLabel = null)
+    string? SubscribeTopic = null, string? PublishTopic = null, bool MqttAuth = false, string? AccountLabel = null,
+    string? TenantId = null, string? MessageDatabase = null, string? MessageSender = null, ChannelSpeech? Speech = null)
 {
     public static IReadOnlyList<(string Id, string Title, string Credentials)> Platforms { get; } =
     [
@@ -26,8 +31,17 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
         ("mqtt", "MQTT", "MQTT_USERNAME and MQTT_PASSWORD for authenticated brokers"),
         ("wechat", "WeChat Personal · iLink", "WECHAT_BOT_TOKEN"),
         ("yuanbao", "Yuanbao", "YUANBAO_APP_ID and YUANBAO_APP_SECRET"),
-        ("xiaoyi", "XiaoYi", "XIAOYI_AK, XIAOYI_SK and XIAOYI_AGENT_ID")
+        ("xiaoyi", "XiaoYi", "XIAOYI_AK, XIAOYI_SK and XIAOYI_AGENT_ID"),
+        ("azure_bot", "Azure Bot", "AZURE_BOT_APP_ID and AZURE_BOT_APP_PASSWORD"),
+        ("imessage", "iMessage", "macOS Messages database and imsg executable"),
+        ("voice", "Twilio Voice", "TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN"),
+        ("sip", "SIP gateway", "SIP_BRIDGE_TOKEN")
     ];
+
+    public static int DefaultPort(string name) => name switch
+    {
+        "azure_bot" => 3978, "sip" => 5061, "voice" => 8080, _ => 6199
+    };
 
     public void Validate()
     {
@@ -53,7 +67,30 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
                 !(uri.Scheme == "https" || uri.Scheme == "http" && uri.IsLoopback))
                 throw new ArgumentException("Use an HTTPS or loopback HTTP server URL without credentials.");
         }
+        else if (Name == "voice")
+        {
+            if (!Uri.TryCreate(Server, UriKind.Absolute, out var uri))
+                throw new ArgumentException("Choose the public HTTPS address of the Twilio proxy.");
+            TwilioVoiceChannel.ValidatePublicBaseUri(uri);
+        }
         else if (Server != null) throw new ArgumentException("This channel does not use a custom server.");
+        if (Name is "voice" or "sip" or "azure_bot" && Port is < 1 or > 65535)
+            throw new ArgumentException("Use a loopback port from 1 to 65535.");
+        if (Name == "azure_bot") AzureBotChannel.ValidateTenant(TenantId);
+        else if (TenantId != null) throw new ArgumentException("A tenant ID only applies to Azure Bot.");
+        if (Name == "imessage")
+        {
+            foreach (var path in new[] { MessageDatabase, MessageSender })
+                if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) ||
+                    Path.GetFullPath(path) != path || path.Any(char.IsControl))
+                    throw new ArgumentException("Enter absolute paths for the Messages database and imsg executable.");
+            if (MessageDatabase == MessageSender) throw new ArgumentException("Choose two distinct iMessage files.");
+        }
+        else if (MessageDatabase != null || MessageSender != null)
+            throw new ArgumentException("Only iMessage uses local database and sender paths.");
+        if (Speech != null && (Name != "sip" || !Enum.IsDefined(Speech.Backend) ||
+            string.IsNullOrWhiteSpace(Speech.Executable) || !Path.IsPathFullyQualified(Speech.Executable)))
+            throw new ArgumentException("A SIP speech engine requires a trusted local executable.");
         if (Name == "matrix" && (BotId is not ['@', ..] || BotId.IndexOf(':') < 2 || BotId.EndsWith(':')
             || BotId.Any(char.IsWhiteSpace))) throw new ArgumentException("Enter a full Matrix bot ID such as @bot:example.org.");
         if (Name == "onebot" && (!long.TryParse(BotId, out long id) || id <= 0 || Port is < 1 or > 65535))
@@ -76,6 +113,11 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             "wecom" => Environment.GetEnvironmentVariable("WECOM_BOT_ID"),
             "yuanbao" => Environment.GetEnvironmentVariable("YUANBAO_APP_ID"),
             "xiaoyi" => Environment.GetEnvironmentVariable("XIAOYI_AGENT_ID"),
+            "azure_bot" => JsonSerializer.Serialize(new[] { AzureBotChannel.ValidateTenant(TenantId),
+                Environment.GetEnvironmentVariable("AZURE_BOT_APP_ID") }),
+            "imessage" => MessageDatabase,
+            "voice" => Environment.GetEnvironmentVariable("TWILIO_ACCOUNT_SID"),
+            "sip" => Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             "mqtt" => JsonSerializer.Serialize(new[] { SubscribeTopic, PublishTopic }),
             _ => BotId
         };
@@ -86,11 +128,13 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             new[] { service, Server == null ? null : new Uri(Server).AbsoluteUri.TrimEnd('/'), identity })));
     }
 
-    public ITextChannel Open(string? since = null)
+    public ITextChannel Open(string? since = null, ISipSpeech? speech = null)
     {
         Validate();
         if (Senders.Length == 0 || Conversations.Length == 0)
             throw new ArgumentException("Choose authorized senders and conversations before connecting.");
+        if (Speech != null && speech == null)
+            throw new InvalidOperationException("Set up a local speech engine before accepting SIP calls.");
         var access = new ChannelAccess(Senders, Conversations);
         return Name switch
         {
@@ -109,6 +153,10 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             "wechat" => new WeChatChannel(access),
             "yuanbao" => new YuanbaoChannel(access, RequireMention),
             "xiaoyi" => new XiaoYiChannel(access),
+            "azure_bot" => new AzureBotChannel(new(Senders, Conversations), Port, RequireMention, TenantId),
+            "imessage" => new IMessageChannel(new(Senders, Conversations), MessageDatabase!, MessageSender!),
+            "voice" => new TwilioVoiceChannel(new(Senders, Conversations), new Uri(Server!), Port),
+            "sip" => new SipChannel(new(Senders, Conversations), Port, speech),
             _ => throw new ArgumentException("Unsupported messaging channel.")
         };
     }
@@ -116,7 +164,13 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
 
 public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel channel, string? account = null) : IChannelHandler
 {
-    private readonly SemaphoreSlim _queue = new(1, 1);
+    private readonly SemaphoreSlim _queue = new(channel.Name is "voice" or "sip" ? 4 : 1);
+    private readonly Dictionary<(string Session, string Sender), CallQueue> _lines = [];
+    private sealed class CallQueue
+    {
+        internal readonly SemaphoreSlim Gate = new(1, 1);
+        internal int Waiters;
+    }
 
     public async Task HandleAsync(IncomingMessage message, CancellationToken cancellationToken)
     {
@@ -124,6 +178,36 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
             string.IsNullOrWhiteSpace(message.EventId) || string.IsNullOrWhiteSpace(message.SessionId))
             throw new InvalidOperationException("An incoming message must have a matching channel and identity.");
         if (message.Channel == "wechat" && string.IsNullOrWhiteSpace(message.Target.ThreadId)) return;
+        if (message.Channel is not ("voice" or "sip"))
+        {
+            await ReplyAsync(message, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        // A slow call must not prevent a different caller from being heard. Preserve
+        // the order within each call, including an interruption of an earlier turn.
+        var key = (message.SessionId, message.SenderId);
+        CallQueue line;
+        lock (_lines)
+        {
+            if (!_lines.TryGetValue(key, out line!)) _lines.Add(key, line = new());
+            line.Waiters++;
+        }
+        try
+        {
+            await line.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try { await ReplyAsync(message, cancellationToken).ConfigureAwait(false); }
+            finally { line.Gate.Release(); }
+        }
+        finally
+        {
+            lock (_lines)
+                if (--line.Waiters == 0) _lines.Remove(key);
+        }
+    }
+
+    private async Task ReplyAsync(IncomingMessage message, CancellationToken cancellationToken)
+    {
         var task = channel as XiaoYiChannel;
         bool finishing = false;
         await _queue.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -163,7 +247,7 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
                 return;
             }
             await channel.SendAsync(message.Target, text, cancellationToken).ConfigureAwait(false);
-            if (message.Channel is not ("wechat" or "xiaoyi"))
+            if (message.Channel is not ("wechat" or "xiaoyi" or "voice" or "sip" or "azure_bot"))
                 host.RememberDestination(agentId, channel, message.Target, chat.Id);
         }
         catch (Exception ex) when (task != null && !finishing)
@@ -239,13 +323,22 @@ public sealed partial class PawHost
 
     public ChannelConfig Channel(string agentId, string name) =>
         Store.Setting($"channel:{agentId}:{name}") is { } json
-            ? JsonSerializer.Deserialize<ChannelConfig>(json)! : new(name, [], []);
+            ? JsonSerializer.Deserialize<ChannelConfig>(json)! : new(name, [], [], Port: ChannelConfig.DefaultPort(name));
 
     public void SaveChannel(string agentId, ChannelConfig config)
     {
         Agent(agentId);
         config.Validate();
+        _ = SipOptions(agentId, config);
         Store.SetSetting($"channel:{agentId}:{config.Name}", JsonSerializer.Serialize(config));
+    }
+
+    private SipSpeechOptions? SipOptions(string agentId, ChannelConfig config)
+    {
+        if (config.Speech is not { } settings) return null;
+        if (Voice(agentId) is not { Local: { } whisper, Remote: null })
+            throw new InvalidOperationException("Set up local Whisper in Models → Voice before enabling SIP audio.");
+        return new SipSpeechOptions(whisper, settings.Executable, settings.Backend, settings.Voice).Validate();
     }
 
     public async Task ListenAsync(string agentId, ChannelConfig config, CancellationToken token)
@@ -254,7 +347,9 @@ public sealed partial class PawHost
         config.Validate();
         var scope = config.AccountScope();
         var cursor = $"matrix-since:{agentId}:{scope}";
-        using var channel = config.Open(config.Name == "matrix" ? Store.Setting(cursor) : null);
+        var speech = SipOptions(agentId, config);
+        using var channel = config.Open(config.Name == "matrix" ? Store.Setting(cursor) : null,
+            speech == null ? null : new LocalSipSpeech(speech));
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, token);
         try { await channel.RunAsync(new ChannelBridge(this, agentId, channel, scope), linked.Token).ConfigureAwait(false); }
         finally

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <ProjectReference Include="../QwenPaw.Channels/QwenPaw.Channels.csproj" />
+    <InternalsVisibleTo Include="QwenPaw.Telephony.Tests" />
+  </ItemGroup>
+</Project>

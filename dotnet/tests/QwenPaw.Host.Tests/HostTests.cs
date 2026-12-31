@@ -532,15 +532,17 @@ public sealed class HostTests : IAsyncDisposable
     [Fact]
     public void EveryChannelAdvertisesItsCredentialsAndValidatesConfigurationWithoutAConnection()
     {
-        Assert.Equal(14, ChannelConfig.Platforms.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(18, ChannelConfig.Platforms.Select(p => p.Id).Distinct().Count());
         foreach (var (id, _, credentials) in ChannelConfig.Platforms)
         {
             Assert.NotEmpty(credentials);
             var config = new ChannelConfig(id, ["sender"], ["conversation"],
-                Server: id is "matrix" or "mattermost" ? "https://example.org" : id == "mqtt" ? "mqtts://example.org" : null,
+                Server: id is "matrix" or "mattermost" or "voice" ? "https://example.org" : id == "mqtt" ? "mqtts://example.org" : null,
                 BotId: id switch { "matrix" => "@bot:example.org", "onebot" => "1234", _ => null },
                 UseLark: id == "feishu", SubscribeTopic: id == "mqtt" ? "devices/+/in" : null,
-                PublishTopic: id == "mqtt" ? "devices/{client_id}/out" : null);
+                PublishTopic: id == "mqtt" ? "devices/{client_id}/out" : null,
+                MessageDatabase: id == "imessage" ? Path.Combine(_root.FullName, "chat.db") : null,
+                MessageSender: id == "imessage" ? Path.Combine(_root.FullName, "imsg") : null);
             _host.SaveChannel("default", config);
             var copy = _host.Channel("default", id);
             Assert.Equal(config.UseLark, copy.UseLark);
@@ -617,6 +619,65 @@ public sealed class HostTests : IAsyncDisposable
         await bridge.HandleAsync(incoming with { EventId = "evt2", SenderId = "other" }, Token);
         Assert.Equal(2, _host.Store.Chats("default").Count);
         Assert.Single(_loop.Input, m => m.Role == Role.User);
+    }
+
+    [Fact]
+    public void VoiceAndConnectorEndpointsValidateBeforeCreatingAListener()
+    {
+        var twilio = new ChannelConfig("voice", ["+12025550120"], ["+12025550121"], Server: "https://example.org/calls");
+        twilio.Validate();
+        foreach (var endpoint in new[] { null, "http://example.org", "https://127.0.0.1", "https://secret@example.org",
+            "https://example.org?token=no", "https://example.org/#fragment" })
+            Assert.Throws<ArgumentException>(() => (twilio with { Server = endpoint }).Validate());
+        var azure = new ChannelConfig("azure_bot", ["user"], ["msteams:example"], TenantId: "example.org");
+        azure.Validate();
+        Assert.Throws<ArgumentException>(() => (azure with { TenantId = "bad/url" }).Validate());
+        Assert.Throws<ArgumentException>(() => (twilio with { TenantId = "example.org" }).Validate());
+        Assert.Throws<ArgumentException>(() => (azure with { Port = 0 }).Validate());
+        Assert.Throws<ArgumentException>(() => (azure with { Port = 65536 }).Validate());
+        Assert.Equal(3978, _host.Channel("default", "azure_bot").Port);
+        Assert.Equal(8080, _host.Channel("default", "voice").Port);
+        Assert.Equal(5061, _host.Channel("default", "sip").Port);
+        Assert.Throws<ArgumentException>(() => new ChannelConfig("imessage", [], [],
+            MessageDatabase: "chat.db", MessageSender: "imsg").Validate());
+        string command = Path.Combine(_root.FullName, "imsg");
+        Assert.Throws<ArgumentException>(() => (twilio with { MessageSender = command }).Validate());
+        var speech = new ChannelSpeech(command, Speech.SpeechBackend.EspeakNg);
+        Assert.Throws<ArgumentException>(() => (twilio with { Speech = speech }).Validate());
+        var sip = new ChannelConfig("sip", ["sip:alice@example.org"], ["sip:paw@example.org"], Speech: speech);
+        Assert.Throws<InvalidOperationException>(() => _host.SaveChannel("default", sip));
+        Assert.Null(_host.Channel("default", "sip").Speech);
+        Assert.Throws<InvalidOperationException>(() => sip.Open());
+    }
+
+    [Theory]
+    [InlineData("sip")]
+    [InlineData("voice")]
+    public async Task VoiceCallsHaveIndependentOrderedStreamsAndKeepReplyHandlesPrivate(string platform)
+    {
+        using var channel = new VoiceChannel(platform);
+        var bridge = new ChannelBridge(_host, "default", channel);
+        var first = new IncomingMessage(platform, "id", "from", "first", new("line", "a"), "hello", false);
+        var run = bridge.HandleAsync(first, Token);
+        await channel.Started.Task.WaitAsync(Token);
+        try
+        {
+            using var queued = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            var pending = bridge.HandleAsync(first with { EventId = "later" }, queued.Token);
+            Assert.False(pending.IsCompleted);
+            await bridge.HandleAsync(first with { SessionId = "second", Target = new("line", "b") }, Token)
+                .WaitAsync(TimeSpan.FromSeconds(15), Token);
+            Assert.Equal(2, _host.Store.Chats("default").Count);
+            Assert.False(pending.IsCompleted);
+            await queued.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+            Assert.Empty(_loop.Tools);
+        }
+        finally { channel.Finish.TrySetResult(); }
+        await run;
+        await bridge.HandleAsync(first, Token);
+        Assert.Equal(2, channel.Sent);
+        Assert.All(_host.Store.Chats("default"), c => Assert.Equal(1, _host.Store.UserMessageCount(c.Id)));
     }
 
     [Fact]
@@ -714,6 +775,27 @@ public sealed class HostTests : IAsyncDisposable
 
         public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<string>>([provider.Model]);
+    }
+
+    private sealed class VoiceChannel(string name) : ITextChannel
+    {
+        public string Name => name;
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Finish { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Sent;
+        public Task RunAsync(IChannelHandler handler, CancellationToken cancellationToken) => Task.CompletedTask;
+        public async Task<IReadOnlyList<string>> SendAsync(ChannelTarget target, string text, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Sent);
+            Assert.Equal("answer", text);
+            if (target.ThreadId == "a")
+            {
+                Started.TrySetResult();
+                await Finish.Task.WaitAsync(cancellationToken);
+            }
+            return ["ok"];
+        }
+        public void Dispose() => Finish.TrySetCanceled();
     }
 
     private sealed class FakeChannel : ITextChannel

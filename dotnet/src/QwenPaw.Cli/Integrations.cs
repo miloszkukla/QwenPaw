@@ -1,6 +1,7 @@
 using System.Globalization;
 using QwenPaw.Host;
 using QwenPaw.Scheduling;
+using QwenPaw.Speech;
 
 namespace QwenPaw.Cli;
 
@@ -132,6 +133,19 @@ public sealed partial class Program
         var publish = Option(list, "--publish");
         var mqttAuth = Flag(list, "--mqtt-auth");
         var label = Option(list, "--account-label");
+        var tenant = Option(list, "--tenant");
+        var database = Option(list, "--messages-db");
+        var sender = Option(list, "--imsg");
+        var espeak = Option(list, "--espeak-ng");
+        var flite = Option(list, "--flite");
+        var voice = Option(list, "--speech-voice");
+        ChannelSpeech? speech = (espeak, flite) switch
+        {
+            ({ } path, null) => new(path, SpeechBackend.EspeakNg, voice),
+            (null, { } path) => new(path, SpeechBackend.FfmpegFlite, voice),
+            (null, null) when voice == null => null,
+            _ => throw new ArgumentException("Supply one SIP speech executable using --espeak-ng or --flite.")
+        };
         switch (list)
         {
             case [] or ["list"]:
@@ -142,7 +156,8 @@ public sealed partial class Program
                 return;
             case ["configure", var name, var senders, var conversations]:
                 host.SaveChannel(agentId, new(name, Values(senders), Values(conversations), mention,
-                    server, account, port == null ? 6199 : int.Parse(port), follow, lark, subscribe, publish, mqttAuth, label));
+                    server, account, port == null ? ChannelConfig.DefaultPort(name) : int.Parse(port),
+                    follow, lark, subscribe, publish, mqttAuth, label, tenant, database, sender, speech));
                 return;
             case ["listen", var name]:
                 await host.ListenAsync(agentId, host.Channel(agentId, name), token);

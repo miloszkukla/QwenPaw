@@ -339,6 +339,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         channels configure <channel> <sender-ids> <conversation-ids> [--server <url>] [--bot-id <id>]
             [--account-label <public-label>] [--subscribe <filter> --publish <topic> [--mqtt-auth]]
                            [--port <port>] [--no-mention] [--follow-threads] [--lark]
+            [--tenant <azure-tenant>] [--messages-db <file> --imsg <trusted-binary>]
+            [--espeak-ng <executable>|--flite <ffmpeg-executable> [--speech-voice <voice>]]
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
         task list | show <id> | run <caller-chat> <target-agent> <prompt>
