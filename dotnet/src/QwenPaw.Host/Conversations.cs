@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using QwenPaw.Core;
 using QwenPaw.Documents;
 using QwenPaw.Loops;
+using QwenPaw.Modes;
 using QwenPaw.Scroll;
 
 namespace QwenPaw.Host;
@@ -79,6 +80,7 @@ public sealed partial class PawHost
     {
         if (!input.StartsWith('/')) return null;
         if (LoopCommand.Parse(input) is { } loop) return LoopControl(chat, loop);
+        if (ModeCommand.Parse(input) is { } mode) return ModeControl(chat, mode);
         var parts = input.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string? argument = parts.ElementAtOrDefault(1);
         var scroll = new ScrollContextManager(Store, chat);
@@ -87,6 +89,7 @@ public sealed partial class PawHost
             case "/help":
                 return "/context   /compact [focus]   /compact_str   /history [words]   /message <seq>   /usage\n" +
                     "/goal <objective>   /goal status   /mission <objective>   /mission list\n" +
+                    "/autopilot   /ralph   /ultraqa   /ultrawork   /team  (optional workflows)\n" +
                     "/advisor <task>   /advisor on|off|status|transcript   /checkpoint\n" +
                     "/new   /clear   /dump_history   /load_history   /auto_memory_status   /proactive on|off|status|minutes\n" +
                     "/status   /model [list|reset|info|provider]   /skills   /tools   /approval   /stop\n" +

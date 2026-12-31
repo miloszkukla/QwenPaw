@@ -8,6 +8,9 @@ public delegate Task<string> RunWorkflow(WorkflowTurn turn, CancellationToken to
 public sealed class WorkflowTurn
 {
     private readonly LiveRun _parent;
+    private readonly Lock _gate = new();
+    private readonly Dictionary<LiveRun, (ToolApproval? Approval, string Text)> _children = [];
+    private ToolApproval? _presented;
     internal LiveRun Parent => _parent;
     public ChatSpec Chat { get; }
     public ProviderProfile Provider { get; }
@@ -19,7 +22,25 @@ public sealed class WorkflowTurn
         Provider = provider;
     }
 
-    public void Report(string message) => _parent.Update(frame => frame with { Status = message });
+    public void Report(string message) => _parent.Update(frame => frame with { Status = frame.Approval == null ? message : frame.Status });
+
+    // Keep an approval on screen until that child resolves it. Other children may finish or
+    // request approval concurrently. Each keeps its own deadline, chat ID and run ID.
+    private void Publish(LiveRun child, string? text, ToolApproval? approval)
+    {
+        lock (_gate)
+        {
+            if (text == null) _children.Remove(child);
+            else _children[child] = (approval, text);
+            var visible = _children.Values.FirstOrDefault(x => x.Approval != null && x.Approval == _presented);
+            if (visible.Approval == null)
+                visible = _children.Values.Where(x => x.Approval != null)
+                    .OrderBy(x => x.Approval!.ExpiresAt).FirstOrDefault();
+            if (visible.Approval == null) visible = _children.Values.LastOrDefault();
+            _presented = visible.Approval;
+            _parent.Update(state => state with { Approval = visible.Approval, Status = visible.Text });
+        }
+    }
 
     public async Task<RunInfo> TrackAsync(LiveRun child, string label, CancellationToken token)
     {
@@ -31,17 +52,12 @@ public sealed class WorkflowTurn
             await foreach (var frame in child.WatchAsync().ConfigureAwait(false))
             {
                 if (frame.IsTerminal) break;
-                // Keep the child run ID and deadline intact. Decisions target that exact live request.
-                _parent.Update(state => state with
-                {
-                    Approval = frame.Approval,
-                    Status = frame.Status == null ? label : $"{label} · {frame.Status}"
-                });
+                Publish(child, frame.Status == null ? label : $"{label} · {frame.Status}", frame.Approval);
             }
             var completed = await child.Completion.ConfigureAwait(false);
             lifetime.Token.ThrowIfCancellationRequested();
             return completed;
         }
-        finally { _parent.Update(state => state with { Approval = null, Status = null }); }
+        finally { Publish(child, null, null); }
     }
 }

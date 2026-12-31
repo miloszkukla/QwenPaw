@@ -79,6 +79,22 @@ Each stage has its own archived conversation. The verifier gets read-only tools,
 
 In ordinary chat the third identical tool request is declined with a reminder and the fourth stops the run. Configure this under **Goals and missions** or use `loop repetition off`. Optional `loop rubric on 1` asks the model to review a text-only answer once, within the agent’s step limit. Optional `loop create-goal on` enables an approval-required tool that saves a proposal. Start it separately with `/goal run <id>`. See the [loop controls](src/QwenPaw.Loops/README.md).
 
+### Optional workflow modes
+
+Open **Goals and missions → Optional workflows** or run `qwenpaw modes on` for the current agent. Select a mode and choose **Prepare in chat**. The command appears in the composer for review. You can also use the following examples in a local chat with Tools on.
+
+| Command | Behavior |
+| --- | --- |
+| `/autopilot Build a report from the two input files` | Define requirements, plan, implement, run checks, review and clean up. Use `--skip-qa` or `--skip-validation` to omit the corresponding phase. |
+| `/ralph Reconcile customer totals in the report` | Prepare user stories. Review the plan before sending `/ralph resume`. Each story gets independent verification. |
+| `/ultraqa --custom "dotnet test"` | Request the exact check at the workspace root. Diagnose a failure, repair and check again. A pass requires an approved successful shell result. |
+| `/ultrawork Compare the two proposed estimates` | Run two independent inspections and have a lead worker combine the findings. |
+| `/team 3:executor Improve the release notes` | Plan, hand off requirements to the team, integrate the result and get three independent reviews. |
+
+Each message runs up to six phases. A phase may use several model calls. At most three inspectors run concurrently and one worker integrates edits in the agent’s workspace. There are no automatic Git merges. Workers have separate archived conversations and limited tools. Edits and shell commands use the existing approvals. QA needs shell access and an interactive session.
+
+Use the mode name with `status`, `pause`, `resume`, `cancel` or `reset`. For example, run `qwenpaw modes ralph --chat <id> status`. After interruption the host checks registered workers before starting new work. If it cannot verify completion, inspect the workspace before authorizing a fresh attempt. See the [workflow engine](src/QwenPaw.Modes/README.md) for phase budgets and recovery details.
+
 ### External agents over ACP
 
 Use **Connections → ACP → Add runner** to register a trusted program, its working directory, arguments and optional environment variable names for the current agent. Use **Connect runners** to review and select which programs the agent may request for this desktop session. The CLI also supports interactive delegation.

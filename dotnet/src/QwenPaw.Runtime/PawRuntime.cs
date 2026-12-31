@@ -31,6 +31,7 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
     public SkillInvocation? RequiredSkill { get; init; }
     public bool DirectSkillOnly { get; private init; }
     public bool InteractiveAnswers { get; init; }
+    public string? OnlyShellCommand { get; init; }
 
     public static RunOptions SkillOnly(bool interactive = true) =>
         new(interactive, AllowDelegation: false, IncludeWorkspaceContext: false, MaxToolCalls: 1) { DirectSkillOnly = true };
@@ -435,6 +436,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         }
                         else if (call.Name == ToolBatch.Name || !tools.TryGetValue(call.Name, out binding))
                             return Denied("Tool is disabled or unknown.");
+                        if (call.Name == "execute_shell_command" && options.OnlyShellCommand is { } command &&
+                            !MatchesShellCheck(call.Arguments, command))
+                            return Denied("Only the owner's exact custom check in the workspace root is allowed.");
                         if (repetition?.Observe(call) is { Action: not GateAction.Bypass } warning)
                         {
                             if (warning.Action == GateAction.Stop) halt = warning.Reason;
@@ -656,6 +660,20 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 return new(Role.Tool, outcome.Error ?? answer ?? outcome.State.ToString(),
                     IsError: outcome.State != RunState.Completed);
             });
+    }
+
+    private static bool MatchesShellCheck(string arguments, string command)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(arguments, new() { AllowDuplicateProperties = false });
+            var args = json.RootElement;
+            return args.ValueKind == JsonValueKind.Object &&
+                args.TryGetProperty("command", out var value) && value.ValueKind == JsonValueKind.String &&
+                value.GetString() == command && (!args.TryGetProperty("cwd", out var cwd) ||
+                    cwd.ValueKind == JsonValueKind.String && cwd.GetString() == ".");
+        }
+        catch (JsonException) { return false; }
     }
 
     public async ValueTask DisposeAsync()

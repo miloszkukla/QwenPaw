@@ -105,6 +105,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["goal" or "mission", ..]:
                 await LoopAsync([.. args]);
                 return;
+            case ["modes", .. var modes]:
+                await ModesAsync([.. modes]);
+                return;
             case ["loop", .. var gates]:
                 ConfigureLoop(gates);
                 return;
@@ -272,6 +275,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         goal|mission [--chat <id>] [--provider <id>] <objective> [--max-iterations <n>] [--max-tokens <n>]
         goal|mission --chat <id> status|list|pause|resume|cancel [loop-id]
         mission --chat <id> confirm <loop-id> --revision <n>
+        modes show|on|off
+        modes <autopilot|ralph|ultraqa|ultrawork|team> [--chat <id>] [--provider <id>] <objective or action>
+        modes review-reset <chat-id> <workflow-id> <revision> <pending-attempt-id>
         advisor show|on|off                  Use /advisor <task> or /advisor on|off|status|transcript in chat
         advisor models <advisor|default> <worker|default>   Provider IDs, default follows the chat model
         advisor thinking inherit|off|low|medium|high

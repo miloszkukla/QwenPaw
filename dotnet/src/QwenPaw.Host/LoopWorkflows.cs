@@ -1,6 +1,7 @@
 using System.Text.Json;
 using QwenPaw.Core;
 using QwenPaw.Loops;
+using QwenPaw.Modes;
 using QwenPaw.Runtime;
 using QwenPaw.Scroll;
 
@@ -15,6 +16,8 @@ public sealed partial class PawHost
     {
         if (options?.DirectSkillOnly == true) return StartChatTurn(chatId, input, files, options);
         if (input.StartsWith("//", StringComparison.Ordinal)) return StartLiteral(chatId, input[1..], files, options);
+        if (files is not { Length: > 0 } && ModeCommand.Parse(input) is { } workflow)
+            return StartMode(chatId, input, workflow, options ?? new());
         if (files is { Length: > 0 } || LoopCommand.Parse(input) is not { } command)
             return StartChatTurn(chatId, input, files, options ?? new());
         return StartLoop(chatId, input, command, options ?? new());
