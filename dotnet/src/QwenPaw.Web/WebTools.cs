@@ -27,6 +27,9 @@ public static class WebTools
     public static IReadOnlyList<ToolBinding> Create(WebOptions? options = null) =>
         Create(options ?? new(), PublicNetwork.Client, Environment.GetEnvironmentVariable);
 
+    /// <summary>For public HTTPS integrations. Callers must also restrict request URLs and bound response sizes.</summary>
+    public static SocketsHttpHandler CreatePublicHandler() => PublicNetwork.CreateHandler();
+
     internal static IReadOnlyList<ToolBinding> Create(WebOptions options, HttpClient client, Func<string, string?> environment)
     {
         if (!Enum.IsDefined(options.Provider))

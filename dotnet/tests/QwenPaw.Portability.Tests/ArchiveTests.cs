@@ -30,6 +30,7 @@ public sealed class ArchiveTests : IDisposable
         store.SetSetting("mcp:agent", """[{"Name":"sample","Endpoint":"/local/application"}]""");
         store.SetSetting("channel:agent:imessage", """{"MessageSender":"/local/imsg"}""");
         store.SetSetting("channel:agent:sip", """{"Speech":{"Executable":"/local/ffmpeg"}}""");
+        store.SetSetting("powercontext:agent", """{"BaseUrl":"https://example.org"}""");
         var chat = ChatSpec.Create("agent", "Test chat");
         store.SaveChat(chat);
         store.Append(chat.Id, new ChatMessage(Role.User, "Read this"));
@@ -81,6 +82,7 @@ public sealed class ArchiveTests : IDisposable
         Assert.Equal(store.Setting("mcp:agent"), copy.Setting("mcp:agent"));
         Assert.Null(copy.Setting("channel:agent:imessage"));
         Assert.Null(copy.Setting("channel:agent:sip"));
+        Assert.Null(copy.Setting("powercontext:agent"));
         var chat = Assert.Single(copy.Chats("agent"));
         Assert.Equal(store.Rows(chat.Id), copy.Rows(chat.Id));
         Assert.Equal("Done", Assert.Single(restoredInbox.Query("agent").Events).Body);

@@ -67,6 +67,7 @@ public sealed partial class PawHost : IAsyncDisposable
             Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
             {
                 AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
+                OpenTurnMemory = OpenTurnMemory,
                 CreateDecisionClient = chat => OpenDecisionClient(chat.AgentId),
                 CreateHistoryQuery = (recall, bytes) => new Data.HistoryAnalysis(recall, bytes).Bind()
             };
@@ -207,7 +208,8 @@ public sealed partial class PawHost : IAsyncDisposable
 
     private async Task CaptureIfDueAsync(ChatSpec chat, CancellationToken token)
     {
-        if (chat.Channel != "console" || chat.Source != "chat" || Store.Setting("memory-auto:" + chat.AgentId) != "1")
+        if (chat.Channel != "console" || chat.Source != "chat" || chat.UserId != "local" ||
+            Store.Setting("memory-auto:" + chat.AgentId) != "1" || Store.Setting("powercontext:" + chat.AgentId) != null)
             return;
         try
         {

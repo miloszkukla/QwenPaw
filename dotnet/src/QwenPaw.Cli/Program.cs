@@ -317,6 +317,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         memory list | search <words> | tags | links <path> | capture <chat> | digest <yyyy-MM-dd> | auto on|off
         memory dream <yyyy-MM-dd> [--model] [hint] | evidence <digest-path> [source-path]
         memory topics <all|personal|procedure|wiki> <words>
+        memory powercontext show | test | clear | recall on|off | persist on|off
+        memory powercontext configure <url> [--key-variable NAME] [--scope ID]
+                            [--timeout 1..60] [--results 1..50] [--bytes 1024..32768]
+        memory resources papers|finance [--date yyyy-MM-dd] [--topics <comma-list>] [--model] [--force]
+                         [--history-days N] [--mirror] [--weekly-weight 0..10] [--hours 1..168]
+        memory resources evidence <note>
+        memory schedule papers|finance|dream show|run|history|on|off|remove
+        memory schedule papers|finance|dream set <cron> [--timezone <zone>] [--paused] [--model]
+                         [--hint <dream-focus>] [resource options except --date and --force]
         cron list | add <title> <cron> <zone> <prompt> | once <title> <timestamp> <prompt>
         cron history|pause|resume|run|delete <id> | serve | tools on|off
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]

@@ -151,6 +151,16 @@ public sealed partial class Program
 
     private async Task MemoryAsync(string[] args)
     {
+        if (args is ["powercontext", .. var power])
+        {
+            await PowerContextAsync([.. power]);
+            return;
+        }
+        if (args is ["resources" or "schedule", ..])
+        {
+            await MemoryRoutineAsync([.. args]);
+            return;
+        }
         using var lease = WorkspaceLease.Acquire(host.Root, agentId);
         var notes = host.Memory(agentId);
         switch (args)

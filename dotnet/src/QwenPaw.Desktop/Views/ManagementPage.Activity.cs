@@ -146,7 +146,12 @@ public sealed partial class ManagementPage
 
     private void Schedules()
     {
-        var tab = Tabs("Scheduled tasks", "Heartbeat", "Proactive");
+        var tab = Tabs("Scheduled tasks", "Heartbeat", "Proactive", "Memory tasks");
+        if (tab == "Memory tasks")
+        {
+            MemorySchedules();
+            return;
+        }
         if (tab == "Proactive")
         {
             Suggestions();

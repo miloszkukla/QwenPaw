@@ -117,8 +117,10 @@ public sealed partial class ManagementPage
         var notes = Stack();
         var setting = "memory-auto:" + _agentId;
         var capture = Toggle("Capture notes every five turns", Host.Store.Setting(setting) == "1");
+        var backend = Host.PowerContext(_agentId);
+        capture.IsVisible = backend == null;
         capture.IsCheckedChanged += (_, _) => Host.Store.SetSetting(setting, capture.IsChecked == true ? "1" : null);
-        Add(Card(Text("Agent memory", "section"),
+        Add(MemoryBackend(backend), Card(Text("Agent memory", "section"),
             Text("Search covers recorded notes and digests. Choose automatic recall separately under Persona."),
             Row(ActionButton("Edit core memory", () => EditNoteAsync(memory, "MEMORY.md")),
                 ActionButton("New note", () => EditNoteAsync(memory, null)),
@@ -138,7 +140,9 @@ public sealed partial class ManagementPage
                     var date = DateOnly.ParseExact(Value(day), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                     var digest = await Host.Memory(_agentId, true).ConsolidateAsync(date, Token);
                     await ReloadAsync(digest == null ? "No digest was generated for that day." : $"Saved {digest.Path}.");
-                }), ActionButton("Auto-Dream", AutoDreamAsync)), capture),
+                }), ActionButton("Auto-Dream", AutoDreamAsync),
+                ActionButton("Import papers", () => EditMemoryRoutineAsync(QwenPaw.Host.MemoryRoutineKind.Papers, false)),
+                ActionButton("Import finance news", () => EditMemoryRoutineAsync(QwenPaw.Host.MemoryRoutineKind.Finance, false))), capture),
             Card(Pair(term, ActionButton("Search", async () =>
             {
                 var hits = await memory.SearchAsync(Value(term), 25, cancellationToken: Token);
@@ -189,6 +193,14 @@ public sealed partial class ManagementPage
         {
             var links = await memory.BacklinksAsync(note.Path, Token);
             if (links.Count > 0) form.Children.Add(Text("Linked from " + string.Join(", ", links)));
+            if (note.Path.Split('/') is ["memory", _, var name] &&
+                (name is "auto_fin.md" or "daily-paper-brief.md" || name.StartsWith("paper-", StringComparison.Ordinal)))
+                form.Children.Add(ActionButton("Source evidence", async () =>
+                {
+                    var evidence = await memory.ResourceEvidenceAsync(note.Path, Token);
+                    await WindowActions.DialogAsync((Window)TopLevel.GetTopLevel(form)!, "Source evidence",
+                        ResourceEvidenceList(evidence), "Close");
+                }));
             if (note.Path.Split('/') is ["digest", "personal" or "procedure" or "wiki", _])
                 foreach (var source in await memory.DreamEvidenceAsync(note.Path, Token))
                     form.Children.Add(ActionButton($"{source.Action} · {source.Path}", async () =>

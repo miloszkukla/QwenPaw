@@ -137,6 +137,7 @@ public sealed class WindowTests
     [InlineData("Apps", "Agent queues", "View board")]
     [InlineData("Connections", "Browser", "Enable for this session")]
     [InlineData("Schedules", "Heartbeat", "Save heartbeat")]
+    [InlineData("Schedules", "Memory tasks", "Set schedule")]
     [InlineData("Schedules", "Proactive", "Back to chat")]
     [InlineData("Connections", "Web tools", "Save web settings")]
     [InlineData("Connections", "Channels", "Start listener")]
@@ -488,6 +489,46 @@ public sealed class WindowTests
             Picker("Audio calls")!.SelectedIndex = 2;
             Assert.True(Field("Trusted speech executable")!.IsEffectivelyVisible);
             await DrawAsync(window, "channel-sip");
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task ChangingPowerContextDestinationClearsAutomaticConsent()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            host.SavePowerContext("default", new(new("http://127.0.0.1:8000", AutoRecall: true, AutoPersist: true)));
+            window.Width = 1080;
+            window.Height = 730;
+            window.Model.Navigate("Workspace");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text && b.IsEffectivelyVisible);
+            await UntilAsync(() => Find("Memory") != null);
+            Find("Memory")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Edit PowerContext") != null);
+            Find("Edit PowerContext")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await DrawAsync(dialog, "powercontext");
+            var toggles = dialog.GetVisualDescendants().OfType<CheckBox>().ToList();
+            Assert.Equal(2, toggles.Count);
+            Assert.All(toggles, t => Assert.True(t.IsChecked));
+            var url = dialog.GetVisualDescendants().OfType<TextBox>()
+                .Single(c => AutomationProperties.GetName(c) == "PowerContext server URL");
+            url.Text = "http://example.org";
+            Assert.All(toggles, t => Assert.False(t.IsChecked));
+            var save = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Save connection");
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(dialog.IsVisible);
+            await DrawAsync(dialog, "powercontext-invalid");
+            Assert.True(save.TranslatePoint(default, dialog)!.Value.Y + save.Bounds.Height <= dialog.Bounds.Height);
+            Assert.True(host.PowerContext("default")!.Options.AutoRecall);
+            url.Text = "https://example.org";
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => host.PowerContext("default")?.Options.BaseUrl == "https://example.org");
+            Assert.False(host.PowerContext("default")!.Options.AutoPersist);
+            Assert.False(host.PowerContext("default")!.Options.AutoRecall);
+            Assert.Empty(window.OwnedWindows);
         });
     }
 

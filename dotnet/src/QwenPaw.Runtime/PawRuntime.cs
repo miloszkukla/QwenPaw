@@ -27,6 +27,14 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
 
 public sealed class ChatBusyException() : InvalidOperationException("This chat is already running.");
 
+/// <summary>One selected memory provider and its lifetime, from context preparation through a successful response.</summary>
+public sealed class TurnMemory(IWorkspace workspace, Func<CancellationToken, Task> complete, IDisposable owner) : IDisposable
+{
+    public IWorkspace Workspace { get; } = workspace;
+    public Task CompleteAsync(CancellationToken token) => complete(token);
+    public void Dispose() => owner.Dispose();
+}
+
 /// <summary>Single admission, persistence and tool policy boundary for local and external clients.</summary>
 public sealed partial class PawRuntime : IAsyncDisposable
 {
@@ -41,6 +49,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
 
     public TimeSpan ApprovalTimeout { get; init; } = TimeSpan.FromMinutes(5);
     public Func<ChatSpec, CancellationToken, Task>? AfterTurn { get; init; }
+    public Func<ChatSpec, RunInfo, TurnMemory?>? OpenTurnMemory { get; init; }
     public Action<ChatSpec, RunInfo>? Committed { get; init; }
     public Func<ChatSpec, Decisions.DecisionClient?>? CreateDecisionClient { get; init; }
     public Func<RecallHistory, int, ToolBinding>? CreateHistoryQuery { get; init; }
@@ -188,7 +197,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 run.Update(s => s with { Messages = s.Messages + 1, Status = null });
                 return;
             }
-            var workspace = options.IncludeWorkspace ? _workspace(agent) : null;
+            using var memory = options.Interactive && options.EnableTools && agent.ToolsEnabled &&
+                options.IncludeWorkspace && options.IncludeWorkspaceContext && options.AllowedTools == null &&
+                chat is { Channel: "console", Source: "chat", UserId: "local" }
+                ? OpenTurnMemory?.Invoke(chat, info) : null;
+            var workspace = options.IncludeWorkspace ? memory?.Workspace ?? _workspace(agent) : null;
             var context = workspace == null || !options.IncludeWorkspaceContext ? "" : BoundWorkspace(
                 await workspace.BuildContextAsync(input, token).ConfigureAwait(false), provider);
             var settings = ScrollOptions.Load(_store, agent.Id);
@@ -440,7 +453,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
             }
             token.ThrowIfCancellationRequested();
             if (draft != null) throw new InvalidDataException("Response ended without a final message.");
-            if (AfterTurn != null && options.IncludeWorkspace && options.Interactive)
+            if (memory != null)
+                await memory.CompleteAsync(token).ConfigureAwait(false);
+            else if (AfterTurn != null && options.IncludeWorkspace && options.Interactive)
                 await AfterTurn(chat, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

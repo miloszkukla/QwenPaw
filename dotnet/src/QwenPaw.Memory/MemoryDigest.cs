@@ -124,6 +124,7 @@ public sealed partial class MemoryService
         var lines = Lines(content);
         return string.Join('\n', lines.Skip(BodyStart(lines)).Where(line =>
             !line.StartsWith("<!--", StringComparison.Ordinal) && !line.StartsWith("### Sources", StringComparison.Ordinal)
-            && !line.Contains("qwenpaw://", StringComparison.Ordinal) && !line.StartsWith("# ", StringComparison.Ordinal)));
+            && !line.Contains("qwenpaw://", StringComparison.Ordinal) && !line.StartsWith("# ", StringComparison.Ordinal)
+            && ResourceText.Citation(line) == null));
     }
 }

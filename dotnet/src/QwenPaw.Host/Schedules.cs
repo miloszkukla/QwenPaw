@@ -10,6 +10,7 @@ namespace QwenPaw.Host;
 public sealed record JobPlan(string AgentId, string Title, string Prompt)
 {
     public HeartbeatRule? Heartbeat { get; init; }
+    public MemoryRoutine? Memory { get; init; }
 
     public static JobPlan From(ScheduledJob job) => JsonSerializer.Deserialize<JobPlan>(job.Payload)
         ?? throw new InvalidDataException("This schedule has no task.");
@@ -31,6 +32,8 @@ public sealed partial class PawHost
         Agent(plan.AgentId);
         if (plan.Heartbeat != null || id?.StartsWith("heartbeat:", StringComparison.Ordinal) == true)
             throw new ArgumentException("Use the dedicated heartbeat settings for the agent.");
+        if (plan.Memory != null || id?.StartsWith("memory:", StringComparison.Ordinal) == true)
+            throw new ArgumentException("Use the dedicated memory schedule for the agent.");
         ArgumentException.ThrowIfNullOrWhiteSpace(plan.Title);
         ArgumentException.ThrowIfNullOrWhiteSpace(plan.Prompt);
         if (id != null && Scheduler.ListJobs().FirstOrDefault(j => j.Job.Id == id) is { } existing &&
@@ -43,13 +46,20 @@ public sealed partial class PawHost
     }
 
     public IReadOnlyList<JobInfo> Jobs(string agentId) =>
-        Scheduler.ListJobs().Where(j => JobPlan.From(j.Job) is { Heartbeat: null } plan && plan.AgentId == agentId).ToArray();
+        Scheduler.ListJobs().Where(j => JobPlan.From(j.Job) is { Heartbeat: null, Memory: null } plan && plan.AgentId == agentId).ToArray();
 
     private async Task ExecuteJobAsync(JobExecution execution, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var job = execution.Job;
         var plan = JobPlan.From(job);
+        if (plan.Memory is { } routine)
+        {
+            if (plan.Heartbeat != null || job.Id != routine.Id(plan.AgentId))
+                throw new InvalidDataException("Invalid memory schedule owner.");
+            await ExecuteMemoryScheduleAsync(plan.AgentId, routine, token).ConfigureAwait(false);
+            return;
+        }
         if (plan.Heartbeat is { } heartbeat)
         {
             if (job.Id != HeartbeatRule.JobId(plan.AgentId)) throw new InvalidDataException("Invalid heartbeat owner.");

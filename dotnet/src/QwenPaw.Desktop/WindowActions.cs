@@ -47,7 +47,9 @@ public sealed class WindowActions(Window owner) : IWindowActions
         accept.Click += (_, _) =>
         {
             try { validate?.Invoke(); }
-            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or InvalidDataException)
+            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or InvalidDataException
+                or IOException or InvalidOperationException or UnauthorizedAccessException
+                or TimeZoneNotFoundException or InvalidTimeZoneException)
             {
                 feedback.Text = ex.Message;
                 feedback.IsVisible = true;
@@ -57,11 +59,16 @@ public sealed class WindowActions(Window owner) : IWindowActions
         };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10,
             HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, accept } };
-        var scroll = new ScrollViewer { Content = body, MaxHeight = dialog.MaxHeight - 170 };
-        dialog.Content = new StackPanel
+        var titleBlock = new TextBlock { Text = title, Classes = { "section" }, Margin = new Thickness(0, 0, 0, 20) };
+        var scroll = new ScrollViewer { Content = body };
+        DockPanel.SetDock(titleBlock, Dock.Top);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        DockPanel.SetDock(feedback, Dock.Bottom);
+        feedback.Margin = new Thickness(0, 12, 0, 0);
+        buttons.Margin = new Thickness(0, 20, 0, 0);
+        dialog.Content = new DockPanel
         {
-            Margin = new Thickness(24), Spacing = 20,
-            Children = { new TextBlock { Text = title, Classes = { "section" } }, scroll, feedback, buttons }
+            Margin = new Thickness(24), Children = { titleBlock, buttons, feedback, scroll }
         };
         return await dialog.ShowDialog<bool>(owner);
     }

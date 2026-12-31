@@ -136,6 +136,8 @@ internal static class MemoryMarkdown
                 }
                 catch (ArgumentException) { }
             }
+            if (ResourceText.Citation(trimmed) is string source)
+                sources.Add(source);
             foreach (Match link in Chat.Matches(line))
                 sources.Add(link.Value);
         }

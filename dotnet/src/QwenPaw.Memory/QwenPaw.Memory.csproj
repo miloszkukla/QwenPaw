@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\QwenPaw.Workspace\QwenPaw.Workspace.csproj" />
+    <ProjectReference Include="..\QwenPaw.Documents\QwenPaw.Documents.csproj" />
+    <ProjectReference Include="..\QwenPaw.Web\QwenPaw.Web.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

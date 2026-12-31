@@ -210,6 +210,21 @@ qwenpaw persona preview
 
 The English, Chinese and Russian templates are bundled. Language changes preserve your edits. See [persona behavior](src/QwenPaw.Workspace/PERSONA.md).
 
+### Optional PowerContext memory
+
+Select **Workspace → Memory → Connect PowerContext** for a separately operated [PowerContext service](src/QwenPaw.PowerContext/README.md). Local Markdown is the default. Choose a trusted HTTPS server or loopback HTTP address and, if needed, a bearer token environment variable. The profile stores the variable name. An empty scope isolates each installation and agent. An explicit shared scope can let other agents read the same memories.
+
+```sh
+qwenpaw memory powercontext configure http://127.0.0.1:8000
+qwenpaw memory powercontext test
+qwenpaw memory powercontext recall on
+qwenpaw memory powercontext persist on
+qwenpaw memory powercontext show
+qwenpaw memory powercontext clear
+```
+
+Saving the CLI configuration starts with both automatic operations off. **Test** sends a fixed query. The two model tools always need approval. Automatic recall sends the current prompt before a turn. Automatic persistence sends bounded user and answer text after a successful turn. Enable either only if you intend to share that data. Changing the server, scope or credential variable in the desktop resets automatic consent. PowerContext applies to local interactive chats with full tool access. It replaces automatic local capture there. Your Markdown notes and manual memory commands stay available. Disconnecting leaves remote data in place. Profile transfers omit this connection.
+
 ### Proactive suggestions
 
 In **Schedules → Proactive** or with `/proactive on`, opt a local chat into a [tool-free inbox follow-up](src/QwenPaw.Proactive/README.md) after 30 idle minutes. Use `/proactive 15` to change the delay to 15 minutes or `/proactive off` to stop. The desktop or `serve` checks due chats while running. The check can consume tokens on the chat’s model. It uses recent chat text without screen capture and never sends an external message. A new user turn is needed before another suggestion.
@@ -232,6 +247,21 @@ dotnet run --project src/QwenPaw.Cli -- heartbeat on
 ### Memory evolution
 
 Open **Workspace → Memory → Auto-Dream** to convert daily notes into topics with source links. Local rules are the default. Choose model suggestions to send notes and possible matches to the agent’s provider. Run `memory dream <yyyy-MM-dd>` in the CLI and add `--model` for model suggestions. Use `memory evidence <digest-path>` to inspect supporting revisions and `memory topics wiki <query>` for category-specific retrieval.
+
+### Memory schedules and public resources
+
+In **Schedules → Memory tasks**, configure an independent cron schedule for Auto-Dream, Daily Paper or Auto Fin. The desktop saves new schedules paused unless enabled. Run a saved job once, pause or resume it, or remove the schedule and keep the notes. The scheduler must be running. Results appear in the inbox.
+
+```sh
+qwenpaw memory schedule dream set '0 2 * * *' --timezone UTC --paused
+qwenpaw memory schedule dream run
+qwenpaw memory schedule dream history
+qwenpaw memory schedule dream on
+qwenpaw memory schedule papers set '20 8 * * 1-5' --topics 'energy, rail' --paused
+qwenpaw memory schedule finance set '30 17 * * 1-5' --hours 8 --paused
+```
+
+[Auto Resource](src/QwenPaw.Memory/AUTO-RESOURCE.md) also supports one-time imports in **Workspace → Memory**. `memory resources papers` fetches public Hugging Face rankings and up to three arXiv PDFs. `memory resources finance` reads CLS news and creates a report dated in Shanghai. Both write local notes. You can inspect their source receipts offline with `memory resources evidence <note-path>`. Treat imported text as untrusted. The optional `--model` setting sends excerpts to the agent’s selected provider. Auto-Dream uses local notes, and never needs a download.
 
 ### Workspace protection
 

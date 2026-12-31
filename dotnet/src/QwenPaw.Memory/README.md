@@ -39,6 +39,10 @@ The service ranks passages using BM25 and, when configured, normalized cosine si
 
 Each note is limited to 512 KiB. Search considers recently modified notes up to 16 MiB and stops admitting documents after the passage count reaches 8,192. Generated context reserves up to 12,000 UTF-8 bytes for note excerpts. Automatic scheduling, remote model selection and retention decisions belong to the host.
 
+## Auto Resource
+
+The [Auto Resource host guide](AUTO-RESOURCE.md) covers opt-in Daily Paper readings, rolling Auto Fin reports, source receipts and restart behavior. Both jobs use fixed public providers and enter the ordinary Markdown index. A host must authorize each job or schedule separately from model processing.
+
 ## Auto-Dream
 
 Use [Auto-Dream](../../../website/public/docs/memory-evolving-and-proactive.en.md) to update durable digest topics from recently edited daily notes. The host chooses the schedule, workspace, time zone and notification policy.

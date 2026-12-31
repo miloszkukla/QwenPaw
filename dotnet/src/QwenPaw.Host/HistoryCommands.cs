@@ -36,6 +36,10 @@ public sealed partial class PawHost
         if (command == "/auto_memory_status")
         {
             var id = Agent(requested.AgentId).Id;
+            if (PowerContext(id) is { } backend)
+                return $"PowerContext · automatic recall {(backend.Options.AutoRecall ? "on" : "off")} · " +
+                    $"automatic capture {(backend.Options.AutoPersist ? "on" : "off")}." +
+                    (PowerContextError(id) is { } error ? "\nLast request failed · " + error : "");
             return "Automatic memory capture is " + (Store.Setting("memory-auto:" + id) == "1" ? "on." : "off.") +
                 (Store.Setting("memory-error:" + id) is { } problem ? "\nLast capture failed · " + problem : "");
         }

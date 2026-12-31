@@ -52,7 +52,7 @@ public sealed partial class InboxStore
         var body = item.Body.Trim();
         var quiet = item.SourceType == "heartbeat" && item.Status == "success" &&
             body is "" or "HEARTBEAT_OK" or "Heartbeat task finished successfully.";
-        if (!quiet && item.SourceType is "cron" or "heartbeat" or "mail" or "task" or "approval")
+        if (!quiet && item.SourceType is "cron" or "heartbeat" or "mail" or "task" or "approval" or "memory")
             Notify(db, item.SourceType, item.AgentId, item.Title, body, item.SessionId, item.Id);
         return item;
     }
