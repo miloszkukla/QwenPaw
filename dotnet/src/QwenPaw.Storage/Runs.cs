@@ -9,11 +9,10 @@ public sealed partial class PawStore
 {
     public void SaveRun(RunInfo run) => Write(db =>
     {
-        if (run.Usage is { InputTokens: < 0 } or { OutputTokens: < 0 } or { CachedTokens: < 0 })
-            throw new ArgumentOutOfRangeException(nameof(run), "Token counters cannot be negative.");
-
+        var existing = ById<RunInfo>(db, "runs", run.Id);
+        run = NormalizeUsage(run, existing);
         run = run with { StartedAt = run.StartedAt.ToUniversalTime(), EndedAt = run.EndedAt?.ToUniversalTime() };
-        if (ById<RunInfo>(db, "runs", run.Id) is { } existing)
+        if (existing != null)
         {
             if (existing == run)
                 return;
@@ -37,14 +36,11 @@ public sealed partial class PawStore
             """, chatId));
 
     public IReadOnlyList<UsageSummary> Usage(string? agentId = null) => Read(db =>
-        db.Query("""
-            SELECT json_extract(r.payload, '$.ProviderId'), json_extract(r.payload, '$.Model'), count(*),
-                sum(coalesce(json_extract(r.payload, '$.Usage.InputTokens'), 0)),
-                sum(coalesce(json_extract(r.payload, '$.Usage.OutputTokens'), 0)),
-                sum(coalesce(json_extract(r.payload, '$.Usage.CachedTokens'), 0))
-            FROM runs r JOIN chats c ON c.id = r.chat_id
-            WHERE $1 IS NULL OR c.agent_id = $1
+        db.Query(UsagePoints + """
+            SELECT provider, model, count(DISTINCT run_key),
+                sum(input_tokens), sum(output_tokens), sum(cached_tokens)
+            FROM points
             GROUP BY 1, 2 ORDER BY 1, 2
             """, row => new UsageSummary(row.GetString(0), row.GetString(1), row.GetInt64(2),
-            row.GetInt64(3), row.GetInt64(4), row.GetInt64(5)), agentId).ToArray());
+            row.GetInt64(3), row.GetInt64(4), row.GetInt64(5)), agentId, null).ToArray());
 }

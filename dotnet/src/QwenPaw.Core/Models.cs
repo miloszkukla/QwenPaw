@@ -52,6 +52,6 @@ public sealed record ChatMessage(
 public sealed record HistoryRow(long Seq, ChatMessage Message);
 public sealed record TokenUsage(int InputTokens = 0, int OutputTokens = 0, int CachedTokens = 0);
 public enum RunState { Running, WaitingForApproval, Completed, Cancelled, Failed, Interrupted }
-public sealed record RunInfo(
+public sealed partial record RunInfo(
     string Id, string ChatId, string ProviderId, string Model, RunState State,
     DateTimeOffset StartedAt, DateTimeOffset? EndedAt = null, TokenUsage? Usage = null, string? Error = null);

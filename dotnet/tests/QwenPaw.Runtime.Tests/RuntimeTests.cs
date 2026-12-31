@@ -231,6 +231,10 @@ public sealed class RuntimeTests : IAsyncDisposable
         });
         Assert.Single(_store.Chats("main"));
         Assert.Equal(4, _store.History(_chat.Id).Count);
+        var costs = Assert.Single(_store.UsageReport().Rows);
+        Assert.Equal("secondary", costs.ProviderId);
+        Assert.Equal("scroll", costs.Purpose);
+        Assert.Equal(11L * _loop.Helpers.Count, costs.TotalTokens);
     }
 
     [Fact]
@@ -318,6 +322,7 @@ public sealed class RuntimeTests : IAsyncDisposable
             if (request.RefreshContext is not { } refresh)
             {
                 Helpers.Add(request);
+                yield return new(TurnEventKind.Usage, Usage: new(9, 2));
                 yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "No summary."));
                 yield break;
             }

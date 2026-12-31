@@ -69,7 +69,20 @@ public sealed partial class PawRuntime
         var context = BoundWorkspace(await workspace.BuildContextAsync("", cancellationToken).ConfigureAwait(false), provider);
         var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
         return await manager.PrepareAsync(provider, prompt, [.. workspace.Tools, RecallHistory.Definition],
-            (input, ct) => GenerateTextAsync(SummaryProvider(settings, provider), input, ct, agentId: agent.Id), force: true, focus: focus,
+            (input, ct) =>
+            {
+                var summary = SummaryProvider(settings, provider);
+                var started = DateTimeOffset.UtcNow;
+                return GenerateTextAsync(summary, input, ct, usage =>
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    _store.SaveRun(new RunInfo(Guid.NewGuid().ToString("N"), chat.Id, summary.Id, summary.Model,
+                        RunState.Completed, started, now, usage)
+                    {
+                        UsageSlices = [new(summary.Id, summary.Model, "scroll", usage, now)]
+                    });
+                }, agent.Id);
+            }, force: true, focus: focus,
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

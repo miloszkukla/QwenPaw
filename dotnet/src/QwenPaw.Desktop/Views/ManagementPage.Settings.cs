@@ -25,9 +25,9 @@ public sealed partial class ManagementPage
                 ActionButton("Manage agents", () => _shell.Navigate("Agents"))),
                 Pair(Stack(Text("Default provider", "label"), Text(Host.Provider(Agent.ProviderId).Name)),
                     ActionButton("Manage models", () => _shell.Navigate("Models")))),
-            Card(Text("Token usage · " + Agent.Name, "section"),
+            Card(Pair(Text("Token usage · " + Agent.Name, "section"), ActionButton("View report", UsageReportAsync)),
                 ListItems(Host.Store.Usage(_agentId), usage =>
-                    Stack(Text($"{usage.Model}  ·  {usage.Runs:N0} runs", "label"),
+                    Stack(Text($"{usage.ProviderId} · {usage.Model}  ·  {usage.Runs:N0} runs", "label"),
                         Text($"{usage.InputTokens:N0} input    {usage.OutputTokens:N0} output    {usage.CachedTokens:N0} cached")),
                     "No recorded runs for this agent.")),
             Card(Text("Local profile", "section"), Selectable(Host.Root, true),
@@ -35,6 +35,33 @@ public sealed partial class ManagementPage
                 Row(ActionButton("Export profile", ExportProfileAsync), ActionButton("Verify backup", () => ArchiveAsync(false)),
                     ActionButton("Restore to new profile", () => ArchiveAsync(true))),
                 ActionButton("Import a QwenPaw workspace", ImportAsync)));
+    }
+
+    private async Task UsageReportAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var from = Entry(today.AddDays(-29).ToString("yyyy-MM-dd"));
+        var through = Entry(today.ToString("yyyy-MM-dd"));
+        var chat = Toggle("Only the selected conversation", false);
+        chat.IsEnabled = _shell.Chat != null;
+        if (!await WindowActions.DialogAsync(Owner, "Usage report", Stack(Text("Choose local dates in YYYY-MM-DD format."),
+            Columns(Field("From", from), Field("Through", through)), chat), "View report")) return;
+        DateOnly Day(TextBox field) => DateOnly.ParseExact(Value(field), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var filter = new Storage.UsageFilter(_agentId, chat.IsChecked == true ? _shell.Chat?.Id : null,
+            Day(from), Day(through), TimeZone: TimeZoneInfo.Local);
+        var report = await Task.Run(() => Host.Store.UsageReport(filter), Token);
+        if (Token.IsCancellationRequested) return;
+        var body = Stack(Text($"{report.TotalTokens:N0} tokens · {report.Runs:N0} runs", "section"),
+            Text($"{report.InputTokens:N0} input · {report.OutputTokens:N0} output · {report.CachedTokens:N0} cached"),
+            ListItems(report.Rows, r => Card(Text($"{r.ProviderId} · {r.Model}", "label"),
+                Text($"{r.Purpose} · {r.TotalTokens:N0} tokens · {r.Runs:N0} runs")), "No usage for these dates."),
+            new Expander
+            {
+                Header = "Daily breakdown", Content = ListItems(report.Daily,
+                    d => Text($"{d.Date:yyyy-MM-dd} · {d.Model} · {d.Purpose} · {d.TotalTokens:N0} tokens"), "No activity.")
+            });
+        if (await WindowActions.DialogAsync(Owner, "Token usage", body, "Save JSON"))
+            await _shell.Actions.SaveAsync("usage.json", System.Text.Json.JsonSerializer.Serialize(report, QwenPaw.Host.PawHost.Json));
     }
 
     private async Task ImportAsync()

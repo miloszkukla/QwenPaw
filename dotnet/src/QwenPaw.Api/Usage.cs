@@ -54,12 +54,15 @@ public sealed partial class PawApi
         var rows = new List<UsageRow>();
         foreach (var run in _store.Runs())
         {
-            var date = DateOnly.FromDateTime(run.StartedAt.UtcDateTime);
-            if (run.Usage is null || date < start || date > end || !owners.TryGetValue(run.ChatId, out var owner) ||
-                model is not null && run.Model != model || provider is not null && run.ProviderId != provider)
-                continue;
-            rows.Add(new(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), owner,
-                run.ProviderId, run.Model, run.Usage));
+            if (run.Usage is null || !owners.TryGetValue(run.ChatId, out var owner)) continue;
+            foreach (var slice in run.UsageSlices ?? [new UsageSlice(run.ProviderId, run.Model, "chat", run.Usage)])
+            {
+                var date = DateOnly.FromDateTime((slice.RecordedAt ?? run.StartedAt).UtcDateTime);
+                if (date < start || date > end || model != null && slice.Model != model ||
+                    provider != null && slice.ProviderId != provider) continue;
+                rows.Add(new(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), owner,
+                    slice.ProviderId, slice.Model, slice.Usage));
+            }
         }
         return rows;
     }

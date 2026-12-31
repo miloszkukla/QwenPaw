@@ -160,6 +160,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["usage"]:
                 Json(Store.Usage(agentId));
                 return;
+            case ["usage", "report", .. var filters]:
+                var reportOptions = filters.ToList();
+                DateOnly? Day(string name) => Option(reportOptions, name) is { } value
+                    ? DateOnly.ParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null;
+                var filter = new UsageFilter(agentId, Option(reportOptions, "--chat"), Day("--from"), Day("--to"),
+                    Option(reportOptions, "--provider"), Option(reportOptions, "--model"), Option(reportOptions, "--purpose"));
+                if (reportOptions.Count != 0) throw new ArgumentException("See qwenpaw help for usage report filters.");
+                Json(Store.UsageReport(filter));
+                return;
             case ["inbox", .. var inbox]:
                 Inbox(inbox);
                 return;
@@ -285,6 +294,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         coding [--chat <id>] worktrees | fork [name] | show <commit>
         profile export <file.zip> | verify <file.zip> | restore <file.zip> <new-directory> [trusted-sha256]
         profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
+        usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
         serve [port]                                   Loopback API using QWENPAW_API_TOKEN
         """;

@@ -51,6 +51,26 @@ public sealed class ChatTests
     }
 
     [Fact]
+    public async Task UsageSplitsProviderCallsAndFiltersEachCallByItsOwnDate()
+    {
+        await using var host = await RunningApi.Open();
+        var chat = (await host.Post("chats", new { name = "Usage" })).GetProperty("id").GetString()!;
+        var early = new DateTimeOffset(2025, 6, 9, 23, 58, 0, TimeSpan.Zero);
+        var later = early.AddMinutes(5);
+        host.Store.SaveRun(new RunInfo("split-run", chat, "main", "large", RunState.Completed, early, later, new(13, 4, 1))
+        {
+            UsageSlices = [new("helper", "small", "scroll", new(4, 1), early), new("main", "large", "chat", new(9, 3, 1), later)]
+        });
+        var rows = await host.Get("token-usage?start_date=2025-06-09&end_date=2025-06-10");
+        Assert.Equal(2, rows.GetProperty("total_calls").GetInt32());
+        Assert.Equal(13, rows.GetProperty("total_prompt_tokens").GetInt32());
+        Assert.Equal(4, rows.GetProperty("by_model").GetProperty("helper:small").GetProperty("prompt_tokens").GetInt32());
+        var day = await host.Get("token-usage?start_date=2025-06-10&end_date=2025-06-10&provider=main");
+        Assert.Equal(1, day.GetProperty("total_calls").GetInt32());
+        Assert.Equal(9, day.GetProperty("total_prompt_tokens").GetInt32());
+    }
+
+    [Fact]
     public async Task SessionResolutionIsIdempotentAndUsageAggregatesAcrossRuns()
     {
         var token = TestContext.Current.CancellationToken;

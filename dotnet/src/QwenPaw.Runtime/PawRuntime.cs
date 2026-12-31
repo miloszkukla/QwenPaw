@@ -206,14 +206,17 @@ public sealed partial class PawRuntime : IAsyncDisposable
             var definitions = tools.Values.Select(t => t.Definition).ToArray();
             var activeProvider = provider;
 
-            void Usage(TokenUsage usage)
+            void Usage(TokenUsage usage, ProviderProfile billedProvider, string purpose)
             {
-                var previous = run.Snapshot.Info.Usage ?? new();
-                var updated = run.Snapshot.Info with
+                var previous = run.Snapshot.Info;
+                var counts = previous.Usage ?? new();
+                var updated = previous with
                 {
                     ProviderId = activeProvider.Id, Model = activeProvider.Model,
-                    Usage = new(previous.InputTokens + usage.InputTokens,
-                        previous.OutputTokens + usage.OutputTokens, previous.CachedTokens + usage.CachedTokens)
+                    UsageSlices = [.. previous.UsageSlices ?? [], new(billedProvider.Id, billedProvider.Model, purpose,
+                        usage, DateTimeOffset.UtcNow)],
+                    Usage = new(checked(counts.InputTokens + usage.InputTokens),
+                        checked(counts.OutputTokens + usage.OutputTokens), checked(counts.CachedTokens + usage.CachedTokens))
                 };
                 _store.SaveRun(updated);
                 run.Update(s => s with { Info = updated });
@@ -226,7 +229,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     (input, stop) =>
                     {
                         run.Update(s => s with { Status = "Updating continuation summary…" });
-                        return GenerateTextAsync(SummaryProvider(settings, activeProvider), input, stop, Usage, agent.Id);
+                        var summary = SummaryProvider(settings, activeProvider);
+                        return GenerateTextAsync(summary, input, stop, cost => Usage(cost, summary, "scroll"), agent.Id);
                     }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
                 run.Update(s => s with { Status = window.Evicted > 0
                     ? $"Scroll archived {window.Evicted} messages" : "Waiting for model…" });
@@ -358,7 +362,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         run.Update(s => s with { Partial = null, Messages = s.Messages + 1 });
                         break;
                     case TurnEventKind.Usage when ev.Usage is { } usage:
-                        Usage(usage);
+                        Usage(usage, activeProvider, chat.Source);
                         break;
                     case TurnEventKind.Status:
                         run.Update(s => s with { Status = ev.Text });
@@ -408,7 +412,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
             (_, _) =>
             {
                 var runs = _store.Runs(chat.Id);
-                return Result(new { input = runs.Sum(r => r.Usage?.InputTokens ?? 0), output = runs.Sum(r => r.Usage?.OutputTokens ?? 0) });
+                return Result(new { input = runs.Sum(r => (long?)r.Usage?.InputTokens ?? 0), output = runs.Sum(r => (long?)r.Usage?.OutputTokens ?? 0) });
             });
         if (!options.AllowDelegation || !options.Interactive) yield break;
         var others = _store.Agents().Where(a => a.Id != agent.Id).Select(a => new { a.Id, a.Name }).ToArray();
