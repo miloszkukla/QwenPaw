@@ -36,6 +36,10 @@ public sealed partial class PawHost
         if (command == "/auto_memory_status")
         {
             var id = Agent(requested.AgentId).Id;
+            if (RemoteMemory(id) is { } remote)
+                return $"{remote.Label} · automatic recall {(remote.Options.AutoRecall ? "on" : "off")} · " +
+                    $"automatic capture {(remote.Options.AutoPersist ? "on" : "off")}." +
+                    (RemoteMemoryError(id) is { } message ? "\nLast request failed · " + message : "");
             if (PowerContext(id) is { } backend)
                 return $"PowerContext · automatic recall {(backend.Options.AutoRecall ? "on" : "off")} · " +
                     $"automatic capture {(backend.Options.AutoPersist ? "on" : "off")}." +

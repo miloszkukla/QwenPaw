@@ -31,6 +31,9 @@ public sealed class ArchiveTests : IDisposable
         store.SetSetting("channel:agent:imessage", """{"MessageSender":"/local/imsg"}""");
         store.SetSetting("channel:agent:sip", """{"Speech":{"Executable":"/local/ffmpeg"}}""");
         store.SetSetting("powercontext:agent", """{"BaseUrl":"https://example.org"}""");
+        store.SetSetting("remote-memory:agent", """{"BaseUrl":"https://example.net"}""");
+        store.SetSetting("remote-memory-error:agent", "error");
+        store.SetSetting("memory-revision:agent", Guid.NewGuid().ToString("N"));
         store.VariableScope("agent");
         var chat = ChatSpec.Create("agent", "Test chat");
         store.SaveChat(chat);
@@ -86,6 +89,9 @@ public sealed class ArchiveTests : IDisposable
         Assert.Null(copy.Setting("channel:agent:imessage"));
         Assert.Null(copy.Setting("channel:agent:sip"));
         Assert.Null(copy.Setting("powercontext:agent"));
+        Assert.Null(copy.Setting("remote-memory:agent"));
+        Assert.Null(copy.Setting("remote-memory-error:agent"));
+        Assert.Null(copy.Setting("memory-revision:agent"));
         Assert.Null(copy.Setting("variable-scope:agent"));
         Assert.False(Directory.Exists(Path.Combine(Target, "variables")));
         var chat = Assert.Single(copy.Chats("agent"));

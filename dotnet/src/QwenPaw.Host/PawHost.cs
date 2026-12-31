@@ -215,7 +215,7 @@ public sealed partial class PawHost : IAsyncDisposable
     private async Task CaptureIfDueAsync(ChatSpec chat, CancellationToken token)
     {
         if (chat.Channel != "console" || chat.Source != "chat" || chat.UserId != "local" ||
-            Store.Setting("memory-auto:" + chat.AgentId) != "1" || Store.Setting("powercontext:" + chat.AgentId) != null)
+            Store.Setting("memory-auto:" + chat.AgentId) != "1" || Store.MemoryConnection(chat.AgentId) != null)
             return;
         try
         {

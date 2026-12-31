@@ -119,9 +119,10 @@ public sealed partial class ManagementPage
         var setting = "memory-auto:" + _agentId;
         var capture = Toggle("Capture notes every five turns", Host.Store.Setting(setting) == "1");
         var backend = Host.PowerContext(_agentId);
-        capture.IsVisible = backend == null;
+        var remote = Host.RemoteMemory(_agentId);
+        capture.IsVisible = backend == null && remote == null;
         capture.IsCheckedChanged += (_, _) => Host.Store.SetSetting(setting, capture.IsChecked == true ? "1" : null);
-        Add(MemoryBackend(backend), Card(Text("Agent memory", "section"),
+        Add(remote == null ? MemoryBackend(backend) : RemoteMemoryBackendCard(remote), Card(Text("Agent memory", "section"),
             Text("Search covers recorded notes and digests. Choose automatic recall separately under Persona."),
             Row(ActionButton("Edit core memory", () => EditNoteAsync(memory, "MEMORY.md")),
                 ActionButton("New note", () => EditNoteAsync(memory, null)),

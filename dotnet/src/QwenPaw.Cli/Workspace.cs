@@ -151,6 +151,11 @@ public sealed partial class Program
 
     private async Task MemoryAsync(string[] args)
     {
+        if (args is ["backend", .. var remote])
+        {
+            await RemoteMemoryAsync([.. remote]);
+            return;
+        }
         if (args is ["powercontext", .. var power])
         {
             await PowerContextAsync([.. power]);

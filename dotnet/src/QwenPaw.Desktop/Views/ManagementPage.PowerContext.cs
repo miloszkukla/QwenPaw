@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using QwenPaw.Host;
 using QwenPaw.PowerContext;
+using QwenPaw.RemoteMemory;
 
 namespace QwenPaw.Desktop.Views;
 
@@ -16,6 +17,11 @@ public sealed partial class ManagementPage
         var actions = Row(ActionButton(settings == null ? "Connect PowerContext" : "Edit PowerContext",
             () => ConfigurePowerContextAsync(profile)));
         var content = Stack(Text("Chat memory", "section"), state, actions);
+        if (settings == null)
+        {
+            actions.Children.Add(ActionButton("Connect ADBPG", () => EditRemoteMemoryAsync(RemoteMemoryBackend.Adbpg)));
+            actions.Children.Add(ActionButton("Connect OpenViking", () => EditRemoteMemoryAsync(RemoteMemoryBackend.OpenViking)));
+        }
         if (settings != null)
         {
             content.Children.Add(Text("Only local chats with full tool access use the service. Manual note actions below still use your files."));

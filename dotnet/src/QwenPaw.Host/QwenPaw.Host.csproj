@@ -25,6 +25,7 @@
     <ProjectReference Include="../QwenPaw.Plugins/QwenPaw.Plugins.csproj" />
     <ProjectReference Include="../QwenPaw.Providers/QwenPaw.Providers.csproj" />
     <ProjectReference Include="../QwenPaw.RemoteAccess/QwenPaw.RemoteAccess.csproj" />
+    <ProjectReference Include="../QwenPaw.RemoteMemory/QwenPaw.RemoteMemory.csproj" />
     <ProjectReference Include="../QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
     <ProjectReference Include="../QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
     <ProjectReference Include="../QwenPaw.Storage/QwenPaw.Storage.csproj" />

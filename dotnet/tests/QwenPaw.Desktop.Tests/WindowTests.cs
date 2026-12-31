@@ -670,6 +670,49 @@ public sealed class WindowTests
         });
     }
 
+    [AvaloniaFact]
+    public async Task RemoteMemoryResetsConsentWhenTheCredentialOrIsolationChanges()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            host.SaveRemoteMemory("default", new(new(RemoteMemory.RemoteMemoryBackend.OpenViking,
+                "https://example.org", AutoRecall: true, AutoPersist: true), "OLD_KEY"));
+            window.Width = 1080;
+            window.Height = 730;
+            window.Model.Navigate("Workspace");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text && b.IsEffectivelyVisible);
+            await UntilAsync(() => Find("Memory") != null);
+            Find("Memory")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Edit OpenViking") != null);
+            Find("Edit OpenViking")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await DrawAsync(dialog, "openviking");
+            var toggles = dialog.GetVisualDescendants().OfType<CheckBox>().ToList();
+            Assert.Equal(4, toggles.Count);
+            var automatic = toggles.Where(t => t.Content?.ToString()?.Contains("automatic") == true).ToArray();
+            Assert.Equal(2, automatic.Length);
+            Assert.All(automatic, t => Assert.True(t.IsChecked));
+            var key = dialog.GetVisualDescendants().OfType<TextBox>()
+                .Single(c => AutomationProperties.GetName(c) == "API key environment variable");
+            key.Text = "NEW_KEY";
+            Assert.All(automatic, t => Assert.False(t.IsChecked));
+            foreach (var toggle in automatic) toggle.IsChecked = true;
+            toggles.Single(t => t.Content?.ToString()?.StartsWith("Isolate", StringComparison.Ordinal) == true).IsChecked = false;
+            Assert.All(automatic, t => Assert.False(t.IsChecked));
+            var save = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Save connection");
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => host.RemoteMemory("default")?.KeyVariable == "NEW_KEY");
+            Assert.False(host.RemoteMemory("default")!.Options.AutoPersist);
+            Assert.False(host.RemoteMemory("default")!.Options.AutoRecall);
+            await UntilAsync(() => Find("Use local memory") != null);
+            Find("Use local memory")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Connect ADBPG") != null && Find("Connect OpenViking") != null);
+            Assert.Null(host.RemoteMemory("default"));
+        }, memoryKey: _ => "synthetic");
+    }
+
     private static T Element<T>(Window window, string name) where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == name);
 
@@ -805,12 +848,16 @@ public sealed class WindowTests
     }
 
     private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, MockLoop? loop = null,
-        Func<string?>? variablesKey = null)
+        Func<string?>? variablesKey = null, Func<string, string?>? memoryKey = null)
     {
         var root = Directory.CreateTempSubdirectory("paw-ui-test-");
         try
         {
-            await using var host = new PawHost(root.FullName, loop ?? new MockLoop()) { VariablesKey = variablesKey ?? (() => null) };
+            await using var host = new PawHost(root.FullName, loop ?? new MockLoop())
+            {
+                VariablesKey = variablesKey ?? (() => null),
+                MemoryKey = memoryKey ?? (_ => null)
+            };
             var window = new MainWindow(host);
             try
             {

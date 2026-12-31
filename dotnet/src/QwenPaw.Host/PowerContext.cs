@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using QwenPaw.Core;
 using QwenPaw.PowerContext;
-using QwenPaw.Runtime;
 
 namespace QwenPaw.Host;
 
@@ -43,8 +42,7 @@ public sealed partial class PawHost
             // Validate credentials and the installation identity without sending a request.
             using var check = new PowerContextService(Root, id, profile.Options, profile.Credential());
         }
-        Store.SetSetting("powercontext:" + id, profile == null ? null : JsonSerializer.Serialize(profile, Json));
-        Store.SetSetting("powercontext-error:" + id, null);
+        Store.SaveMemoryConnection(id, true, profile == null ? null : JsonSerializer.Serialize(profile, Json));
     }
 
     public async Task<string> ProbePowerContextAsync(string agentId, CancellationToken token = default)
@@ -55,32 +53,5 @@ public sealed partial class PawHost
         await service.RecallAsync("QwenPaw connection check", token).ConfigureAwait(false);
         if (service.LastError is { } error) throw new InvalidOperationException(error);
         return service.ScopeId;
-    }
-
-    private IReadOnlyList<ToolDefinition> WorkspaceTools(ChatSpec chat)
-    {
-        if (chat is not { Channel: "console", Source: "chat", UserId: "local" } ||
-            PowerContext(chat.AgentId) is not { } profile) return Memory(chat.AgentId).Tools;
-        using var service = new PowerContextService(Root, chat.AgentId, profile.Options, profile.Credential());
-        return service.Attach(Workspace(chat.AgentId)).Tools;
-    }
-
-    private TurnMemory? OpenTurnMemory(ChatSpec chat, RunInfo run)
-    {
-        if (PowerContext(chat.AgentId) is not { } profile) return null;
-        var files = Workspace(chat.AgentId);
-        var service = new PowerContextService(Root, chat.AgentId, profile.Options, profile.Credential());
-        return new(service.Attach(files), async token =>
-        {
-            // Do not upload a previous turn, or send a just-finished answer to a newly selected service.
-            if (PowerContext(chat.AgentId) != profile) return;
-            var recallError = service.LastError;
-            if (profile.Options.AutoPersist)
-            {
-                var messages = Store.Messages(chat.Id, run.Id, limit: 1001).Select(row => row.Message);
-                await service.PersistAsync(messages, token).ConfigureAwait(false);
-            }
-            Store.SetSetting("powercontext-error:" + chat.AgentId, service.LastError ?? recallError);
-        }, service);
     }
 }

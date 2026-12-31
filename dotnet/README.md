@@ -242,6 +242,24 @@ qwenpaw memory powercontext clear
 
 Saving the CLI configuration starts with both automatic operations off. **Test** sends a fixed query. The two model tools always need approval. Automatic recall sends the current prompt before a turn. Automatic persistence sends bounded user and answer text after a successful turn. Enable either only if you intend to share that data. Changing the server, scope or credential variable in the desktop resets automatic consent. PowerContext applies to local interactive chats with full tool access. It replaces automatic local capture there. Your Markdown notes and manual memory commands stay available. Disconnecting leaves remote data in place. Profile transfers omit this connection.
 
+### ADBPG and OpenViking memory
+
+Choose **Workspace → Memory → Connect ADBPG** or **Connect OpenViking** for a [remote memory service](src/QwenPaw.RemoteMemory/README.md). Use a dedicated API key environment variable. Only one remote service can be active per agent, including PowerContext. To switch in the desktop, choose **Use local memory** first. CLI configuration replaces the previous connection and starts with both automatic operations off.
+
+```sh
+qwenpaw memory backend configure adbpg https://memory.example.org --key-variable ADBPG_API_KEY
+qwenpaw memory backend test
+qwenpaw memory backend recall on
+qwenpaw memory backend persist on
+qwenpaw memory backend show
+qwenpaw memory backend clear
+qwenpaw memory backend configure openviking http://127.0.0.1:1933 --key-variable OPENVIKING_API_KEY --commit every-turn
+```
+
+In full local chat, automatic recall sends the current prompt. After a successful turn, automatic saving sends the user prompt to ADBPG or both the prompt and visible answer to OpenViking. The model’s search tool requires approval. Changing the connection cancels outstanding search approvals. A missing credential leaves local chat available. Check `/auto_memory_status` for problems.
+
+Keep isolation enabled unless sharing is intentional. ADBPG uses the agent and installation as filters. OpenViking searches the entire authenticated user’s memory. Use a separate tenant user for each agent and installation. Disconnecting leaves server data intact. Transfers exclude connections, local receipts and credentials.
+
 ### Proactive suggestions
 
 In **Schedules → Proactive** or with `/proactive on`, opt a local chat into a [tool-free inbox follow-up](src/QwenPaw.Proactive/README.md) after 30 idle minutes. Use `/proactive 15` to change the delay to 15 minutes or `/proactive off` to stop. The desktop or `serve` checks due chats while running. The check can consume tokens on the chat’s model. It uses recent chat text without screen capture and never sends an external message. A new user turn is needed before another suggestion.

@@ -329,6 +329,10 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         memory powercontext show | test | clear | recall on|off | persist on|off
         memory powercontext configure <url> [--key-variable NAME] [--scope ID]
                             [--timeout 1..60] [--results 1..50] [--bytes 1024..32768]
+        memory backend show | test | clear | recall on|off | persist on|off
+        memory backend configure adbpg|openviking <url> --key-variable NAME
+                          [--timeout 1..300] [--results 1..20] [--bytes 1024..32768] [--isolation on|off]
+                          [--tokens 64..32000] [--commit auto|every-turn]
         memory resources papers|finance [--date yyyy-MM-dd] [--topics <comma-list>] [--model] [--force]
                          [--history-days N] [--mirror] [--weekly-weight 0..10] [--hours 1..168]
         memory resources evidence <note>
