@@ -64,6 +64,11 @@ public sealed partial class Program
             case ["discover", var id]:
                 Json(await host.Models.ListModelsAsync(Agent.Id, host.Provider(id), token));
                 return;
+            case ["parameters", var id, .. var patch] when patch.Length <= 1:
+                var provider = host.Provider(id);
+                if (patch.Length == 1) host.SaveProvider(GenerationParameters.Apply(provider, patch[0]));
+                Print(GenerationParameters.Describe(host.Provider(id)));
+                return;
             case ["use", var id]:
                 await AgentsAsync(["model", id]);
                 return;

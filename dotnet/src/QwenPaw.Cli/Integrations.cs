@@ -105,6 +105,11 @@ public sealed partial class Program
                     ?? throw new ArgumentException("Unknown MCP server.");
                 Json(await host.ConnectAsync(agentId, connector, token));
                 return;
+            case ["resources" or "prompts", _, "--trust"]:
+            case ["read" or "prompt", _, _, "--trust"]:
+            case ["prompt", _, _, _, "--trust"]:
+                await ReadCatalogAsync(args);
+                return;
             case ["remove", var name]:
                 await host.RemoveConnectorAsync(agentId, name);
                 return;

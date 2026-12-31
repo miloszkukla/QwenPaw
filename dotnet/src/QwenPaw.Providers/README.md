@@ -36,6 +36,39 @@ await foreach (var e in loop.RunAsync(turn, (_, _) => throw new InvalidOperation
 
 See the protocol references for [OpenAI function calls](https://developers.openai.com/api/docs/guides/function-calling), [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling), and [Gemini thinking](https://aistudio.google.com/docs/thought-signatures). Codex requests belong to the separate harness. The HTTP loop rejects Codex profiles, including fallbacks.
 
+## Generation settings
+
+The six optional fields at the end of `ProviderProfile` are typed. Existing profiles load with all six unset. Nulls stay out of both the saved profile and outgoing request. Setting an explicit zero for penalties or the seed sends that zero. Use `ProviderGeneration.Capabilities(profile)` to populate a settings form and `ProviderGeneration.Validate(profile)` before saving. Validation returns the profile or throws `ArgumentException`. Each HTTP round checks the settings again and reports a safe `ProviderException` before dispatch if they are invalid.
+
+```csharp
+var profile = ProviderCatalog.Presets.Single(p => p.Id == "dashscope");
+var capabilities = ProviderGeneration.Capabilities(profile);
+var configured = ProviderGeneration.Validate(profile with
+{
+    TopP = 0.9,
+    TopK = 30,
+    PresencePenalty = 0.2,
+    Seed = 42,
+    Stop = ["\n\nEND"]
+});
+```
+
+| Transport | Sampling and penalty fields | Stop sequences |
+| --- | --- | --- |
+| [OpenAI Chat](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) and compatible endpoints | `temperature`, `top_p`, `frequency_penalty`, `presence_penalty`, `seed` | `stop`, up to four |
+| [DashScope Chat](https://www.alibabacloud.com/help/en/model-studio/qwen-api-via-openai-chat-completions) | Chat fields plus `top_k` on DashScope hosts under `aliyuncs.com` | `stop`, up to four |
+| [OpenAI Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) | `temperature`, `top_p` | Unsupported |
+| [Anthropic Messages](https://platform.claude.com/docs/en/api/migration-2026-10-21) | Existing `2023-06-01` header. Choose either `temperature` or `top_p`. Optional `top_k` | `stop_sequences`, up to four |
+| [Gemini GenerateContent](https://aistudio.google.com/api-reference/generate-content) | `generationConfig` contains `temperature`, `topP`, `topK`, `frequencyPenalty`, `presencePenalty`, `seed` | `generationConfig.stopSequences`, up to five |
+| [Native Ollama](https://github.com/ollama/ollama/blob/main/api/types.go) | `options` contains `temperature`, `top_p`, `top_k`, `frequency_penalty`, `presence_penalty`, `seed`. An explicit `/v1` uses OpenAI Chat rules | `options.stop`, up to four |
+
+These are client limits and protocol capabilities. Individual models may ignore or reject some settings. In particular, some reasoning models require default sampling, and Anthropic's newer `2026-10-21` API removes its sampling controls. Leave parameters unset to use a model's defaults. Prefer tuning one of temperature and nucleus sampling at a time. A fixed seed cannot guarantee identical output.
+
+- `Temperature` accepts 0–2, or 0–1 for Anthropic. `TopP` accepts values above zero through one. `TopK` accepts 1–100. Both penalties accept −2 through 2. Numbers must be finite. `Seed` is a nonnegative 32-bit integer.
+- `Stop` is an array of distinct, nonempty strings. Each accepts up to `ProviderGeneration.MaxStopLength` (256 UTF-16 code units). Spaces, tabs and line breaks are significant. Other control characters and malformed Unicode are rejected. Set `Stop` to null to clear it. The transport sends exact strings and relies on the selected model to stop generation.
+- The Codex harness and managed local preset expose no editable sampling controls. The running local server retains its host-selected temperature. All six advanced fields remain unavailable for both managed profiles. A separately configured Ollama or OpenAI-compatible local endpoint uses the corresponding protocol above.
+- Each fallback uses its own profile. Arbitrary JSON, custom request bodies and header overrides are outside the generation settings contract. The serializer controls message, tool, credential, URL and stream handling independently.
+
 ## Turn contract
 
 - Render `Text` and `Reasoning` as separate deltas. Persist each `Message` once before advancing the enumerator. The caller persists the user's input.

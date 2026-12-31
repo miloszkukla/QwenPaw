@@ -8,6 +8,10 @@ public abstract record McpServer(string Name)
     /// <summary>Null allows all discovered names. An empty list disables all tools.</summary>
     public ImmutableArray<string>? AllowedTools { get; init; }
 
+    /// <summary>Exact identifiers, compared ordinally. Null exposes all discovered entries after host authorization.</summary>
+    public ImmutableArray<string>? AllowedResourceUris { get; init; }
+    public ImmutableArray<string>? AllowedPromptNames { get; init; }
+
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(60);
 }
 
@@ -42,14 +46,22 @@ public enum McpOperation
 {
     Connect,
     Discover,
-    Call
+    Call,
+    DiscoverResources,
+    ReadResource,
+    DiscoverPrompts,
+    GetPrompt
 }
 
 public sealed record McpTrustRequest(
     McpServer Server,
     McpOperation Operation,
     McpTool? Tool = null,
-    JsonElement? Arguments = null);
+    JsonElement? Arguments = null)
+{
+    public McpResource? Resource { get; init; }
+    public McpPrompt? Prompt { get; init; }
+}
 
 /// <summary>Decide using trusted host state. Treat all server-supplied metadata as untrusted.</summary>
 public interface IMcpAuthorizer

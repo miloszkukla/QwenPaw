@@ -8,6 +8,11 @@ namespace QwenPaw.Providers;
 
 internal sealed record Endpoint(ProviderProfile Profile, ProviderKind Protocol, string BaseUrl)
 {
+    internal static ProviderKind ProtocolFor(ProviderProfile profile) =>
+        profile.Kind == ProviderKind.Ollama && Uri.TryCreate(profile.BaseUrl, UriKind.Absolute, out var uri)
+            && uri.AbsoluteUri.TrimEnd('/').EndsWith("/v1", StringComparison.Ordinal)
+            ? ProviderKind.OpenAI : profile.Kind;
+
     internal static Endpoint For(ProviderProfile profile)
     {
         if (profile.Kind == ProviderKind.Codex)
@@ -17,7 +22,7 @@ internal sealed record Endpoint(ProviderProfile Profile, ProviderKind Protocol, 
             throw new ProviderException("Use an HTTP(S) provider base URL without credentials, query or fragment.");
 
         var root = uri.AbsoluteUri.TrimEnd('/');
-        var protocol = profile.Kind;
+        var protocol = ProtocolFor(profile);
         switch (protocol)
         {
             case ProviderKind.Anthropic when !root.EndsWith("/v1", StringComparison.Ordinal):
@@ -26,9 +31,6 @@ internal sealed record Endpoint(ProviderProfile Profile, ProviderKind Protocol, 
             case ProviderKind.Gemini when !root.EndsWith("/v1beta", StringComparison.Ordinal)
                                           && !root.EndsWith("/v1", StringComparison.Ordinal):
                 root += "/v1beta";
-                break;
-            case ProviderKind.Ollama when root.EndsWith("/v1", StringComparison.Ordinal):
-                protocol = ProviderKind.OpenAI;
                 break;
             case ProviderKind.Ollama when !root.EndsWith("/api", StringComparison.Ordinal):
                 root += "/api";

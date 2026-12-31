@@ -39,13 +39,15 @@ internal static class StdioPeer
                 {
                     protocolVersion = "2025-11-25",
                     serverInfo = new { name = "offline-stdio", version = "1" },
-                    capabilities = new { tools = new { } }
+                    capabilities = new { tools = new { }, resources = new { }, prompts = new { } }
                 },
                 "tools/list" => new
                 {
                     tools = new[] { new { name = "echo", inputSchema = new { type = "object" } } }
                 },
                 "tools/call" => Echo(message.GetProperty("params")),
+                "resources/list" or "resources/read" or "prompts/list" or "prompts/get" =>
+                    CatalogPeer.Respond(method, message.TryGetProperty("params", out var argsJson) ? argsJson : default),
                 _ => throw new InvalidOperationException(method)
             };
             await Console.Out.WriteLineAsync(JsonSerializer.Serialize(new { jsonrpc = "2.0", id, result }));

@@ -375,6 +375,40 @@ public sealed class WindowTests
         });
     }
 
+    [AvaloniaFact]
+    public async Task GenerationDialogKeepsInvalidInputOpenAndSavesTheCorrectedValue()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            window.Width = 1100;
+            window.Height = 780;
+            window.Model.Navigate("Models");
+            await DrawAsync(window, "provider-list");
+            Button? Generation() => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == "Generation" && b.IsEffectivelyVisible);
+            await UntilAsync(() => Generation() != null);
+            Generation()!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await DrawAsync(dialog, "generation");
+            var topP = dialog.GetVisualDescendants().OfType<TextBox>()
+                .Single(c => AutomationProperties.GetName(c) == "Top P");
+            var save = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Save");
+            topP.Text = "0";
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(dialog.IsVisible);
+            Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(),
+                c => c.IsEffectivelyVisible && c.Text?.Contains("top_p") == true);
+            Assert.DoesNotContain(host.Store.Providers(), p => p.TopP.HasValue);
+            topP.Text = "0.85";
+            save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => host.Store.Providers().Any(p => p.TopP == .85) || window.Model.Error);
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Single(host.Store.Providers(), p => p.TopP == .85);
+            Assert.Empty(window.OwnedWindows);
+        });
+    }
+
     private static T Element<T>(Window window, string name) where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == name);
 

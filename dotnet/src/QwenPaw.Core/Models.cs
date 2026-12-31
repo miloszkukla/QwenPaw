@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace QwenPaw.Core;
 
 public enum ProviderKind { OpenAI, Responses, Anthropic, Gemini, Ollama, Codex }
@@ -6,7 +8,13 @@ public enum ProviderKind { OpenAI, Responses, Anthropic, Gemini, Ollama, Codex }
 public sealed record ProviderProfile(
     string Id, string Name, ProviderKind Kind, string BaseUrl, string Model,
     string? KeyVariable = null, int MaxTokens = 4096, double? Temperature = null, int ContextSize = 32768,
-    string? ReasoningEffort = null, string? ServiceTier = null);
+    string? ReasoningEffort = null, string? ServiceTier = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? TopP = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TopK = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FrequencyPenalty = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PresencePenalty = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Seed = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Stop = null);
 
 public sealed record AgentProfile(
     string Id, string Name, string Instructions, string ProviderId,

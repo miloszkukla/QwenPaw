@@ -59,6 +59,14 @@ public sealed partial class PawHost
 
     public bool IsConnected(string agentId, string name) => _mcp.ContainsKey((agentId, name));
 
+    public ConnectorReader Catalog(string agentId, string name)
+    {
+        Agent(agentId);
+        if (!_mcp.TryGetValue((agentId, name), out var active))
+            throw new InvalidOperationException("Connect this MCP server first.");
+        return new(active.Client);
+    }
+
     public async Task<IReadOnlyList<string>> ConnectAsync(string agentId, Connector trusted,
         CancellationToken token = default)
     {
@@ -69,7 +77,8 @@ public sealed partial class PawHost
             .ConfigureAwait(false);
         try
         {
-            var tools = await client.DiscoverAsync(token).ConfigureAwait(false);
+            var tools = client.SupportsTools || !client.SupportsResources && !client.SupportsPrompts
+                ? await client.DiscoverAsync(token).ConfigureAwait(false) : [];
             var bindings = new List<ToolBinding>();
             foreach (var tool in tools)
             {
@@ -106,15 +115,22 @@ public sealed partial class PawHost
             await connected.Client.DisposeAsync().ConfigureAwait(false);
     }
 
-    // Only the binding above can reach this connection. The runtime checks each call's
-    // arguments against one explicit, expiring approval before invoking the binding.
+    // Tool calls use the expiring approval on the binding above. Only an explicit host
+    // action can read a catalog item, using the same instance returned by discovery.
     private sealed class ConnectorScope(McpServer trusted) : IMcpAuthorizer
     {
         public ValueTask<bool> AuthorizeAsync(McpTrustRequest request, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return ValueTask.FromResult(ReferenceEquals(request.Server, trusted)
-                && (request.Operation != McpOperation.Call || request.Tool != null && request.Arguments.HasValue));
+            return ValueTask.FromResult(ReferenceEquals(request.Server, trusted) && request.Operation switch
+            {
+                McpOperation.Connect or McpOperation.Discover or McpOperation.DiscoverResources or
+                    McpOperation.DiscoverPrompts => true,
+                McpOperation.Call => request.Tool != null && request.Arguments.HasValue,
+                McpOperation.ReadResource => request.Resource != null,
+                McpOperation.GetPrompt => request.Prompt != null && request.Arguments.HasValue,
+                _ => false
+            });
         }
     }
 

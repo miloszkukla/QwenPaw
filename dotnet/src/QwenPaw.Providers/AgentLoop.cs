@@ -82,7 +82,7 @@ public sealed class AgentLoop(HttpClient client, Func<ProviderProfile, HttpClien
                     await Task.Delay(failure.Delay(attempt++), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
-                if (!failure.CanFallback || fallback is null || fallback == endpoint.Profile)
+                if (!failure.CanFallback || fallback is null || ProviderGeneration.Equivalent(fallback, endpoint.Profile))
                     throw failure;
 
                 endpoint = Endpoint.For(fallback);

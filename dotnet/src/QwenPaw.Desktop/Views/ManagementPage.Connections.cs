@@ -75,6 +75,14 @@ public sealed partial class ManagementPage
                 var tools = await Host.ConnectAsync(_agentId, spec, Token);
                 await ReloadAsync($"Connected to {spec.Name} · {tools.Count} tools.");
             }, connected ? "active" : null));
+            if (connected)
+            {
+                var reader = Host.Catalog(_agentId, spec.Name);
+                if (reader.SupportsResources)
+                    actions.Children.Add(ActionButton("Resources", () => ShowResourcesAsync(spec.Name, reader)));
+                if (reader.SupportsPrompts)
+                    actions.Children.Add(ActionButton("Prompts", () => ShowPromptsAsync(spec.Name, reader)));
+            }
             if (!connected) actions.Children.Add(ActionButton("Edit", () => EditConnectorAsync(spec)));
             if (!connected && !Path.IsPathFullyQualified(spec.Endpoint) && spec.TokenVariable == null)
                 AddLoginActions(actions, spec.Name, spec);

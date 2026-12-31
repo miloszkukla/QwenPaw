@@ -11,11 +11,9 @@ internal static class RequestBody
     internal static string Create(Endpoint endpoint, IReadOnlyList<ChatMessage> history,
         IReadOnlyCollection<ToolDefinition> tools, IReadOnlyDictionary<string, JsonElement[]> replay)
     {
-        var profile = endpoint.Profile;
+        var profile = ProviderGeneration.ForRequest(endpoint.Profile);
         if (string.IsNullOrWhiteSpace(profile.Model) || profile.MaxTokens < 1)
             throw new ProviderException("Choose a model and a positive output token limit.");
-        if (profile.Temperature is { } temperature && (!double.IsFinite(temperature) || temperature < 0))
-            throw new ProviderException("Choose a valid model temperature.");
 
         var messages = RequestMedia.Prepare(history, endpoint.Protocol);
         var declarations = tools.Select(t => new { name = t.Name, description = t.Description, schema = WireJson.Object(t.Schema) })
@@ -27,8 +25,17 @@ internal static class RequestBody
             payload["model"] = profile.Model;
             payload["stream"] = true;
         }
-        if (profile.Temperature is { } temp && endpoint.Protocol is not (ProviderKind.Gemini or ProviderKind.Ollama))
-            payload["temperature"] = temp;
+        if (endpoint.Protocol is not (ProviderKind.Gemini or ProviderKind.Ollama))
+        {
+            if (profile.Temperature is { } temp) payload["temperature"] = temp;
+            if (profile.TopP is { } topP) payload["top_p"] = topP;
+            if (profile.TopK is { } topK) payload["top_k"] = topK;
+            if (profile.FrequencyPenalty is { } frequency) payload["frequency_penalty"] = frequency;
+            if (profile.PresencePenalty is { } presence) payload["presence_penalty"] = presence;
+            if (profile.Seed is { } seed) payload["seed"] = seed;
+            if (profile.Stop is { } stops)
+                payload[endpoint.Protocol == ProviderKind.Anthropic ? "stop_sequences" : "stop"] = stops;
+        }
 
         if (endpoint.Protocol is ProviderKind.OpenAI or ProviderKind.Responses)
         {
@@ -54,7 +61,9 @@ internal static class RequestBody
                     payload["options"] = new
                     {
                         num_predict = profile.MaxTokens, temperature = profile.Temperature,
-                        num_ctx = profile.ContextSize > 0 ? (int?)profile.ContextSize : null
+                        num_ctx = profile.ContextSize > 0 ? (int?)profile.ContextSize : null,
+                        top_p = profile.TopP, top_k = profile.TopK, frequency_penalty = profile.FrequencyPenalty,
+                        presence_penalty = profile.PresencePenalty, seed = profile.Seed, stop = profile.Stop
                     };
                 else
                 {
@@ -94,7 +103,12 @@ internal static class RequestBody
             case ProviderKind.Gemini:
                 if (system.Length > 0)
                     payload["systemInstruction"] = new { parts = new[] { new { text = system } } };
-                payload["generationConfig"] = new { maxOutputTokens = profile.MaxTokens, temperature = profile.Temperature };
+                payload["generationConfig"] = new
+                {
+                    maxOutputTokens = profile.MaxTokens, temperature = profile.Temperature,
+                    topP = profile.TopP, topK = profile.TopK, frequencyPenalty = profile.FrequencyPenalty,
+                    presencePenalty = profile.PresencePenalty, seed = profile.Seed, stopSequences = profile.Stop
+                };
                 payload["contents"] = Blocks(messages, true);
                 if (tools.Count > 0)
                     payload["tools"] = new[]

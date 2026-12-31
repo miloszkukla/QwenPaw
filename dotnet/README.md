@@ -92,6 +92,14 @@ Codex uses the current CLI login and account allowance. Ephemeral CLI sessions s
 
 Other choices include DashScope, Ollama, OpenAI chat and Responses endpoints, Anthropic and Gemini. Use `models catalog`, `models preset <id> [model]`, `models discover <id>` or `models add <id> <kind> <url> <model> [key-variable]`. Supply the name of an environment variable that holds the API key. Use `models use <id>` to change the current agent's default. See [provider contracts](src/QwenPaw.Providers/README.md).
 
+For a configurable HTTP provider, choose **Models → Generation** to set output tokens, sampling and stop sequences. Controls follow the selected protocol. Services can impose tighter model-specific limits. To update settings from the terminal, send a JSON object with the fields you want to change. Set an optional field to `null` to clear it.
+
+```sh
+qwenpaw models parameters ollama
+qwenpaw models parameters ollama '{"temperature":0.6,"top_p":0.9,"top_k":20,"max_tokens":1024}'
+qwenpaw models parameters ollama '{"top_k":null}'
+```
+
 ### Interactive sign-in
 
 Codex uses the login of the installed Codex CLI. OpenRouter and HTTP MCP servers have a separate **Sign in** action. Configure the provider or server first. For MCP, leave the bearer variable empty and choose the client ID or opt into registration with the trusted server. Connecting to a tool server remains a separate action.
@@ -106,6 +114,19 @@ dotnet run --project src/QwenPaw.Cli -- auth mcp example logout
 ```
 
 For another compatible public client, supply `auth model <id> login --config <file>` with trusted server metadata. Add `--device` when the service supports device authorization. Credentials are scoped to the source, endpoint and agent. [Authorization](src/QwenPaw.Authorization/README.md) describes the supported flows and trust checks.
+
+### MCP resources and prompts
+
+Open **Connections → MCP servers**, check the program or endpoint and choose **Connect** for this session. Servers that advertise [resources or prompts](src/QwenPaw.Mcp/README.md) show corresponding buttons. Select an item and review its exact URI or input fields before fetching. Returned roles, links and text remain in a local preview. Copying content is a separate action.
+
+Each CLI command connects only after `--trust` and discovers the current server catalog before reading. Choose a trusted program or endpoint first. Arguments are sent to the server.
+
+```sh
+qwenpaw mcp resources example --trust
+qwenpaw mcp read example 'notes://project/review' --trust
+qwenpaw mcp prompts example --trust
+qwenpaw mcp prompt example summarize '{"topic":"Review"}' --trust
+```
 
 ### Semantic search and audio
 

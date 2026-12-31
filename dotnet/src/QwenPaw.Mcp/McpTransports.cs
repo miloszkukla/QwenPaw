@@ -7,11 +7,12 @@ namespace QwenPaw.Mcp;
 
 internal static class McpTransports
 {
-    internal static IClientTransport Create(McpServer server, Func<HttpMessageHandler>? handlerFactory) =>
+    internal static IClientTransport Create(McpServer server, Func<HttpMessageHandler>? handlerFactory,
+        McpHttpBoundary? boundary = null) =>
         server switch
         {
             StdioMcpServer stdio => CreateStdio(stdio),
-            StreamableHttpMcpServer http => CreateHttp(http, handlerFactory),
+            StreamableHttpMcpServer http => CreateHttp(http, handlerFactory, boundary),
             _ => throw new NotSupportedException("Unsupported MCP transport.")
         };
 
@@ -40,7 +41,8 @@ internal static class McpTransports
         });
     }
 
-    private static HttpClientTransport CreateHttp(StreamableHttpMcpServer server, Func<HttpMessageHandler>? handlerFactory)
+    private static HttpClientTransport CreateHttp(StreamableHttpMcpServer server, Func<HttpMessageHandler>? handlerFactory,
+        McpHttpBoundary? boundary)
     {
         var uri = server.Endpoint;
         if (!uri.IsAbsoluteUri || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0 ||
@@ -67,6 +69,11 @@ internal static class McpTransports
             AllowAutoRedirect = false,
             UseCookies = false
         };
+        if (boundary != null)
+        {
+            boundary.InnerHandler = handler;
+            handler = boundary;
+        }
         var client = new HttpClient(handler) { Timeout = server.RequestTimeout };
         try
         {

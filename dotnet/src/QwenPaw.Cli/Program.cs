@@ -280,6 +280,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         models list | catalog | install | discover <id> | use <id>
         models threads [auto|1-256]                    CPU threads at the next local engine start
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
+        models parameters <id> [json]                  Read or update generation settings on an HTTP model
         chats list [all] | search <query> | show <id> | export <id> <file.md|file.json>
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
         chats fork <id> <seq> [title]
@@ -319,6 +320,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         cron history|pause|resume|run|delete <id> | serve | tools on|off
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
         mcp discover <name> --trust | remove <name>
+        mcp resources|prompts <name> --trust
+        mcp read <name> <uri> --trust | prompt <name> <prompt-id> [arguments-json] --trust
         channels list | show|listen <channel>
         team tools on|off | <caller-chat> agents|list|progress|result|cancel [task-id]
         team <caller-chat> ask <agent> [--session <id>] [--request-id <id>] <prompt>

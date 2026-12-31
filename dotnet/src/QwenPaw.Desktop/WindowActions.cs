@@ -30,7 +30,8 @@ public sealed class WindowActions(Window owner) : IWindowActions
         return await DialogAsync(owner, title, body, "Save", !multiline) ? input.Text : null;
     }
 
-    public static async Task<bool> DialogAsync(Window owner, string title, Control body, string verb, bool defaultAction = false)
+    public static async Task<bool> DialogAsync(Window owner, string title, Control body, string verb, bool defaultAction = false,
+        Action? validate = null)
     {
         var dialog = new Window
         {
@@ -41,14 +42,26 @@ public sealed class WindowActions(Window owner) : IWindowActions
         var cancel = new Button { Content = "Cancel", IsCancel = true, IsVisible = verb != "Close" };
         var accept = new Button { Content = verb, Classes = { "primary" }, IsDefault = defaultAction, IsCancel = verb == "Close" };
         cancel.Click += (_, _) => dialog.Close(false);
-        accept.Click += (_, _) => dialog.Close(true);
+        var feedback = new TextBlock { IsVisible = false, TextWrapping = TextWrapping.Wrap, Classes = { "label" } };
+        AutomationProperties.SetName(feedback, "Validation error");
+        accept.Click += (_, _) =>
+        {
+            try { validate?.Invoke(); }
+            catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or InvalidDataException)
+            {
+                feedback.Text = ex.Message;
+                feedback.IsVisible = true;
+                return;
+            }
+            dialog.Close(true);
+        };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10,
             HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, accept } };
         var scroll = new ScrollViewer { Content = body, MaxHeight = dialog.MaxHeight - 170 };
         dialog.Content = new StackPanel
         {
             Margin = new Thickness(24), Spacing = 20,
-            Children = { new TextBlock { Text = title, Classes = { "section" } }, scroll, buttons }
+            Children = { new TextBlock { Text = title, Classes = { "section" } }, scroll, feedback, buttons }
         };
         return await dialog.ShowDialog<bool>(owner);
     }

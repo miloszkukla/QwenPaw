@@ -152,7 +152,7 @@ public sealed partial class PawHost : IAsyncDisposable
             || uri.Scheme is not ("http" or "https") || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != ""
             || uri.Scheme == "http" && !uri.IsLoopback && p.KeyVariable != null))
             throw new ArgumentException("Use a credential-free HTTPS base URL or a loopback endpoint.");
-        Store.SaveProvider(p);
+        Store.SaveProvider(Providers.ProviderGeneration.Validate(p));
     }
 
     public ChatSpec CreateChat(string agentId, string name = "New chat", string? providerId = null)

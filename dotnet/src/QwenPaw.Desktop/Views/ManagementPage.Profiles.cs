@@ -92,6 +92,8 @@ public sealed partial class ManagementPage
                 if (AccountAccess.IsOpenRouter(p) || signed) AddLoginActions(actions, p.Id, null);
                 actions.Children.Add(ActionButton("Edit", () => EditProviderAsync(p)));
                 if (p.Kind != ProviderKind.Codex)
+                    actions.Children.Add(ActionButton("Generation", () => EditGenerationAsync(p), "flat"));
+                if (p.Kind != ProviderKind.Codex)
                     actions.Children.Add(ActionButton("Discover", async () =>
                     {
                         var models = await Host.Models.ListModelsAsync(_agentId, p, Token);

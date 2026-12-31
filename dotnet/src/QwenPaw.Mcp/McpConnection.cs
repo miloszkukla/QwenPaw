@@ -8,7 +8,7 @@ namespace QwenPaw.Mcp;
 /// A single server session. Discover before calling. Operations are serialized, so
 /// authorization callbacks must not re-enter this connection.
 /// </summary>
-public sealed class McpConnection : IAsyncDisposable
+public sealed partial class McpConnection : IAsyncDisposable
 {
     private const int MaxPages = 50;
     private readonly McpServer _server;
@@ -19,6 +19,7 @@ public sealed class McpConnection : IAsyncDisposable
     private readonly CancellationTokenSource _shutdown = new();
     private readonly Dictionary<string, (McpTool Description, McpClientTool Tool)> _tools = new(StringComparer.Ordinal);
     private int _disposed;
+    private McpHttpBoundary? HttpBoundary { get; init; }
 
     private McpConnection(McpServer server, IMcpAuthorizer authorizer, McpClient client, IClientTransport transport)
     {
@@ -49,7 +50,8 @@ public sealed class McpConnection : IAsyncDisposable
         await AuthorizeAsync(authorizer, new(server, McpOperation.Connect), timeout.Token);
 
         // Creating a transport resolves credentials. Do this only after host approval.
-        var transport = McpTransports.Create(server, handlerFactory);
+        var boundary = server is StreamableHttpMcpServer ? new McpHttpBoundary() : null;
+        var transport = McpTransports.Create(server, handlerFactory, boundary);
         try
         {
             var client = await McpClient.CreateAsync(transport, new McpClientOptions
@@ -57,7 +59,7 @@ public sealed class McpConnection : IAsyncDisposable
                 ClientInfo = new Implementation { Name = "QwenPaw", Version = typeof(McpConnection).Assembly.GetName().Version!.ToString() },
                 InitializationTimeout = server.RequestTimeout
             }, cancellationToken: timeout.Token);
-            return new McpConnection(server, authorizer, client, transport);
+            return new McpConnection(server, authorizer, client, transport) { HttpBoundary = boundary };
         }
         catch
         {
@@ -171,6 +173,8 @@ public sealed class McpConnection : IAsyncDisposable
         try
         {
             _tools.Clear();
+            _resources.Clear();
+            _prompts.Clear();
             await _client.DisposeAsync();
         }
         finally
