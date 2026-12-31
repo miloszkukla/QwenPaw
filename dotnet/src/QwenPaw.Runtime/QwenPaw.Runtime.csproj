@@ -4,6 +4,7 @@
     <ProjectReference Include="../QwenPaw.Batch/QwenPaw.Batch.csproj" />
     <ProjectReference Include="../QwenPaw.Core/QwenPaw.Core.csproj" />
     <ProjectReference Include="../QwenPaw.Loops/QwenPaw.Loops.csproj" />
+    <ProjectReference Include="../QwenPaw.OpenUI/QwenPaw.OpenUI.csproj" />
     <ProjectReference Include="../QwenPaw.Scroll/QwenPaw.Scroll.csproj" />
     <ProjectReference Include="../QwenPaw.Visual/QwenPaw.Visual.csproj" />
   </ItemGroup>

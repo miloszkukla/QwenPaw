@@ -19,6 +19,12 @@ public sealed partial class ManagementPage
             });
         };
         var modifier = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl";
+        var interactive = Toggle("Enable interactive answers for " + Agent.Name, _shell.InteractiveAnswers);
+        interactive.IsCheckedChanged += (_, _) => _shell.Guard(() =>
+        {
+            Host.Store.SetSetting("openui:" + _agentId, interactive.IsChecked == true ? "1" : null);
+            _shell.Refresh();
+        });
         var offload = Toggle("Move slow tools to the background automatically", Host.Offloads.Automatic(_agentId));
         offload.IsCheckedChanged += (_, _) => _shell.Guard(() => Host.Offloads.SetAutomatic(_agentId, offload.IsChecked == true));
         Add(Card(Text("Appearance", "section"), Field("Color theme", theme),
@@ -27,6 +33,9 @@ public sealed partial class ManagementPage
                 ActionButton("Manage agents", () => _shell.Navigate("Agents"))),
                 Pair(Stack(Text("Default provider", "label"), Text(Host.Provider(Agent.ProviderId).Name)),
                     ActionButton("Manage models", () => _shell.Navigate("Models")))),
+            Card(Text("Interactive answers", "section"), interactive,
+                Text("Allow charts and forms in local chats. Controls work locally. Buttons can prepare a draft for you to review. " +
+                    "This adds formatting instructions to the model prompt. Never enter secrets in a generated form.")),
             Card(Text("Tool offload · " + Agent.Name, "section"), offload,
                 Text("After half the timeout, approved shell, web and MCP calls can continue in Inbox → Tasks. " +
                     "You can also move one yourself during chat. Closing this app stops its unfinished tasks.")),

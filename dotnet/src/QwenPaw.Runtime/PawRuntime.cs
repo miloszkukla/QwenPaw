@@ -30,6 +30,7 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
     public AdvisorSelection? Advice { get; init; }
     public SkillInvocation? RequiredSkill { get; init; }
     public bool DirectSkillOnly { get; private init; }
+    public bool InteractiveAnswers { get; init; }
 
     public static RunOptions SkillOnly(bool interactive = true) =>
         new(interactive, AllowDelegation: false, IncludeWorkspaceContext: false, MaxToolCalls: 1) { DirectSkillOnly = true };
@@ -250,6 +251,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
             var workspace = options.IncludeWorkspace ? memory?.Workspace ?? _workspace(agent) : null;
             var context = workspace == null || !options.IncludeWorkspaceContext ? "" : BoundWorkspace(
                 await workspace.BuildContextAsync(input, token).ConfigureAwait(false), provider);
+            if (options.InteractiveAnswers && !options.DirectSkillOnly &&
+                chat is { Channel: "console", Source: "chat", UserId: "local" })
+                context += "\n\n" + OpenUI.OpenUiParser.Instructions;
             var settings = ScrollOptions.Load(_store, agent.Id);
             var loopOptions = LoopOptions.Load(_store, agent.Id);
             var repetition = loopOptions.Repetition ? new RepetitionGate() : null;

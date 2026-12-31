@@ -26,7 +26,7 @@
                           HorizontalContentAlignment="Stretch">
                     <SelectableTextBlock Classes="muted" Text="{Binding Raw.Reasoning}" />
                 </Expander>
-                <views:MessageMarkdown Source="{Binding Markdown}" HorizontalContentAlignment="Stretch"
+                <views:MessageMarkdown Source="{Binding Markdown}" AllowInteractive="{Binding Shell.CanRenderAnswers}" HorizontalContentAlignment="Stretch"
                                        IsVisible="{Binding HasMarkdown}" />
                 <SelectableTextBlock Text="{Binding Content}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
                                      LineHeight="24" IsVisible="{Binding Raw.IsPartial}" />

@@ -8,6 +8,7 @@ using Markdig.Extensions.Tables;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using QwenPaw.Desktop.ViewModels;
+using QwenPaw.OpenUI;
 
 namespace QwenPaw.Desktop.Views;
 
@@ -20,17 +21,26 @@ public sealed class MessageMarkdown : ContentControl
     public static readonly StyledProperty<string?> SourceProperty =
         AvaloniaProperty.Register<MessageMarkdown, string?>(nameof(Source));
     public string? Source { get => GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
+    public static readonly StyledProperty<bool> AllowInteractiveProperty =
+        AvaloniaProperty.Register<MessageMarkdown, bool>(nameof(AllowInteractive));
+    public bool AllowInteractive { get => GetValue(AllowInteractiveProperty); set => SetValue(AllowInteractiveProperty, value); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property != SourceProperty) return;
+        if (change.Property != SourceProperty && change.Property != AllowInteractiveProperty) return;
         string text = Source ?? "";
         if (text.Length == 0) { Content = null; return; }
         if (text.Length <= 128 * 1024)
         {
             try
             {
+                if (AllowInteractive && text.Contains("openui-lang", StringComparison.Ordinal) &&
+                    InteractiveBlocks(text) is { } interactive)
+                {
+                    Content = interactive;
+                    return;
+                }
                 var document = Markdown.Parse(text, Pipeline);
                 if (document.Descendants().Take(1201).Count() <= 1200)
                 {
@@ -44,6 +54,34 @@ public sealed class MessageMarkdown : ContentControl
             }
         }
         Content = Plain(text);
+    }
+
+    private StackPanel? InteractiveBlocks(string text)
+    {
+        var segments = OpenUiParser.SplitMarkdown(text);
+        if (!segments.Any(s => s.IsOpenUi)) return null;
+        var panel = new StackPanel { Spacing = 12 };
+        int remaining = 1200;
+        foreach (var segment in segments)
+        {
+            if (string.IsNullOrWhiteSpace(segment.Text)) continue;
+            if (segment.IsOpenUi && OpenUiParser.TryParse(segment.Text, out var answer, out _))
+            {
+                remaining -= InteractiveAnswer.Weight(answer.Root);
+                if (remaining < 0) return null;
+                panel.Children.Add(new InteractiveAnswer(answer, segment.Text,
+                    draft => DataContext is MessageModel model && model.Shell.StageInteractiveReply(model, draft)));
+            }
+            else if (segment.IsOpenUi) panel.Children.Add(Plain(segment.Text));
+            else
+            {
+                var part = Markdown.Parse(segment.Text, Pipeline);
+                remaining -= part.Descendants().Take(remaining + 1).Count();
+                if (remaining < 0) return null;
+                panel.Children.Add(Blocks(part));
+            }
+        }
+        return panel;
     }
 
     private static SelectableTextBlock Plain(string text) => new()

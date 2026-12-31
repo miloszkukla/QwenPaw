@@ -178,7 +178,7 @@ public sealed partial class PawStore : IPawStore
                 'embeddings:' || $1, 'voice:' || $1, 'memory-auto:' || $1, 'memory-error:' || $1,
                 'powercontext:' || $1, 'powercontext-error:' || $1, 'tool-offload:' || $1,
                 'remote-memory:' || $1, 'remote-memory-error:' || $1, 'memory-revision:' || $1,
-                'variable-scope:' || $1, 'acp:' || $1, 'media-tools:' || $1,
+                'variable-scope:' || $1, 'acp:' || $1, 'media-tools:' || $1, 'openui:' || $1,
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
                 'persona:' || $1, 'advisor:' || $1, 'checkpoint-error:' || $1, 'decision-model:' || $1
             ) OR (key = 'active-agent' AND value = $1)

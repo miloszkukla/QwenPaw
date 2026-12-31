@@ -49,6 +49,16 @@ Use Enter to send, Shift+Enter for another line and Escape to stop a response. C
 
 ![New conversation in dark mode](images/welcome.png)
 
+### Interactive answers
+
+Turn on **Settings → Interactive answers** for the selected agent to let the model propose a form, calculator, editable table or chart in a local chat. You can try different values and inspect a chart with the arrow keys. Use **Reset** to start over or **View source** to inspect the model's answer. Edits live only in that view.
+
+An answer button can update the controls or prepare a draft. Review the draft, including any form data, before pressing **Send**. An existing draft or pending attachment is preserved. Keep private details out of generated forms. The renderer runs no scripts and opens no links. Unsupported or incomplete blocks stay as text.
+
+The CLI can request the same [OpenUI format](src/QwenPaw.OpenUI/README.md) with `chat --openui` and prints its source. Run `dotnet run --project tests/QwenPaw.Live -c Release -- codex --openui` for a signed-in Codex check that changes a slider and verifies the calculated total and draft.
+
+![Interactive guest calculator and draft button](images/openui.png)
+
 ### Terminal
 
 Run `dotnet run --project src/QwenPaw.Cli -c Release -- tui` in an interactive terminal. Use `tui --resume <chat-id-prefix>` to reopen a conversation. Press Esc to interrupt generation and type `/help` for the chat and inspection commands. See the [terminal guide](src/QwenPaw.Tui/README.md).

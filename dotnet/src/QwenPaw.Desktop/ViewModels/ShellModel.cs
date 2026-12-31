@@ -63,6 +63,9 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string Draft { get; set; } = "";
     [ObservableProperty] public partial bool Busy { get; private set; }
     [ObservableProperty] public partial bool PlainChat { get; private set; }
+    [ObservableProperty] public partial bool InteractiveAnswers { get; private set; }
+    public bool CanRenderAnswers => InteractiveAnswers && LocalConversation;
+    partial void OnInteractiveAnswersChanged(bool value) => OnPropertyChanged(nameof(CanRenderAnswers));
     [ObservableProperty] public partial bool ScrollOnly { get; private set; }
     [ObservableProperty] public partial bool SkillOnly { get; set; }
     [ObservableProperty] public partial string? Status { get; private set; }
@@ -227,13 +230,14 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Agents = Host.Store.Agents();
         Providers = Host.Store.Providers();
         Agent = Host.CurrentAgent;
+        InteractiveAnswers = Host.Store.Setting("openui:" + Agent.Id) == "1";
         if (Chat != null) Chat = Host.Store.GetChat(Chat.Id);
         if (Chat?.AgentId != Agent.Id && Chat != null) Chat = null;
         Provider = Host.Provider(Chat?.ProviderId ?? Agent.ProviderId);
         UpdateSidebar();
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(LocalConversation), nameof(HasReceived),
-            nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer),
+            nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer), nameof(CanRenderAnswers),
             nameof(MobileChat), nameof(HasComposer), nameof(Welcome),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
             nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));

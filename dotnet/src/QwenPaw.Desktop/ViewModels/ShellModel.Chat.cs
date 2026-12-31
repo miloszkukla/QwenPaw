@@ -103,6 +103,18 @@ public sealed partial class ShellModel
         FocusRequested?.Invoke();
     }
 
+    internal bool StageInteractiveReply(MessageModel source, string text)
+    {
+        if (!CanRenderAnswers || !InChat || Busy || Archived || !Messages.Contains(source) ||
+            !source.HasMarkdown || HasFiles || !string.IsNullOrWhiteSpace(Draft)) return false;
+        text = text.Trim();
+        if (text.Length == 0) return false;
+        // Generated replies are literal user text, even when they start with a command name.
+        Prompt(text.StartsWith('/') ? "/" + text : text);
+        Report("Review your draft before sending.", false);
+        return true;
+    }
+
     [RelayCommand] private void RemoveFile(Attachment file) => Attachments.Remove(file);
 
     [RelayCommand]
@@ -244,6 +256,8 @@ public sealed partial class ShellModel
             var options = SkillOnly ? RunOptions.SkillOnly() : ScrollOnly ? RunOptions.ScrollOnly() :
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
                 new RunOptions(VisualEffort: worker == Provider.Id ? VisualMode : null);
+            if (InteractiveAnswers && !SkillOnly && !input.StartsWith('/'))
+                options = options with { InteractiveAnswers = true };
             var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
             ShowStartedTurn(key, run);
         });

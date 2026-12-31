@@ -30,7 +30,7 @@ public static class TestApplication
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
-public sealed class WindowTests
+public sealed partial class WindowTests
 {
     [AvaloniaTheory]
     [InlineData(800, 620, false)]

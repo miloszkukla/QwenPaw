@@ -262,6 +262,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
 
         init | doctor                                  Show profile and model readiness
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
+        chat [--openui]                       Allow interactive answer blocks. The CLI shows their source.
         goal|mission [--chat <id>] [--provider <id>] <objective> [--max-iterations <n>] [--max-tokens <n>]
         goal|mission --chat <id> status|list|pause|resume|cancel [loop-id]
         mission --chat <id> confirm <loop-id> --revision <n>

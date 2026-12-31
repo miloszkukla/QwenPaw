@@ -34,9 +34,10 @@ public sealed partial class Program
         var provider = Option(args, "--provider");
         bool plain = Flag(args, "--no-tools");
         bool recall = Flag(args, "--scroll-only");
+        bool interactiveAnswers = Flag(args, "--openui");
         bool skill = Flag(args, "--skill-only");
         var visual = Option(args, "--visual");
-        if (skill && (plain || recall || visual != null))
+        if (skill && (plain || recall || visual != null || interactiveAnswers))
             throw new ArgumentException("Use --skill-only on its own with a direct skill command.");
         if (visual != null && (plain || recall)) throw new ArgumentException("Visual Compact needs full Scroll access.");
         if (plain && recall) throw new ArgumentException("Choose either --no-tools or --scroll-only.");
@@ -52,6 +53,7 @@ public sealed partial class Program
             recall ? RunOptions.ScrollOnly(!Console.IsInputRedirected) :
             new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
             EnableTools: !plain, IncludeWorkspace: !plain);
+        if (interactiveAnswers) options = options with { InteractiveAnswers = true };
         if ((plain || recall || skill) && args.TakeWhile(x => x != "--").Contains("--trust-mcp"))
             throw new ArgumentException("MCP servers require full tool access.");
         var runners = new List<string>();
