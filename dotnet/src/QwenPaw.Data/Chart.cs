@@ -5,13 +5,19 @@ using System.Xml.Linq;
 
 namespace QwenPaw.Data;
 
-internal static class Chart
+/// <summary>Normalized vertical coordinates shared by the SVG export and the native plot.</summary>
+public sealed record ChartSeries(string[] Labels, double[] Values, double Scale, double Spacing, int FirstTick, int LastTick)
+{
+    public double Position(double value) => (value / Scale / Spacing - FirstTick) / (LastTick - FirstTick);
+}
+
+public static class Chart
 {
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
     private const double Left = 120, Right = 952, Top = 128, Bottom = 412;
     private const string Ink = "#172b40", Muted = "#50657a", Accent = "#00766c";
 
-    internal static byte[] Draw(DataResult result, DataFormat format, string? x, string? y)
+    public static ChartSeries Project(DataResult result, string? x, string? y)
     {
         int xi = Array.IndexOf(result.Columns, x), yi = Array.IndexOf(result.Columns, y);
         if (xi < 0 || yi < 0 || xi == yi || result.Rows.Length is < 1 or > 100)
@@ -38,8 +44,15 @@ internal static class Chart
         double spacing = TickSpacing(scale, high - low);
         int startTick = (int)Math.Floor(low / spacing);
         int endTick = (int)Math.Ceiling(high / spacing);
-        low = startTick * spacing;
-        high = endTick * spacing;
+        return new(labels, values, scale, spacing, startTick, endTick);
+    }
+
+    internal static byte[] Draw(DataResult result, DataFormat format, string? x, string? y)
+    {
+        var (labels, values, scale, spacing, startTick, endTick) = Project(result, x, y);
+        int count = values.Length;
+        double low = startTick * spacing;
+        double high = endTick * spacing;
         double step = (Right - Left) / count;
         double X(int i) => Left + (i + 0.5) * step;
         double Y(double unit) => Bottom - (unit - low) / (high - low) * (Bottom - Top);

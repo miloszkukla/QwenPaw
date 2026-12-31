@@ -1,8 +1,10 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using QwenPaw.Data;
 using QwenPaw.Scroll;
 
@@ -13,6 +15,8 @@ public sealed partial class ManagementPage
     private string? _selectedData;
     private DataResult? _result;
     private string? _sql;
+    private string _rowLimit = "100";
+    private bool _showResult;
 
     private async Task AnalysisAsync()
     {
@@ -88,15 +92,23 @@ public sealed partial class ManagementPage
 
         var sql = Entry(_sql ?? $"SELECT * FROM \"{dataset.Tables[0].Name.Replace("\"", "\"\"")}\" LIMIT 25", lines: 3);
         sql.Classes.Add("code");
-        var maxRows = Entry("100");
+        var maxRows = Entry(_rowLimit);
         maxRows.Width = 80;
         Add(Card(Field("Read-only SQL", sql), Row(ActionButton("Run query", async () =>
         {
             _sql = Value(sql);
             _result = await data.QueryAsync(dataset.Id, _sql, int.Parse(Value(maxRows)), Token);
+            _rowLimit = Value(maxRows);
+            _showResult = true;
             await LoadAsync();
         }, "primary"), Text("Maximum rows"), maxRows)));
-        if (_result is { } result) Add(ResultCard(data, result));
+        if (_result is { } result)
+        {
+            var card = ResultCard(data, result);
+            Add(card);
+            if (_showResult) Dispatcher.UIThread.Post(() => card.BringIntoView(), DispatcherPriority.Loaded);
+            _showResult = false;
+        }
         var history = await data.HistoryAsync(dataset.Id, Token);
         if (_tab != "Data" || _selectedData != dataset.Id) return;
         Add(Text("Recent queries", "section"), ListItems(history, trace =>
@@ -105,6 +117,7 @@ public sealed partial class ManagementPage
                 {
                     _result = await data.GetResultAsync(dataset.Id, trace.Id, Token);
                     _sql = _result.Trace.Sql;
+                    _showResult = true;
                     await LoadAsync();
                 }))), "Run a query to save its result.", 8));
     }
@@ -168,10 +181,14 @@ public sealed partial class ManagementPage
             MaxHeight = 340, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = grid
         };
-        var output = Stack(Text("Query result", "section"), Text($"Showing {limit:N0} of {trace.RowCount:N0} saved rows · " +
-            $"{trace.DurationMilliseconds} ms" + (trace.Truncated ? " · Query truncated" : "")), preview);
+        var views = Row();
+        var details = Text($"Showing {limit:N0} of {trace.RowCount:N0} saved rows · " +
+            $"{trace.DurationMilliseconds} ms" + (trace.Truncated ? " · Query truncated" : ""));
+        var output = Stack(Pair(Text("Query result", "section"), views), details, preview);
         var x = Select(result.Columns, result.Columns[0]);
-        var y = Select(result.Columns, result.Columns[^1]);
+        var numeric = Enumerable.Range(1, result.Columns.Length - 1).LastOrDefault(i =>
+            result.Rows.All(row => row[i].ValueKind == System.Text.Json.JsonValueKind.Number), result.Columns.Length - 1);
+        var y = Select(result.Columns, result.Columns[numeric]);
         async Task ExportAsync(DataFormat format)
         {
             var artifact = await data.ExportAsync(trace.DatasetId, trace.Id, format,
@@ -180,16 +197,79 @@ public sealed partial class ManagementPage
             await File.WriteAllBytesAsync(path, artifact.Content, Token);
             _shell.Report("Saved " + Path.GetFileName(path), false);
         }
-        output.Children.Add(Row(ActionButton("Save CSV", () => ExportAsync(DataFormat.Csv)),
+        var actions = Row(ActionButton("Save CSV", () => ExportAsync(DataFormat.Csv)),
             ActionButton("JSON", () => ExportAsync(DataFormat.Json)), ActionButton("Markdown", () => ExportAsync(DataFormat.Markdown)),
-            ActionButton("Copy SQL", () => _shell.Actions.CopyAsync(trace.Sql))));
+            ActionButton("Copy SQL", () => _shell.Actions.CopyAsync(trace.Sql)));
+        output.Children.Add(actions);
         if (result.Columns.Length > 1 && trace.RowCount is > 0 and <= 100)
-            output.Children.Add(new Expander
+        {
+            var type = Select(["Bar", "Line"], "Bar");
+            var plot = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            var label = Text("");
+            AutomationProperties.SetLiveSetting(label, AutomationLiveSetting.Polite);
+            var caption = Text("", "label");
+            DataFormat SelectedFormat() => type.SelectedItem is "Line" ? DataFormat.Line : DataFormat.Bar;
+            var save = ActionButton("Save SVG", () => ExportAsync(SelectedFormat()), "primary");
+            var fields = new Grid { ColumnDefinitions = new("*,*,*"), ColumnSpacing = 12 };
+            foreach (var field in new[] { Field("Labels", x), Field("Values", y), Field("Chart type", type) })
             {
-                Header = "Export an SVG chart",
-                Content = Stack(Columns(Field("Labels", x), Field("Values", y)),
-                    Row(ActionButton("Bar chart", () => ExportAsync(DataFormat.Bar)), ActionButton("Line chart", () => ExportAsync(DataFormat.Line))))
-            });
+                Grid.SetColumn(field, fields.Children.Count);
+                fields.Children.Add(field);
+            }
+            var chart = Stack(fields, Pair(caption, save), plot, label);
+            chart.IsVisible = false;
+            chart.AttachedToVisualTree += (_, _) => _scroll.SizeChanged += KeepChartVisible;
+            chart.DetachedFromVisualTree += (_, _) => _scroll.SizeChanged -= KeepChartVisible;
+            output.Children.Add(chart);
+            var tableButton = new Button { Content = "Table" };
+            var chartButton = new Button { Content = "Chart" };
+            tableButton.Click += (_, _) => Show(false);
+            chartButton.Click += (_, _) => Show(true);
+            views.Children.Add(tableButton);
+            views.Children.Add(chartButton);
+            void KeepChartVisible(object? sender, SizeChangedEventArgs e)
+            {
+                if (!chart.IsVisible || e.NewSize.Height >= e.PreviousSize.Height ||
+                    chart.TranslatePoint(default, _scroll) is not { Y: >= 0 } start || start.Y >= e.PreviousSize.Height)
+                    return;
+                Dispatcher.UIThread.Post(() => output.BringIntoView(), DispatcherPriority.Loaded);
+            }
+            void Show(bool draw)
+            {
+                tableButton.Classes.Set("active", !draw);
+                chartButton.Classes.Set("active", draw);
+                details.IsVisible = actions.IsVisible = preview.IsVisible = !draw;
+                chart.IsVisible = draw;
+                if (draw) Redraw();
+                Dispatcher.UIThread.Post(() => output.BringIntoView(), DispatcherPriority.Loaded);
+            }
+            void Redraw()
+            {
+                if (!chart.IsVisible) return;
+                var axis = x.SelectedItem as string;
+                var value = y.SelectedItem as string;
+                try
+                {
+                    var series = Chart.Project(result, axis, value);
+                    caption.Text = $"{value} by {axis} · {series.Values.Length:N0} rows" +
+                        (trace.Truncated ? " · Partial result" : "");
+                    label.Text = "Point to a value or use the arrow keys.";
+                    plot.Content = new DataChart(series, SelectedFormat(), caption.Text, text => label.Text = text);
+                    save.IsEnabled = true;
+                }
+                catch (DataAnalysisException ex) when (ex.Failure == DataFailure.Chart)
+                {
+                    caption.Text = "Check your columns";
+                    label.Text = ex.Message;
+                    plot.Content = null;
+                    save.IsEnabled = false;
+                }
+            }
+            tableButton.Classes.Add("active");
+            foreach (var choice in new[] { x, y, type }) choice.SelectionChanged += (_, _) => Redraw();
+        }
+        else if (trace.RowCount > 100)
+            output.Children.Add(Text("Limit the result to 100 rows to preview a chart."));
         output.Children.Add(new Expander { Header = "Source and query details", Content = Selectable(
             new StringBuilder(trace.Sql).Append("\nSnapshot SHA-256   ").AppendLine(trace.SourceSha256)
                 .AppendLine("Result   " + trace.Id).AppendJoin('\n', trace.Reads.Select(r => r.Table + " · " + string.Join(", ", r.Columns))).ToString(), true) });

@@ -25,7 +25,7 @@ internal sealed class CheckpointLease : IAsyncDisposable
             }
             catch
             {
-                gate.Dispose();
+                WorkspaceFiles.ReleaseLock(gate);
                 throw;
             }
         }
@@ -49,8 +49,8 @@ internal sealed class CheckpointLease : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         session.Dispose();
-        gate.Dispose();
-        owner.Dispose();
+        try { WorkspaceFiles.ReleaseLock(gate); }
+        finally { owner.Dispose(); }
         return ValueTask.CompletedTask;
     }
 }

@@ -15,6 +15,7 @@ public sealed class WeComChannel : ITextChannel
     private readonly string _secret;
     private readonly Uri _endpoint;
     private readonly TimeSpan _heartbeat;
+    private readonly TimeProvider _clock;
     private readonly TimeSpan _timeout;
     private readonly Func<Uri, CancellationToken, Task<WebSocket>> _connect;
     private readonly CancellationTokenSource _stop = new();
@@ -30,7 +31,8 @@ public sealed class WeComChannel : ITextChannel
             TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(5)) { }
 
     internal WeComChannel(ChannelAccess access, string botIdVariable, string secretVariable,
-        Uri? endpoint, Func<Uri, CancellationToken, Task<WebSocket>> connect, TimeSpan heartbeat, TimeSpan timeout)
+        Uri? endpoint, Func<Uri, CancellationToken, Task<WebSocket>> connect, TimeSpan heartbeat, TimeSpan timeout,
+        TimeProvider? clock = null)
     {
         ArgumentNullException.ThrowIfNull(access);
         _endpoint = endpoint ?? new Uri("wss://openws.work.weixin.qq.com");
@@ -43,6 +45,7 @@ public sealed class WeComChannel : ITextChannel
         _secret = ChannelTransport.Credential(secretVariable);
         _connect = connect;
         _heartbeat = heartbeat;
+        _clock = clock ?? TimeProvider.System;
         _timeout = timeout;
     }
 
@@ -85,7 +88,7 @@ public sealed class WeComChannel : ITextChannel
         // A handler may await a native reply. Keep the sole reader free to complete its acknowledgement.
         var inbox = Channel.CreateBounded<Callback>(50);
         var dispatch = DispatchAsync(connection, inbox.Reader, handler, session.Token);
-        var heartbeat = connection.HeartbeatAsync(_heartbeat);
+        var heartbeat = connection.HeartbeatAsync(_heartbeat, _clock);
         var reader = ReadAsync(socket, connection, inbox.Writer, session.Token);
         try
         {

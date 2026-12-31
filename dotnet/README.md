@@ -296,6 +296,10 @@ In **Connections → Mailbox**, configure a [personal mailbox](src/QwenPaw.Mailb
 
 **Apps → Data** imports CSV files or selected SQLite tables into private snapshots. Use read-only SQL, inspect saved results and export CSV, JSON, Markdown or SVG charts. Link selected dataset revisions to a local chat to offer the data tools. Every model call to a data tool requests approval. Replacing a snapshot requires a new selection. The original source path stays outside the model’s tool interface.
 
+Choose **Chart** on a saved result with up to 100 rows. Pick a label column and a different numeric column, then switch between bars and lines. Point at a value or focus the chart and use the arrow keys, Home and End. **Save SVG** exports the selected series. Changing the view or columns leaves the original query and snapshot untouched.
+
+![Bar chart of a three-row sales query in the native desktop](images/chart.png)
+
 **Apps → Documents** creates and previews PDF, DOCX, PPTX and XLSX files inside an agent workspace. Attaching a document to a chat extracts up to 48,000 characters locally from up to 16 MiB. Extracted text, including a truncation notice when needed, becomes part of that conversation. Use `chat --native-pdf --attach report.pdf` with a PDF-capable provider for an original PDF up to 2 MiB. Scanned pages require separate OCR. See [document formats and limits](src/QwenPaw.Documents/README.md).
 
 ```sh

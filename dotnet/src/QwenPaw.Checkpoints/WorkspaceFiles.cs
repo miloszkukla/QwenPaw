@@ -178,6 +178,23 @@ internal static class WorkspaceFiles
     [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
     private static extern int LockFile(int fd, int operation);
 
+    internal static void ReleaseLock(FileStream gate)
+    {
+        using (gate)
+        {
+            if (!OperatingSystem.IsLinux() || !gate.CanWrite) return;
+            // A concurrent fork retains the open file description until exec. Closing
+            // just our descriptor would leave the next checkpoint spuriously blocked.
+            const int unlock = 8, interrupted = 4;
+            int fd = (int)gate.SafeFileHandle.DangerousGetHandle();
+            while (LockFile(fd, unlock) != 0)
+            {
+                int error = Marshal.GetLastPInvokeError();
+                if (error != interrupted) throw new IOException("Cannot release the checkpoint lock.", error);
+            }
+        }
+    }
+
     internal static FileStream AcquireLock(string path)
     {
         CheckFile(path);

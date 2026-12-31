@@ -9,12 +9,13 @@ public sealed class WeComChannelTests
 {
     private static readonly ChannelAccess Access = new(["alice"], ["team", "chat", "alice"]);
 
-    private static WeComChannel Create(BotEnvironment env, Peer peer, int heartbeat = 30_000, int timeout = 5000) =>
+    private static WeComChannel Create(BotEnvironment env, Peer peer, int heartbeat = 30_000, int timeout = 5000,
+        TimeProvider? clock = null) =>
         new(Access, env.BotVariable, env.AppVariable, null, (url, _) =>
         {
             Assert.Equal("wss://openws.work.weixin.qq.com/", url.AbsoluteUri);
             return Task.FromResult<WebSocket>(peer);
-        }, TimeSpan.FromMilliseconds(heartbeat), TimeSpan.FromMilliseconds(timeout));
+        }, TimeSpan.FromMilliseconds(heartbeat), TimeSpan.FromMilliseconds(timeout), clock);
 
     private static object Message(string id, string text = "hello", bool group = true, string? bot = null,
         string sender = "alice", string? chat = "team", string kind = "text")
@@ -160,12 +161,15 @@ public sealed class WeComChannelTests
     {
         using var env = new BotEnvironment();
         using var peer = new Peer();
-        using var channel = Create(env, peer, heartbeat: 100);
+        var clock = new HeartbeatClock();
+        using var channel = Create(env, peer, clock: clock);
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var run = channel.RunAsync(new Receiver(), stop.Token);
         await AuthenticateAsync(channel, peer, stop.Token);
         var send = channel.SendAsync(new("alice"), "hello", stop.Token);
         var delivery = await peer.SentAsync(stop.Token);
+        Assert.False(send.IsCompleted);
+        await clock.TickAsync(stop.Token);
         var ping = await peer.SentAsync(stop.Token);
         Assert.Equal("ping", ping.GetProperty("cmd").GetString());
         Assert.StartsWith("ping_", Id(ping));
@@ -254,6 +258,24 @@ public sealed class WeComChannelTests
         Assert.Throws<InvalidOperationException>(() => new WeComChannel(Access, missing, env.AppVariable));
         Assert.Throws<ArgumentException>(() =>
             new WeComChannel(Access, env.BotVariable, env.AppVariable, new Uri("ws://insecure.invalid")));
+    }
+
+    // Let the test hold a delivery open across exactly one tick, even on a busy build host.
+    private sealed class HeartbeatClock : TimeProvider
+    {
+        private readonly TaskCompletionSource<ITimer> _timer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Assert.Equal(TimeSpan.FromSeconds(30), period);
+            Assert.Equal(period, dueTime);
+            var timer = System.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _timer.SetResult(timer);
+            return timer;
+        }
+
+        internal async Task TickAsync(CancellationToken token) =>
+            Assert.True((await _timer.Task.WaitAsync(token)).Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan));
     }
 
     private sealed class Peer : WebSocket

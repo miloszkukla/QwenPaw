@@ -9,6 +9,33 @@ public sealed class ProcessTests : CheckpointFixture
     private const string RootKey = "QWENPAW_TEST_CHECKPOINT_FOLDER";
     private const string TokenKey = "QWENPAW_TEST_CHECKPOINT_TOKEN";
 
+    [DllImport("libc", EntryPoint = "dup", SetLastError = true)]
+    private static extern int Duplicate(int fd);
+
+    [Fact]
+    public async Task ReleasingALeaseDoesNotDependOnAChildReachingExec()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        // A fork can retain a duplicate of the open file description until exec closes it.
+        // Hold one across the end of the snapshot to reproduce that window deterministically.
+        Microsoft.Win32.SafeHandles.SafeFileHandle? inherited = null;
+        var guard = new Guard(() =>
+        {
+            string path = Directory.EnumerateFiles(Storage, "active.lock", SearchOption.AllDirectories).Single();
+            var fd = Directory.EnumerateFiles("/proc/self/fd").Single(p => new FileInfo(p).LinkTarget == path);
+            inherited = new(Duplicate(int.Parse(Path.GetFileName(fd))), ownsHandle: true);
+            Assert.False(inherited.IsInvalid);
+            return Task.CompletedTask;
+        });
+        try
+        {
+            await Reopen(guard: guard).SnapshotAsync("holder");
+            Assert.True(guard.Released);
+            Assert.Single(await Service.ListAsync());
+        }
+        finally { inherited?.Dispose(); }
+    }
+
     [Fact]
     public async Task CrossProcessAccess()
     {

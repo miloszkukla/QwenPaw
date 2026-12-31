@@ -47,9 +47,9 @@ internal sealed class WeComConnection(WebSocket socket, TimeSpan timeout, Cancel
         }
     }
 
-    internal async Task HeartbeatAsync(TimeSpan interval)
+    internal async Task HeartbeatAsync(TimeSpan interval, TimeProvider clock)
     {
-        using var timer = new PeriodicTimer(interval);
+        using var timer = new PeriodicTimer(interval, clock);
         while (await timer.WaitForNextTickAsync(disconnected))
         {
             // Let the owning receive loop replace a silent socket, without replaying any sends.

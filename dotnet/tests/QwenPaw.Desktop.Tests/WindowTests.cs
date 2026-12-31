@@ -431,6 +431,34 @@ public sealed class WindowTests
             Assert.False(window.Model.Error, window.Model.Notice);
             Assert.Equal(3, Assert.Single(await host.Data("default").HistoryAsync("sales", token)).RowCount);
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), b => b.Text == "Lisbon");
+            Find("Chart")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await DrawAsync(window, "sales-chart");
+            var plot = Element<DataChart>(window, "ResultChart");
+            Assert.True(plot.IsEffectivelyVisible && plot.Bounds.Width > 400);
+            Assert.Equal(Data.DataFormat.Bar, plot.Format);
+            Assert.True(plot.Focus());
+            window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+            Assert.Equal(0, plot.SelectedIndex);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.StartsWith("Oslo · 31") == true);
+            ComboBox Choice(string label) => window.GetVisualDescendants().OfType<ComboBox>()
+                .Single(box => AutomationProperties.GetName(box) == label);
+            Choice("Chart type").SelectedItem = "Line";
+            window.Width = 800;
+            window.Height = 650;
+            window.RequestedThemeVariant = ThemeVariant.Dark;
+            await DrawAsync(window, "sales-line");
+            var line = Element<DataChart>(window, "ResultChart");
+            Assert.Equal(Data.DataFormat.Line, line.Format);
+            Assert.True(line.TranslatePoint(default, window)!.Value.Y + line.Bounds.Height <= window.Bounds.Height);
+            Choice("Values").SelectedItem = "City";
+            await UntilAsync(() => Find("Save SVG")?.IsEnabled == false);
+            Assert.DoesNotContain(window.GetVisualDescendants(), child => child is DataChart);
+            Choice("Values").SelectedItem = "January";
+            await UntilAsync(() => Find("Save SVG")?.IsEnabled == true);
+            Find("Table")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(Find("Save CSV")!.IsEffectivelyVisible);
+            Assert.Single(await host.Data("default").HistoryAsync("sales", token));
         });
     }
 

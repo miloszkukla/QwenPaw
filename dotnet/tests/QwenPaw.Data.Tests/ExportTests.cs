@@ -10,6 +10,24 @@ public sealed class ExportTests : DataFixture
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
 
     [Fact]
+    public async Task ChartProjectionKeepsTheZeroLineAndSignedValuesInsideTheExportedRange()
+    {
+        await File.WriteAllTextAsync(Source, "label,amount\nA,-9\nB,0\nC,17\n");
+        await Workspace.ImportCsvAsync("costs", Source);
+        var result = await Workspace.QueryAsync("costs", "SELECT label, amount FROM records ORDER BY amount");
+        var plot = Chart.Project(result, "label", "amount");
+        Assert.Equal(["A", "B", "C"], plot.Labels);
+        Assert.Equal([-9d, 0, 17], plot.Values);
+        Assert.All(plot.Values, v => Assert.InRange(plot.Position(v), 0, 1));
+        Assert.True(plot.Position(-9) < plot.Position(0));
+        Assert.True(plot.Position(0) < plot.Position(17));
+        var zero = await Workspace.QueryAsync("costs", "SELECT label, 0 AS amount FROM records");
+        Assert.Equal(0, Chart.Project(zero, "label", "amount").Position(0));
+        Assert.Throws<DataAnalysisException>(() => Chart.Project(result, "label", "label"));
+        Assert.Throws<DataAnalysisException>(() => Chart.Project(result, "amount", "label"));
+    }
+
+    [Fact]
     public async Task CsvGuardsFormulaLikeTextAndPreservesOrdinaryNegativeNumbers()
     {
         await File.WriteAllTextAsync(Source, "label,amount\n\"  =1+1\",-5\n+input,3\n@x,4\n\"-x\",5\n＝bad,0\n\"a,b\"\"c\",6\n\"a\nb\",7\n");
