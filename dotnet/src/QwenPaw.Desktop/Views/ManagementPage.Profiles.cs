@@ -67,6 +67,19 @@ public sealed partial class ManagementPage
             }, chosen ? "active" : null);
             use.IsEnabled = !chosen && (p.Id != ModelRouter.Local.Id || local.IsReady);
             var actions = Row(use);
+            if (p.Id == ModelRouter.Local.Id)
+                actions.Children.Add(ActionButton("CPU threads", async () =>
+                {
+                    var threads = Entry(Host.LocalThreads.ToString());
+                    var panel = Stack(Field("Inference threads (0 for automatic)", threads),
+                        Text($"Automatic would use {QwenPaw.Local.LocalModelServer.RecommendedThreads()} threads now. " +
+                            "A lower count can help when other applications are busy.", "muted"));
+                    if (local.RunningThreads is int active)
+                        panel.Children.Add(Text($"Running with {active} threads. Restart the app to apply a change."));
+                    if (!await WindowActions.DialogAsync(Owner, "Local model", panel, "Save")) return;
+                    Host.SetLocalThreads(int.Parse(Value(threads)));
+                    await ReloadAsync("CPU thread count saved for the next local model start.");
+                }));
             var signed = Host.Accounts.Selected(_agentId, p.Id) != null;
             string info = p.Kind == ProviderKind.Codex
                 ? "Uses the signed-in Codex CLI and its account allowance. Sends the selected chat context to Codex."

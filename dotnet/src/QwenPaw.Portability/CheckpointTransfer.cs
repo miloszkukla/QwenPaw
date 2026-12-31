@@ -8,7 +8,11 @@ namespace QwenPaw.Portability;
 internal static class CheckpointTransfer
 {
     private sealed record Checkpoint(string Scope, string Name, DateTimeOffset CreatedUtc, bool IsPreRestore,
-        Dictionary<string, FileState> Files);
+        Dictionary<string, FileState> Files)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public ConversationAnchor? Conversation { get; init; }
+    }
 
     internal static int Validate(Stage stage, Dictionary<string, string> owners, string? destination,
         bool restrict, CancellationToken token, List<string>? excluded = null)
@@ -36,6 +40,8 @@ internal static class CheckpointTransfer
             if (Transfer.Hash(bytes) != parts[2][..^4] || data?.Scope != parts[1] ||
                 data.Files.Count + 1 != archive.Entries.Count || data.Files.Count > Transfer.MaxMembers)
                 throw new InvalidDataException("Checkpoint manifest failed verification.");
+            data.Conversation?.Validate();
+            if (restrict) data = data with { Conversation = null };
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             bool runtime = false;
             foreach (var file in archive.Entries)

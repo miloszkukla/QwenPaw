@@ -1,4 +1,5 @@
 using System.Globalization;
+using QwenPaw.Checkpoints;
 using QwenPaw.Market;
 using QwenPaw.Runtime;
 
@@ -41,18 +42,52 @@ public sealed partial class Program
             case [] or ["list"]:
                 Json(await checkpoints.ListAsync(token));
                 return;
-            case ["save", .. var words] when words.Length > 0:
-                Json(await checkpoints.SnapshotAsync(string.Join(" ", words), token));
+            case ["save" or "snapshot", .. var words]:
+                List<string> options = [.. words];
+                var chat = Option(options, "--chat");
+                var title = options.Count > 0 ? string.Join(" ", options) : $"Workspace · {DateTime.Now:g}";
+                Json(await host.SnapshotAsync(agentId, title, chat, token));
+                return;
+            case ["auto"] or ["auto", "on" or "off"]:
+                var current = await checkpoints.GetOptionsAsync(token);
+                Json(args.Length == 1 ? current :
+                    await checkpoints.SetOptionsAsync(current with { Automatic = On(args[1]) }, token));
+                return;
+            case ["retention", var count, var days, var before, var max, var seconds]:
+                var config = await checkpoints.GetOptionsAsync(token);
+                Json(await checkpoints.SetOptionsAsync(new CheckpointOptions(config.Automatic, int.Parse(count),
+                    int.Parse(days), int.Parse(before), double.Parse(seconds, CultureInfo.InvariantCulture), int.Parse(max)), token));
+                return;
+            case ["timeline", .. var limit] when limit.Length <= 1:
+                Json(await checkpoints.TimelineAsync(limit.Length == 0 ? 20 : int.Parse(limit[0]), token));
                 return;
             case ["diff", var id]:
-                Json(await checkpoints.DiffAsync(id, cancellationToken: token));
+                Json((await checkpoints.PreviewRestoreAsync(id, token)).Changes);
+                return;
+            case ["reopen", var id]:
+                Json(await host.ReopenCheckpointAsync(agentId, id, token: token));
+                return;
+            case ["restore", var id]:
+                Json(await checkpoints.PreviewRestoreAsync(id, token));
                 return;
             case ["restore", var id, "--confirm", .. var paths]:
-                var diff = await checkpoints.DiffAsync(id, cancellationToken: token);
-                if (paths.Any(p => !diff.Any(c => c.Path == p)))
-                    throw new ArgumentException("Select only paths from the current diff.");
-                var selected = paths.Length == 0 ? diff : diff.Where(c => paths.Contains(c.Path));
-                Json(await checkpoints.RestoreAsync(id, selected, token));
+                var preview = await checkpoints.PreviewRestoreAsync(id, token);
+                bool remove = paths is ["--allow-deletes", ..];
+                if (remove) paths = paths[1..];
+                var selected = paths.Length == 0 ? preview.Changes.Select(c => c.Path) : paths;
+                Json(await checkpoints.RestoreSelectedAsync(preview, selected, remove, token));
+                return;
+            case ["gc"] or ["gc", "--compact"]:
+                Json(await checkpoints.PreviewCleanupAsync(args.Length == 2, token));
+                return;
+            case ["gc", "--confirm", _] or ["gc", "--compact", "--confirm", _]:
+                Json(await checkpoints.ApplyCleanupAsync(args[^1], args.Length == 4, token));
+                return;
+            case ["reset"]:
+                Json(await checkpoints.PreviewResetAsync(token));
+                return;
+            case ["reset", "--confirm", var key]:
+                Json(await checkpoints.ResetAsync(key, token));
                 return;
             default: throw new ArgumentException("See qwenpaw help for checkpoints.");
         }

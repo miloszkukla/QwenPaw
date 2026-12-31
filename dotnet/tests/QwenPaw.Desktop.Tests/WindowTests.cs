@@ -199,6 +199,30 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task ConfirmedClearUpdatesTheVisibleChatAndResetsScrollImmediately()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var shell = window.Model;
+            shell.ChooseProviderCommand.Execute(host.Provider("codex"));
+            shell.Draft = "A short request";
+            await shell.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !shell.Busy);
+            Assert.NotEmpty(shell.Messages);
+            var chat = shell.Chat!;
+            Assert.NotNull(host.Store.Setting("scroll:" + chat.Id));
+            shell.Draft = "/clear --confirm";
+            await shell.SendCommand.ExecuteAsync(null);
+            Assert.False(shell.Error, shell.Notice);
+            Assert.Empty(shell.Messages);
+            Assert.True(shell.Welcome);
+            Assert.Equal(chat.Id, shell.Chat!.Id);
+            Assert.Null(host.Store.Setting("scroll:" + chat.Id));
+            Assert.Single(host.Store.Runs(chat.Id));
+        });
+    }
+
+    [AvaloniaFact]
     public async Task AdvisorFollowsOnlyItsChatAndUsesTheConfiguredWorker()
     {
         var loop = new MockLoop();

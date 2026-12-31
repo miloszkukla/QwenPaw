@@ -208,25 +208,81 @@ public sealed partial class ManagementPage
     private async Task CheckpointsAsync()
     {
         var checkpoints = Host.Checkpoints(_agentId);
+        var config = await checkpoints.GetOptionsAsync(Token);
+        var automatic = Toggle("Save after each successful chat response", config.Automatic);
+        var recent = Entry(config.KeepCount.ToString());
+        var days = Entry(config.KeepDays.ToString());
+        var recovery = Entry(config.PreRestoreDays.ToString());
+        var maximum = Entry(config.MaxAutomatic.ToString());
         var list = Stack();
         Add(Card(Text("Workspace snapshots", "section"),
-            Text("Preview changes and choose files to restore. A recovery snapshot is saved before every restore."),
-            ActionButton("Take snapshot", async () =>
+            Text("Save workspace files and the current chat position. Reopen a chat in a separate branch, or compare files before restoring."),
+            Row(ActionButton("Take snapshot", async () =>
             {
                 var title = await _shell.Actions.AskAsync("New checkpoint", "Name", $"Workspace · {DateTime.Now:g}");
                 if (string.IsNullOrWhiteSpace(title)) return;
-                await checkpoints.SnapshotAsync(title.Trim(), Token);
+                var chat = _shell.Chat is { Channel: "console", Source: "chat" } current ? current.Id : null;
+                await Host.SnapshotAsync(_agentId, title.Trim(), chat, Token);
                 await ReloadAsync("Checkpoint saved.");
-            }, "primary")), list);
-        var points = await checkpoints.ListAsync(Token);
-        list.Children.Add(ListItems(points, point => Card(Pair(Stack(Text(point.Name, "label"),
-            Text($"{point.CreatedUtc.LocalDateTime:g} · {point.FileCount} files")),
-            ActionButton("Compare", () => CompareAsync(checkpoints, point)))), "No checkpoints yet."));
+            }, "primary"), ActionButton("Refresh", () => ReloadAsync()))),
+            Card(Text("Automatic checkpoints", "section"), automatic,
+                new Expander
+                {
+                    Header = "Retention and cleanup",
+                    Content = Stack(Columns(Field("Recent snapshots", recent), Field("Keep for days", days)),
+                        Columns(Field("Recovery days", recovery), Field("Maximum automatic", maximum)),
+                        Text("Cleanup keeps named snapshots and the active checkpoint. Reset removes all snapshots for this agent.", "muted"),
+                        Row(ActionButton("Preview cleanup", () => CleanCheckpointsAsync(checkpoints, false)),
+                            ActionButton("Preview reset", () => CleanCheckpointsAsync(checkpoints, true), "danger")))
+                },
+                ActionButton("Save checkpoint settings", async () =>
+                {
+                    await checkpoints.SetOptionsAsync(config with
+                    {
+                        Automatic = automatic.IsChecked == true, KeepCount = int.Parse(Value(recent)),
+                        KeepDays = int.Parse(Value(days)), PreRestoreDays = int.Parse(Value(recovery)),
+                        MaxAutomatic = int.Parse(Value(maximum))
+                    }, Token);
+                    await ReloadAsync("Checkpoint settings saved.");
+                })), list);
+        if (Host.CheckpointError(_agentId) is { } error)
+            list.Children.Add(Text("Last automatic snapshot failed · " + error));
+        var points = await checkpoints.TimelineAsync(200, Token);
+        list.Children.Add(ListItems(points, point =>
+        {
+            var actions = Row(ActionButton("Compare files", () => CompareAsync(checkpoints, point.Info)));
+            if (point.Conversation != null)
+                actions.Children.Add(ActionButton("Reopen chat", async () =>
+                {
+                    var fork = await Host.ReopenCheckpointAsync(_agentId, point.Id, token: Token);
+                    _shell.SelectChat(fork);
+                }));
+            return Card(Text($"#{point.Index} · {point.Name}" + (point.IsHead ? " · HEAD" : ""), "label"),
+                Text($"{point.CreatedUtc.LocalDateTime:g} · {point.Kind} · {point.FileCount} files · {point.Bytes:N0} bytes"),
+                actions);
+        }, "No checkpoints yet."));
+    }
+
+    private async Task CleanCheckpointsAsync(WorkspaceCheckpoints checkpoints, bool reset)
+    {
+        var plan = reset ? await checkpoints.PreviewResetAsync(Token) :
+            await checkpoints.PreviewCleanupAsync(cancellationToken: Token);
+        if (!reset && plan.Remove.Count == 0) { _shell.Report("No checkpoints need cleanup.", false); return; }
+        var body = Stack(Text($"Remove {plan.Remove.Count} checkpoints · {plan.Bytes:N0} bytes · keep {plan.Kept}"),
+            Text(reset ? "Reset disables automatic snapshots. Workspace files and chats will stay in place." :
+                "Workspace files and chats will stay in place."),
+            ListItems(plan.Remove, e => Text($"{e.CreatedUtc.LocalDateTime:g} · {e.Name}"), "No snapshots to remove."));
+        if (!await WindowActions.DialogAsync(Owner, reset ? "Reset checkpoint history" : "Clean up checkpoints",
+            body, reset ? "Reset history" : "Remove listed snapshots")) return;
+        var count = reset ? await checkpoints.ResetAsync(plan.Token, Token) :
+            await checkpoints.ApplyCleanupAsync(plan.Token, cancellationToken: Token);
+        await ReloadAsync($"Removed {count} checkpoints.");
     }
 
     private async Task CompareAsync(WorkspaceCheckpoints checkpoints, CheckpointInfo point)
     {
-        var changes = await checkpoints.DiffAsync(point.Id, cancellationToken: Token);
+        var review = await checkpoints.PreviewRestoreAsync(point.Id, Token);
+        var changes = review.Changes;
         if (changes.Count == 0) { _shell.Report("The workspace matches this checkpoint.", false); return; }
         var selected = new HashSet<FileChange>();
         var preview = ListItems(changes, change =>
@@ -244,7 +300,11 @@ public sealed partial class ManagementPage
         Token.ThrowIfCancellationRequested();
         if (!await WindowActions.DialogAsync(Owner, "Restore selected files",
             Stack(Text($"Changes to return to {point.Name}"), preview), "Restore selected")) return;
-        var recovery = await checkpoints.RestoreAsync(point.Id, selected, Token);
+        if (selected.Count == 0) return;
+        var deletes = selected.Count(c => c.Kind == FileChangeKind.Added);
+        if (deletes > 0 && !await _shell.Actions.ConfirmAsync("Delete selected files?",
+            $"{deletes} selected files did not exist in this checkpoint. A recovery snapshot will be saved.", "Delete and restore")) return;
+        var recovery = await checkpoints.RestoreSelectedAsync(review, selected.Select(c => c.Path), deletes > 0, Token);
         await ReloadAsync($"Restored {selected.Count} files. Recovery checkpoint saved at {recovery.CreatedUtc.LocalDateTime:t}.");
     }
 }

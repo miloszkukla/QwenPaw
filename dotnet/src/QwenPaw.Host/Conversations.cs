@@ -87,7 +87,15 @@ public sealed partial class PawHost
             case "/help":
                 return "/context   /compact [focus]   /compact_str   /history [words]   /message <seq>   /usage\n" +
                     "/goal <objective>   /goal status   /mission <objective>   /mission list\n" +
-                    "/advisor <task>   /advisor on|off|status|transcript";
+                    "/advisor <task>   /advisor on|off|status|transcript   /checkpoint\n" +
+                    "/new   /clear   /dump_history   /load_history   /auto_memory_status\n" +
+                    "/status   /model [list|reset|info|provider]   /skills   /tools   /approval   /stop";
+            case "/clear" or "/dump_history" or "/load_history" or "/auto_memory_status" or "/new":
+                return await HistoryCommandAsync(chat, parts[0], argument, token).ConfigureAwait(false);
+            case "/status" or "/daemon" or "/model" or "/skills" or "/tools" or "/approval" or "/stop":
+                return LocalCommand(chat, parts[0], argument);
+            case "/checkpoint":
+                return await CheckpointCommandAsync(chat, argument, token).ConfigureAwait(false);
             case "/advisor":
                 return AdvisorCommand(chat, argument);
             case "/context":

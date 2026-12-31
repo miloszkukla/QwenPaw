@@ -173,7 +173,25 @@ public sealed partial class ShellModel
             Report(null);
             if (!HasFiles && input.StartsWith('/'))
             {
-                if (input == "/new") { Draft = ""; NewChat(); return; }
+                if (input == "/new")
+                {
+                    var previous = Chat;
+                    var fresh = previous == null ? null : await Host.NewConversationAsync(previous, Lifetime);
+                    if (Chat?.Id != previous?.Id) return;
+                    Draft = "";
+                    SelectChat(fresh);
+                    return;
+                }
+                if (input == "/clear" && Chat is { } target)
+                {
+                    if (!await Actions.ConfirmAsync("Clear this chat?",
+                        "Remove all messages and Scroll state without saving memory. This cannot be undone.", "Clear chat") ||
+                        Chat?.Id != target.Id) return;
+                    input = "/clear --confirm";
+                }
+                if (input.StartsWith("/model ", StringComparison.Ordinal) && Chat == null &&
+                    input.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) is not ("info" or "list" or "help" or "-h"))
+                    Chat = Host.CreateChat(Agent.Id);
                 if (input == "/advisor on" && Chat == null && Host.Advice(Agent.Id).Enabled)
                 {
                     if (PlainChat || ScrollOnly) throw new InvalidOperationException("Choose Tools on before starting Advisor.");
@@ -181,10 +199,17 @@ public sealed partial class ShellModel
                     Chat = Host.CreateChat(Agent.Id);
                     Host.Store.SetSetting("last-chat:" + Agent.Id, Chat.Id);
                 }
+                var commandChat = Chat?.Id;
                 var answer = await Host.ChatCommandAsync(Chat ?? ChatSpec.Create(Agent.Id), input, Lifetime);
+                if (commandChat != Chat?.Id) return;
                 if (answer != null)
                 {
-                    if (Draft.Trim() == input) Draft = "";
+                    if (Draft.Trim() == input || Draft.Trim() == "/clear" && input == "/clear --confirm") Draft = "";
+                    if (input == "/clear --confirm" || input.StartsWith("/load_history --confirm ", StringComparison.Ordinal))
+                    {
+                        Context.Reset();
+                        LoadMessages();
+                    }
                     Refresh();
                     Context.Show(answer);
                     InspectorOpen = true;

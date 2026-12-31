@@ -21,6 +21,7 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
     private readonly AgentLoop _remote;
     private readonly AccountAccess? _accounts;
     private readonly LocalModelFiles? _custom;
+    private readonly Func<int>? _localThreads;
     private LocalModelServer? _server;
     private bool _disposed;
 
@@ -37,10 +38,13 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
         : Installer.IsInstalled;
     public bool IsRunning => _server?.IsRunning == true;
     public bool HasCustomFiles => _custom != null;
+    public int? RunningThreads => IsRunning ? _server?.Threads : null;
 
-    public ModelRouter(string root, LocalModelFiles? custom = null, AccountAccess? accounts = null)
+    public ModelRouter(string root, LocalModelFiles? custom = null, AccountAccess? accounts = null,
+        Func<int>? localThreads = null)
     {
         _accounts = accounts;
+        _localThreads = localThreads;
         _remote = new(_http);
         Installer = new(Path.Combine(root, "models"), _downloads);
         _custom = custom;
@@ -64,7 +68,7 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
                 // Flash can emit a closing thought tag in plain content when reasoning
                 // is disabled. Let llama.cpp separate a short reasoning pass on the wire.
                 _server = await LocalModelServer.StartAsync(_custom ?? Installer.Location, new(profile.Model,
-                    profile.ContextSize, profile.MaxTokens, Thinking: profile.MaxTokens > 64,
+                    profile.ContextSize, profile.MaxTokens, Threads: _localThreads?.Invoke() ?? 0, Thinking: profile.MaxTokens > 64,
                     ReasoningBudget: profile.MaxTokens > 64 ? 64 : null), ct).ConfigureAwait(false);
             }
             return _server!.Profile with { Temperature = profile.Temperature ?? 0 };

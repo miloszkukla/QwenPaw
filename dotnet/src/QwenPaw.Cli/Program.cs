@@ -158,7 +158,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["files", .. var files]:
                 await FilesAsync(files);
                 return;
-            case ["checkpoints", .. var checkpoints]:
+            case ["checkpoints" or "checkpoint", .. var checkpoints]:
                 await CheckpointsAsync(checkpoints);
                 return;
             case ["cron" or "jobs", .. var jobs]:
@@ -273,6 +273,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         agents list | use <id> | add <id> <name> <provider> [instructions]
         agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
         models list | catalog | install | discover <id> | use <id>
+        models threads [auto|1-256]                    CPU threads at the next local engine start
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
         chats list [all] | search <query> | show <id> | export <id> <file.md|file.json>
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
@@ -291,7 +292,11 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         board list | agents | add <title> [description] | assign <id> <agent|none> | edit <id> <title> [description]
         board show|run|cancel|result <id> | due <id> <timestamp|none> | move <id> backlog|todo|review|done
         board delete <id> --confirm | import <issues.json> [--confirm] | serve
-        checkpoints list | save <name> | diff <id> | restore <id> --confirm [paths...]
+        checkpoints list | save [--chat <id>] <name> | timeline [1-200] | diff <target>
+        checkpoints auto [on|off] | retention <count> <days> <recovery-days> <max-auto> <debounce-seconds>
+        checkpoints reopen <target>                    Fork the conversation at a saved turn
+        checkpoints restore <target> [--confirm [--allow-deletes] [paths...]]
+        checkpoints gc [--compact] [--confirm <preview-token>] | reset [--confirm <preview-token>]
         skills list | show|enable|disable <skill> | add <name> <file.md> | delete <name> --confirm
         skills search <catalog> [query] | preview <zip> | install|update <zip> <sha256>
         memory list | search <words> | tags | links <path> | capture <chat> | digest <yyyy-MM-dd> | auto on|off

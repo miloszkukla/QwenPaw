@@ -41,7 +41,7 @@ public sealed partial class WorkspaceCheckpoints
                 ? ids.Contains(savedParent) ? savedParent : null
                 : i + 1 < items.Count ? items[i + 1].Info.Id : null;
             entries[i] = new(info.Id, info.Name, info.CreatedUtc, info.FileCount, info.IsPreRestore,
-                i + 1, kind, info.Id == head, parent, size);
+                i + 1, kind, info.Id == head, parent, size) { Conversation = info.Conversation };
         }
         return entries;
     }

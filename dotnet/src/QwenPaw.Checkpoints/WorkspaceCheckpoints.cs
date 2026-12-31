@@ -40,13 +40,17 @@ public sealed partial class WorkspaceCheckpoints
         return new CheckpointLease(workspace, directory, scope);
     }
 
-    public async Task<CheckpointInfo> SnapshotAsync(string name, CancellationToken cancellationToken = default)
+    public Task<CheckpointInfo> SnapshotAsync(string name, CancellationToken cancellationToken = default) =>
+        SnapshotConversationAsync(name, null, cancellationToken);
+
+    public async Task<CheckpointInfo> SnapshotConversationAsync(string name, ConversationAnchor? conversation,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         await using var mutex = Acquire(cancellationToken);
         var state = await ReadHistoryAsync(mutex, cancellationToken);
         await using var lease = guard is null ? null : await guard.QuiesceAsync(workspace, cancellationToken);
-        var checkpoint = await mutex.Store.SaveAsync(name, cancellationToken);
+        var checkpoint = await mutex.Store.SaveAsync(name, cancellationToken, conversation: conversation);
         if (state.Revision != null)
             await WriteHistoryAsync(mutex, Register(state, checkpoint), CancellationToken.None);
         return checkpoint;

@@ -41,6 +41,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
 
     public TimeSpan ApprovalTimeout { get; init; } = TimeSpan.FromMinutes(5);
     public Func<ChatSpec, CancellationToken, Task>? AfterTurn { get; init; }
+    public Action<ChatSpec, RunInfo>? Committed { get; init; }
     public IReadOnlyList<LiveRun> Active => _active.Values.ToArray();
 
     public PawRuntime(string profile, IPawStore store, IAgentLoop loop, Func<AgentProfile, IWorkspace> workspace,
@@ -72,6 +73,16 @@ public sealed partial class PawRuntime : IAsyncDisposable
     }
 
     public LiveRun? Find(string chatId) => _active.GetValueOrDefault(chatId);
+
+    public IDisposable ReserveIdle(string chatId)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_active.ContainsKey(chatId)) throw new ChatBusyException();
+            return RunLease.TryAcquire(_profile, chatId) ?? throw new ChatBusyException();
+        }
+    }
 
     public bool Stop(string chatId, string runId) =>
         Find(chatId) is { } run && run.Snapshot.Info.Id == runId && run.Stop();
@@ -422,6 +433,13 @@ public sealed partial class PawRuntime : IAsyncDisposable
             catch (Exception ex)
             {
                 info = info with { State = RunState.Failed, Error = $"Could not save this response. {ex.Message}" };
+            }
+            if (info.State == RunState.Completed && options.Interactive && options.IncludeWorkspace &&
+                workflow == null && !input.StartsWith('/') && chat is { Channel: "console", Source: "chat" })
+            {
+                // The workspace lease has been released. Observers cannot invalidate a saved answer.
+                try { Committed?.Invoke(chat, info); }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceError("Post-response callback failed: {0}", ex.Message); }
             }
             lock (_gate)
             {

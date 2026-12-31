@@ -10,7 +10,11 @@ internal sealed record Manifest(
     string Scope, string Name, DateTimeOffset CreatedUtc, bool IsPreRestore,
     Dictionary<string, FileState> Files)
 {
-    internal CheckpointInfo Describe(string id) => new(id, Name, CreatedUtc, Files.Count, IsPreRestore);
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ConversationAnchor? Conversation { get; init; }
+
+    internal CheckpointInfo Describe(string id) =>
+        new(id, Name, CreatedUtc, Files.Count, IsPreRestore) { Conversation = Conversation };
 }
 
 internal sealed class CheckpointArchive(string workspace, string directory, string scope, Action verifyLocation)
@@ -74,6 +78,7 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
             archive.Entries.Count != manifest.Files.Count + 1 || archive.Entries.Any(e => e.IsEncrypted ||
                 ((e.ExternalAttributes >> 16) & 0xF000) is not (0 or 0x8000)))
             throw new InvalidDataException("Invalid checkpoint or scope.");
+        manifest.Conversation?.Validate();
         foreach (var (relative, state) in manifest.Files)
         {
             WorkspaceFiles.Validate(relative);
@@ -86,14 +91,17 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
     }
 
     internal async Task<CheckpointInfo> SaveAsync(
-        string name, CancellationToken token, Action<Dictionary<string, FileState>>? validateRestore = null)
+        string name, CancellationToken token, Action<Dictionary<string, FileState>>? validateRestore = null,
+        ConversationAnchor? conversation = null)
     {
-        return (await SaveIfChangedAsync(name, null, token, validateRestore))!;
+        return (await SaveIfChangedAsync(name, null, token, validateRestore, conversation))!;
     }
 
     internal async Task<CheckpointInfo?> SaveIfChangedAsync(string name, Dictionary<string, FileState>? previous,
-        CancellationToken token, Action<Dictionary<string, FileState>>? validateRestore = null)
+        CancellationToken token, Action<Dictionary<string, FileState>>? validateRestore = null,
+        ConversationAnchor? conversation = null)
     {
+        conversation?.Validate();
         verifyLocation();
         var temp = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
         var output = WorkspaceFiles.CreatePrivateFile(temp);
@@ -110,7 +118,10 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
                         files.All(f => previous.GetValueOrDefault(f.Key) == f.Value))
                         return null;
                     validateRestore?.Invoke(files);
-                    manifest = new Manifest(scope, name, DateTimeOffset.UtcNow, validateRestore != null, files);
+                    manifest = new Manifest(scope, name, DateTimeOffset.UtcNow, validateRestore != null, files)
+                    {
+                        Conversation = conversation
+                    };
                     data = JsonSerializer.SerializeToUtf8Bytes(manifest);
                     if (data.Length > MaxManifestSize)
                         throw new InvalidDataException("Checkpoint manifest exceeds the 16 MiB limit.");

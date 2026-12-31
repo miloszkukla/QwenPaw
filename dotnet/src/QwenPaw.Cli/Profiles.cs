@@ -56,6 +56,11 @@ public sealed partial class Program
                 var files = await host.Models.Installer.InstallAsync(new InstallProgress(), token);
                 Json(files);
                 return;
+            case ["threads"] or ["threads", _]:
+                if (args.Length == 2) host.SetLocalThreads(args[1] == "auto" ? 0 : int.Parse(args[1]));
+                Json(new { automatic = host.LocalThreads == 0, configured = host.LocalThreads,
+                    recommended = LocalModelServer.RecommendedThreads(), running = host.Models.RunningThreads });
+                return;
             case ["discover", var id]:
                 Json(await host.Models.ListModelsAsync(Agent.Id, host.Provider(id), token));
                 return;

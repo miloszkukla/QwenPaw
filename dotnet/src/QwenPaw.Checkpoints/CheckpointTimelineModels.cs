@@ -14,7 +14,8 @@ public enum CheckpointKind
 public sealed record CheckpointTimelineEntry(string Id, string Name, DateTimeOffset CreatedUtc, int FileCount,
     bool IsPreRestore, int Index, CheckpointKind Kind, bool IsHead, string? ParentId, long Bytes)
 {
-    public CheckpointInfo Info => new(Id, Name, CreatedUtc, FileCount, IsPreRestore);
+    public ConversationAnchor? Conversation { get; init; }
+    public CheckpointInfo Info => new(Id, Name, CreatedUtc, FileCount, IsPreRestore) { Conversation = Conversation };
 }
 
 public sealed record CheckpointRestorePreview(CheckpointInfo Target, IReadOnlyList<FileChange> Changes);

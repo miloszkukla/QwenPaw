@@ -23,6 +23,12 @@ internal sealed partial class TerminalSession
         new("/usage", "Show input, output and cached tokens"),
         new("/goal", "Start or manage a verified goal"),
         new("/advisor", "Start a guided task or inspect the advisor"),
+        new("/checkpoint", "Snapshot, compare or reopen a conversation"),
+        new("/new", "Save eligible memories and start a fresh chat"),
+        new("/status", "Show the agent and local model status"),
+        new("/auto_memory_status", "Show automatic capture status"),
+        new("/dump_history", "Export a private debugging copy"),
+        new("/load_history", "Review or restore a verified chat export"),
         new("/mission", "Plan or review a multi-step mission"),
         new("/skills", "List enabled skills"),
         new("/attach", "Stage a workspace file by relative path"),
@@ -153,11 +159,22 @@ internal sealed partial class TerminalSession
                         new Choice(p.Id, $"{p.Id}:{p.Model}  ·  {p.Name}")).ToArray(), SetModel);
                 else SetModel(arg);
                 return;
-            case "/clear":
+            case "/new":
+                Select(Chat == null ? null : await _host.NewConversationAsync(Chat, _stop.Token));
+                Info = "New chat. Eligible messages were saved to memory.";
+                return;
+            case "/clear" when arg == "":
                 Select(null);
                 Info = "New chat. Use /resume to return to a previous conversation.";
                 return;
-            case "/compact" or "/compact_str" or "/context" or "/history" or "/message" or "/usage":
+            case "/clear" or "/load_history":
+                if (Chat == null) throw new InvalidOperationException("Send a message or resume a chat first.");
+                var answer = await _host.ChatCommandAsync(Chat, input, _stop.Token);
+                Select(_host.Chat(Chat.Id));
+                Info = answer;
+                return;
+            case "/status" or "/auto_memory_status" or "/dump_history":
+            case "/compact" or "/compact_str" or "/context" or "/history" or "/message" or "/usage" or "/checkpoint":
                 if (Chat == null) throw new InvalidOperationException("Send a message or resume a chat first.");
                 _commandStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 _command = _host.ChatCommandAsync(Chat, (command + " " + arg).Trim(), _commandStop.Token);

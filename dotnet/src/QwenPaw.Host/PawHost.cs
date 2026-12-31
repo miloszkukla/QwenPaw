@@ -52,7 +52,7 @@ public sealed partial class PawHost : IAsyncDisposable
         try
         {
             Accounts = new(Root, Store);
-            Models = new(Root, custom, Accounts);
+            Models = new(Root, custom, Accounts, () => LocalThreads);
             if (Store.Providers().Count == 0)
             {
                 Store.SaveProvider(ModelRouter.Local);
@@ -65,7 +65,7 @@ public sealed partial class PawHost : IAsyncDisposable
             _scheduler = new(() => new(Path.Combine(Root, "jobs.json"), ExecuteJobAsync));
             Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
             {
-                AfterTurn = CaptureIfDueAsync
+                AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint
             };
             Inbox = new(Root);
             Tasks = new(Inbox, Store, Runtime);
@@ -93,6 +93,16 @@ public sealed partial class PawHost : IAsyncDisposable
 
     public ProviderProfile Provider(string id) => Store.Providers().SingleOrDefault(p => p.Id == id)
         ?? throw new KeyNotFoundException($"Provider '{id}' was not found.");
+
+    public int LocalThreads => int.TryParse(Store.Setting("local-model-threads"), out int count) && count is > 0 and <= 256
+        ? count : 0;
+
+    public void SetLocalThreads(int threads)
+    {
+        if (threads is < 0 or > 256)
+            throw new ArgumentOutOfRangeException(nameof(threads), "Choose automatic or 1–256 CPU threads.");
+        Store.SetSetting("local-model-threads", threads == 0 ? null : threads.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
 
     public void SelectAgent(string id) => Store.SetSetting("active-agent", Agent(id).Id);
 
@@ -238,6 +248,7 @@ public sealed partial class PawHost : IAsyncDisposable
             if (_scheduler.IsValueCreated) Scheduler.Dispose();
             await Tasks.DisposeAsync().ConfigureAwait(false);
             await Runtime.DisposeAsync().ConfigureAwait(false);
+            await FinishCheckpointsAsync().ConfigureAwait(false);
             await Browser.DisposeAsync().ConfigureAwait(false);
             foreach (var key in _mcp.Keys)
                 await DisconnectAsync(key.Agent, key.Name).ConfigureAwait(false);

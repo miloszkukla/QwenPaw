@@ -7,7 +7,19 @@ public interface IWorkspaceGuard
 }
 
 public sealed record CheckpointInfo(
-    string Id, string Name, DateTimeOffset CreatedUtc, int FileCount, bool IsPreRestore);
+    string Id, string Name, DateTimeOffset CreatedUtc, int FileCount, bool IsPreRestore)
+{
+    public ConversationAnchor? Conversation { get; init; }
+}
+
+public sealed record ConversationAnchor(string ChatId, string MessageId)
+{
+    public void Validate()
+    {
+        static bool Valid(string? id) => id is { Length: > 0 and <= 256 } && !id.Any(char.IsControl);
+        if (!Valid(ChatId) || !Valid(MessageId)) throw new InvalidDataException("Invalid checkpoint conversation.");
+    }
+}
 
 public sealed record FileState(string Sha256, long Length, UnixFileMode? Mode);
 

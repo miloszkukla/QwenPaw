@@ -55,11 +55,33 @@ public sealed partial class PawStore
     {
         RequireIdle(db, id);
         db.Execute("""
-            DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1, 'data-chat:' || $1)
+            DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1, 'data-chat:' || $1,
+                'history-dump:' || $1)
                 OR key IN (SELECT 'creator-chat:' || agent_id || ':' || id FROM chats WHERE id = $1)
                 OR (value = $1 AND key IN (SELECT 'last-chat:' || agent_id FROM chats WHERE id = $1))
             """, id);
         db.Execute("DELETE FROM chats WHERE id = $1", id);
+    });
+
+    /// <summary>Reset one idle chat atomically. Keep run accounting and explicit exports.</summary>
+    public void ReplaceHistory(string id, IReadOnlyList<ChatMessage> history) => Write(db =>
+    {
+        var chat = RequireChat(db, id);
+        RequireIdle(db, id);
+        if (chat.Archived || chat.Channel != "console" || chat.Source != "chat")
+            throw new InvalidOperationException("Choose an active local chat.");
+        db.Execute("DELETE FROM messages WHERE chat_id = $1", id);
+        foreach (var message in history)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(message.Id);
+            db.Execute("INSERT INTO messages(chat_id, message_id, payload) VALUES ($1, $2, $3)",
+                id, message.Id, JsonSerializer.Serialize(message, Json));
+        }
+        db.Execute("""
+            DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1,
+                'data-chat:' || $1, 'creator-chat:' || $2 || ':' || $1)
+            """, id, chat.AgentId);
+        SaveChat(db, chat with { UpdatedAt = DateTimeOffset.UtcNow, Name = history.Count == 0 ? "New chat" : chat.Name });
     });
 
     public ChatSpec Fork(string chatId, string throughMessageId, string name) => Write(db =>

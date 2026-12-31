@@ -45,6 +45,143 @@ public sealed class HostTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task HistoryExportIsBoundToOneChatAndOnlyVerifiedBytesCanReplaceItsMessages()
+    {
+        var chat = _host.CreateChat("default", providerId: "codex");
+        Task<string?> Command(string value) => _host.ChatCommandAsync(chat, value, Token);
+        await _host.StartTurn(chat.Id, "Sample question").Completion.WaitAsync(Token);
+        var before = _host.Store.History(chat.Id);
+        var dump = await Command("/dump_history");
+        string path = dump!.Split('\n')[^1];
+        Assert.True(File.Exists(path));
+        Assert.False(path.StartsWith(_host.Workspace(chat.AgentId).Root, StringComparison.Ordinal));
+        var other = _host.CreateChat("default");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _host.ChatCommandAsync(other, "/load_history", Token));
+        Assert.Contains("confirm", await Command("/clear"));
+        Assert.Equal(2, _host.Store.History(chat.Id).Count);
+        _host.Store.SetSetting("visual-receipt:" + chat.Id, "receipt");
+        _host.Store.SetSetting("data-chat:" + chat.Id, "example");
+        _host.Store.SetSetting("creator-chat:default:" + chat.Id, "project");
+        Assert.Contains("cleared", await Command("/clear --confirm"));
+        Assert.Empty(_host.Store.History(chat.Id));
+        Assert.Single(_host.Store.Runs(chat.Id));
+        foreach (var prefix in new[] { "scroll:", "visual-receipt:", "data-chat:", "creator-chat:default:" })
+            Assert.Null(_host.Store.Setting(prefix + chat.Id));
+        string confirm = (await Command("/load_history"))!.Split('\n')[^1];
+        Assert.Empty(_host.Store.History(chat.Id));
+        Assert.Contains("Restored 2", await Command(confirm));
+        Assert.Equal(before.Select(m => (m.Id, m.Text)), _host.Store.History(chat.Id).Select(m => (m.Id, m.Text)));
+        await File.AppendAllTextAsync(path, " ", Token);
+        await Assert.ThrowsAsync<InvalidDataException>(() => Command(confirm));
+        Assert.Equal(2, _host.Store.History(chat.Id).Count);
+        Assert.Single(_host.Store.Runs(chat.Id));
+    }
+
+    [Fact]
+    public async Task NewConversationCapturesEligibleNotesAndRetainsProviderWithoutCopyingRawTurns()
+    {
+        var chat = _host.CreateChat("default", providerId: "codex");
+        _host.Store.Append(chat.Id, new(Role.User, "Remember the violet folder at the library."));
+        _host.Store.Append(chat.Id, new(Role.Assistant, "The library folder is violet."));
+        var fresh = await _host.NewConversationAsync(chat, Token);
+        Assert.Equal("codex", fresh.ProviderId);
+        Assert.NotEqual(chat.Id, fresh.Id);
+        Assert.Empty(_host.Store.History(fresh.Id));
+        Assert.Equal(2, _host.Store.History(chat.Id).Count);
+        Assert.NotEmpty(await _host.Memory("default").SearchAsync("violet", cancellationToken: Token));
+    }
+
+    [Fact]
+    public async Task HostCommandsSelectOnlyConfiguredModelsAndKeepMachineSettingsInTheProfile()
+    {
+        var chat = _host.CreateChat("default");
+        Task<string?> Command(string value) => _host.ChatCommandAsync(chat, value, Token);
+        Assert.Contains("codex:", await Command("/model list"));
+        var selected = _host.Provider("codex");
+        Assert.Contains("codex", await Command("/model codex:" + selected.Model));
+        Assert.Equal("codex", _host.Chat(chat.Id).ProviderId);
+        await Assert.ThrowsAsync<ArgumentException>(() => Command("/model codex:unknown"));
+        Assert.Contains("context", await Command("/model info codex"));
+        await Command("/model reset");
+        Assert.Null(_host.Chat(chat.Id).ProviderId);
+        Assert.Contains("Local engine", await Command("/status"));
+        Assert.Contains("off", await Command("/auto_memory_status"));
+        Assert.Empty(_host.Store.History(chat.Id));
+        _host.SetLocalThreads(2);
+        await using var reloaded = new PawHost(_root.FullName, _loop);
+        Assert.Equal(2, reloaded.LocalThreads);
+        Assert.Throws<ArgumentOutOfRangeException>(() => _host.SetLocalThreads(257));
+        _host.SetLocalThreads(0);
+        Assert.Equal(0, reloaded.LocalThreads);
+        Assert.False(reloaded.Models.IsRunning);
+    }
+
+    [Fact]
+    public async Task AutomaticSnapshotsTrackChatProgressAndReopenAfterRestartWithoutRevertingTheWorkspace()
+    {
+        var chat = _host.CreateChat("default", providerId: "codex");
+        var service = _host.Checkpoints(chat.AgentId);
+        Assert.False(service.HasSettings);
+        await _host.StartTurn(chat.Id, "One").Completion.WaitAsync(Token);
+        await _host.FlushCheckpointsAsync();
+        Assert.Empty(await service.ListAsync(Token));
+        await service.SetOptionsAsync(new(true, DebounceSeconds: 0), Token);
+        await _host.StartTurn(chat.Id, "Two").Completion.WaitAsync(Token);
+        await _host.FlushCheckpointsAsync();
+        Assert.Null(_host.CheckpointError(chat.AgentId));
+        var saved = Assert.Single(await service.TimelineAsync(cancellationToken: Token));
+        Assert.Equal(chat.Id, saved.Conversation!.ChatId);
+        Assert.Equal(_host.Store.History(chat.Id).Last().Id, saved.Conversation.MessageId);
+        await _host.StartTurn(chat.Id, "Three").Completion.WaitAsync(Token);
+        await _host.FlushCheckpointsAsync();
+        var latest = await service.TimelineAsync(cancellationToken: Token);
+        Assert.Equal(2, latest.Count);
+        Assert.Equal(saved.Id, latest[0].ParentId);
+        Assert.NotEqual(saved.Conversation, latest[0].Conversation);
+        await _host.Workspace(chat.AgentId).WriteTextAsync("later.md", "Still here", Token);
+        await using var reloaded = new PawHost(_root.FullName, _loop);
+        var branch = await reloaded.ReopenCheckpointAsync(chat.AgentId, saved.Id[..12], token: Token);
+        Assert.Equal(chat.Id, branch.ParentChatId);
+        Assert.Equal("codex", branch.ProviderId);
+        Assert.Equal(4, reloaded.Store.History(branch.Id).Count);
+        Assert.Equal(6, reloaded.Store.History(chat.Id).Count);
+        Assert.Equal("Still here", await reloaded.Workspace(chat.AgentId).ReadTextAsync("later.md", Token));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            reloaded.ReopenCheckpointAsync(chat.AgentId, saved.Id, "foreign", Token));
+        reloaded.Store.DeleteChat(chat.Id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            reloaded.ReopenCheckpointAsync(chat.AgentId, saved.Id, token: Token));
+    }
+
+    [Fact]
+    public async Task CheckpointCommandsRequireFreshConsentAndDoNotWriteAnAdditionalModelTurn()
+    {
+        var chat = _host.CreateChat("default", providerId: "codex");
+        await _host.StartTurn(chat.Id, "Hi").Completion.WaitAsync(Token);
+        Task<string?> Command(string value) => _host.ChatCommandAsync(chat, "/checkpoint " + value, Token);
+        Assert.Contains("on", await Command("auto on"));
+        Assert.Contains("Saved", await Command("snapshot First version"));
+        Assert.Contains("First version", await Command("timeline --limit=1"));
+        var preview = await Command("restore #1");
+        Assert.Contains("new chat", preview);
+        Assert.Single(_host.Store.Chats("default"));
+        Assert.Contains("Reopened", await Command("restore First version --confirm"));
+        Assert.Equal(2, _host.Store.Chats("default").Count);
+        var cleanup = await Command("reset");
+        Assert.Contains("Remove 1", cleanup);
+        var confirm = cleanup!.Split(' ')[^1];
+        await Command("snapshot Second version");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Command("reset --confirm " + confirm));
+        var service = _host.Checkpoints("default");
+        Assert.Equal(2, (await service.ListAsync(Token)).Count);
+        var fresh = await Command("reset");
+        Assert.Contains("Removed 2", await Command("reset --confirm " + fresh!.Split(' ')[^1]));
+        Assert.False((await service.GetOptionsAsync(Token)).Automatic);
+        Assert.Empty(await service.ListAsync(Token));
+        Assert.Equal(2, _host.Store.History(chat.Id).Count);
+    }
+
+    [Fact]
     public async Task BrowserToolsAndSemanticMemoryAreOptInAndRemainApprovalGated()
     {
         var chat = _host.CreateChat("default");

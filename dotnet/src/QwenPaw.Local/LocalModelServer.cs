@@ -38,6 +38,23 @@ public sealed class LocalModelServer : IAsyncDisposable
     public ProviderProfile Profile => _profile ?? throw new InvalidOperationException("The local model is starting.");
     public bool IsRunning => _started && _shutdown == null && !_process.HasExited;
     public int ProcessId => _process.Id;
+    public int Threads { get; private init; }
+
+    public static int RecommendedThreads()
+    {
+        int cores = Environment.ProcessorCount;
+        int normal = Math.Clamp(cores - 1, 1, 8);
+        if (!OperatingSystem.IsLinux()) return normal;
+        try
+        {
+            // More runnable work than cores can make inference threads spend most
+            // of their time waiting for one another at synchronization barriers.
+            if (double.TryParse(File.ReadAllText("/proc/loadavg").Split(' ')[0], CultureInfo.InvariantCulture,
+                out double load) && load >= cores) return Math.Min(normal, 2);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return normal;
+    }
 
     public static async Task<LocalModelServer> StartAsync(LocalModelFiles files, LocalModelOptions? options = null,
         CancellationToken cancellationToken = default)
@@ -76,8 +93,9 @@ public sealed class LocalModelServer : IAsyncDisposable
         }
 
         var key = RandomNumberGenerator.GetHexString(64);
+        if (options.Threads == 0) options = options with { Threads = RecommendedThreads() };
         var start = CreateStartInfo(executable, model, options);
-        var server = new LocalModelServer(start);
+        var server = new LocalModelServer(start) { Threads = options.Threads };
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -162,12 +180,13 @@ public sealed class LocalModelServer : IAsyncDisposable
             start.ArgumentList.Add("--");
             start.ArgumentList.Add(executable);
         }
-        var threads = options.Threads == 0 ? Math.Clamp(Environment.ProcessorCount - 1, 1, 8) : options.Threads;
+        var threads = options.Threads.ToString(CultureInfo.InvariantCulture);
         foreach (var argument in new[]
         {
             "--host", "127.0.0.1", "--port", "0", "--model", model, "--alias", options.Model,
             "--ctx-size", options.ContextSize.ToString(CultureInfo.InvariantCulture),
-            "--threads", threads.ToString(CultureInfo.InvariantCulture), "--parallel", "1",
+            "--threads", threads, "--threads-batch", threads, "--parallel", "1",
+            "--poll", "0", "--poll-batch", "0",
             "--reasoning", options.Thinking ? "on" : "off", "--jinja", "--offline",
             "--no-webui", "--no-agent", "--no-slots", "--no-webui-mcp-proxy", "--no-warmup"
         })

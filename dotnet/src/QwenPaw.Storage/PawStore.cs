@@ -170,13 +170,14 @@ public sealed partial class PawStore : IPawStore
         db.Execute("""
             DELETE FROM settings WHERE key IN (
                 SELECT prefix || id FROM chats CROSS JOIN
-                    (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:' UNION ALL SELECT 'data-chat:')
+                    (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:'
+                     UNION ALL SELECT 'data-chat:' UNION ALL SELECT 'history-dump:')
                 WHERE agent_id = $1
             ) OR key IN (
                 'mail:' || $1, 'team-tools:' || $1, 'scheduling-tools:' || $1, 'document-tools:' || $1,
                 'embeddings:' || $1, 'voice:' || $1, 'memory-auto:' || $1, 'memory-error:' || $1,
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
-                'persona:' || $1, 'advisor:' || $1
+                'persona:' || $1, 'advisor:' || $1, 'checkpoint-error:' || $1
             ) OR (key = 'active-agent' AND value = $1)
               OR instr(key, 'creator-chat:' || $1 || ':') = 1
               OR instr(key, 'channel:' || $1 || ':') = 1

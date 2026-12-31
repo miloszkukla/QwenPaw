@@ -111,11 +111,12 @@ public sealed partial class Program
             }
             if (input == "/new")
             {
-                chat = host.CreateChat(chat.AgentId, providerId: chat.ProviderId);
+                chat = await host.NewConversationAsync(chat, token);
                 Console.Error.WriteLine($"Chat {chat.Id}");
                 continue;
             }
             await SendAsync(chat, input, null, options);
+            chat = host.Chat(chat.Id);
         }
     }
 

@@ -71,6 +71,8 @@ The [advisor](src/QwenPaw.Advisor/README.md) has no tools. The selected provider
 
 ### Model setup
 
+Use **Models → CPU threads** or `qwenpaw models threads 2` to set the CPU thread count for both prompt processing and generation. The change applies when the local engine next starts. `qwenpaw models threads auto` uses up to eight threads, leaves a core free when possible and caps the count at two on a busy Linux host. The server uses a single request slot and turns off active polling.
+
 The default provider runs locally. Installation is explicit. The first command below downloads approximately 1.6 GB. It verifies the GGUF and the native runtime before use. Starting the app alone never installs a model.
 
 ```sh
@@ -131,6 +133,27 @@ The default trigger is 80% of estimated model context. Scroll pre-trims old tool
 By default the active model summarizes earlier turns. Select another configured model under **Models → Context** or with `scroll summary-model <provider-id>`. This sends older excerpts to the selected provider. Use `scroll summary-model auto` to return to the active chat model.
 
 [Visual Compact](src/QwenPaw.Visual/README.md) is optional. In **Models → Context**, choose **Test and enable** to check the selected model with a generated image. Desktop enablement lasts for this session and requires **Tools on** and Scroll. The CLI equivalent is `chat --visual low`. When older turns would be cheaper as images, the runtime renders them after Scroll. The app preserves the original rows for exact recall. Lower density makes reading easier. Savings are estimates and models can misread images.
+
+### Chat commands and checkpoints
+
+Use `/model list`, `/model provider-id`, `/model info` and `/model reset` to choose a configured model for just the current conversation. `/status`, `/skills`, `/tools` and `/auto_memory_status` inspect the local profile.
+
+`/new` writes eligible messages to memory and starts a fresh chat. The previous chat remains in the sidebar. `/clear --confirm` permanently removes this chat's messages, Scroll state, app links and loop history. Usage, prior notes, explicit exports and workspace files remain. The desktop asks for confirmation on `/clear`. In the terminal UI plain `/clear` starts a new conversation and keeps the previous one available via `/resume`.
+
+`/dump_history` creates a private plaintext debug export under the profile’s `history-exports` folder. This file may include sensitive text, original attachments and tool output. `/load_history` previews replacement from this conversation's last export and prints a confirmation command bound to the exact file digest. Modified exports and other conversations’ dumps are rejected. The size limit is 32 MiB. Use a profile export for larger sessions.
+
+**Workspace → Checkpoints** shows snapshots, automatic capture settings, cleanup previews and restore actions. A saved chat position references a message in the original conversation. **Reopen chat** forks through that message. Clearing or deleting the source history removes that ability. **Compare files** previews the workspace changes and lets you choose individual paths. Restoring files creates a separate recovery snapshot.
+
+```sh
+qwenpaw checkpoints auto on
+qwenpaw checkpoints save --chat CHAT_ID "Before changes"
+qwenpaw checkpoints timeline
+qwenpaw checkpoints reopen "Before changes"
+qwenpaw checkpoints restore "Before changes"
+qwenpaw checkpoints gc
+```
+
+The [checkpoint service](src/QwenPaw.Checkpoints/README.md) keeps self-contained ZIP files per agent. Automatic checkpoints run after a successful interactive response. Named checkpoints survive cleanup. To delete files while restoring, review the diff and use `restore ID --confirm --allow-deletes PATH...`. The `gc` and `reset` commands print preview tokens. Apply only the reviewed plan with `--confirm TOKEN`. Use `/checkpoint` for chat commands.
 
 ### Persona and memory
 
