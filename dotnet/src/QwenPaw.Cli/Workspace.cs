@@ -107,13 +107,31 @@ public sealed partial class Program
                 Print(files.ReadSkill(name));
                 return;
             case ["enable" or "disable", var name]:
+                if (args[0] == "enable" && market.ScanInstalled(name).Blocked)
+                    throw new InvalidOperationException("Review the blocked findings with skills scan before enabling this skill.");
                 files.SetSkillEnabled(name, args[0] == "enable");
+                return;
+            case ["scan", var name]:
+                Json(market.ScanInstalled(name));
+                return;
+            case ["history", var name]:
+                Json(market.History(name));
+                return;
+            case ["rollback", var name, var revision, .. var confirmation]:
+                var previous = market.PreviewRollback(name, revision);
+                if (confirmation.Length == 0) Json(previous);
+                else if (confirmation is ["--confirm", var expected] &&
+                    previous.Sha256.Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    Json(market.Rollback(previous));
+                else throw new ArgumentException("Supply the SHA-256 of the reviewed revision.");
                 return;
             case ["add", var name, var path]:
                 files.SaveSkill(name, await File.ReadAllTextAsync(path, token));
                 return;
             case ["delete", var name, "--confirm"]:
-                market.Remove(name);
+                var installed = market.ListInstalled(name).Single(s => s.Name == name);
+                if (installed.Managed) market.Remove(name, installed.Revision);
+                else files.DeleteSkill(name);
                 return;
             case ["search", var catalog, .. var words]:
                 using (var client = SkillMarket.CreateCatalogClient())

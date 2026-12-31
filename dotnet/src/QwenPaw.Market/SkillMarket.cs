@@ -19,6 +19,8 @@ public sealed partial class SkillMarket(WorkspaceService workspace, HttpClient? 
                 !skill.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
                 continue;
             var origin = skill.BuiltIn ? null : origins.GetValueOrDefault(skill.Name);
+            if (!ValidOrigin(skill.Name, origin))
+                origin = null;
             string revision = Digest(Utf8.GetBytes(workspace.ReadSkill(skill.Name)));
             result.Add(new(skill.Name, skill.Description, skill.Enabled, skill.BuiltIn, origin?.PackageRevision ?? revision,
                 origin?.Source ?? (skill.BuiltIn ? "builtin" : "custom"), origin?.Slug ?? skill.Name,
@@ -32,37 +34,51 @@ public sealed partial class SkillMarket(WorkspaceService workspace, HttpClient? 
 
     public InstalledSkill Update(SkillPreview preview) => Apply(preview, update: true);
 
-    private InstalledSkill Apply(SkillPreview preview, bool update)
+    private InstalledSkill Apply(SkillPreview preview, bool update, bool rollback = false)
     {
-        if (preview.Root != workspace.Root || preview.IsUpdate != update)
+        if (preview.Scan.Blocked)
+            throw new InvalidOperationException("The skill is blocked by a high or critical scanner finding.");
+        if (preview.IsRollback != rollback || preview.Root != workspace.Root || preview.IsUpdate != update)
             throw new InvalidOperationException("Preview this package for the selected operation and workspace first.");
         var origin = new SkillOrigin(preview.Source, preview.Slug, preview.Version, preview.Sha256,
             Digest(Utf8.GetBytes(preview.Markdown)));
-        workspace.ImportSkill(preview.Name, preview.Markdown, origin, preview.ExpectedRevision);
-        return new(preview.Name, preview.Description, false, false, origin.PackageRevision, origin.Source, origin.Slug,
-            origin.Version, origin.Sha256, false, true);
+        return UnderLock(() =>
+        {
+            if (rollback && !AvailableHistory(preview.Name).Entries.Any(x => x.Revision == origin.PackageRevision))
+                throw new InvalidOperationException("The selected revision is no longer available.");
+            return SaveBeforeChange(preview.Name, preview.ExpectedRevision, origin.PackageRevision,
+                preview.HistoryToken, () =>
+                {
+                    workspace.ImportSkill(preview.Name, preview.Markdown, origin, preview.ExpectedRevision);
+                    return new InstalledSkill(preview.Name, preview.Description, false, false, origin.PackageRevision,
+                        origin.Source, origin.Slug, origin.Version, origin.Sha256, false, true);
+                });
+        });
     }
 
     public void Remove(string name, string? expectedRevision = null)
     {
-        var current = workspace.GetSkillOrigin(name);
-        if (current == null)
-            throw new InvalidOperationException("Only a market package can be removed here.");
-        workspace.DeleteImportedSkill(name, expectedRevision ?? current.PackageRevision);
+        var preview = PreviewRemoval(name);
+        if (expectedRevision != null && expectedRevision != preview.Installed.Revision)
+            throw new InvalidOperationException("The selected package was replaced. Review it again.");
+        Uninstall(preview);
     }
 
     private static string Digest(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data));
 
-    private SkillPreview Review(string markdown, string sha256, List<string> files, List<string> warnings, MarketItem? item)
+    private SkillPreview Review(string markdown, string sha256, List<string> files, List<string> warnings, MarketItem? item,
+        SkillScanReport? scan = null, bool rollback = false)
     {
+        scan ??= ScanMarkdown(markdown);
         string version = ReadVersion(markdown);
         var (name, description) = WorkspaceService.InspectSkillPackage(markdown);
         string source = item?.Source ?? "local";
         string slug = item?.Slug ?? name;
         if (item != null)
         {
-            if (item.Sha256.Length == 0)
-                warnings.Add("The catalog did not provide a package checksum.");
+            if (item.Sha256.Length == 0 || rollback)
+                warnings.Add(rollback ? "Restoring previously saved instructions. No archive was downloaded." :
+                    "The catalog did not provide a package checksum.");
             else if (!sha256.Equals(item.Sha256, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("The package checksum differs from the catalog.");
             if (item.Version.Length > 0)
@@ -82,7 +98,7 @@ public sealed partial class SkillMarket(WorkspaceService workspace, HttpClient? 
             if (!current.Managed || current.Modified || current.Name != name ||
                 current.Source != source || current.Slug != slug)
                 throw new InvalidOperationException("This name belongs to a different or locally edited skill.");
-            if (CompareVersions(version, current.Version) < 0)
+            if (!rollback && CompareVersions(version, current.Version) < 0)
                 throw new InvalidOperationException("The proposed version is older than the installed package.");
             if (CompareVersions(version, current.Version) is null && version != current.Version)
                 warnings.Add("These versions cannot be ordered. Check the revision before replacing this skill.");
@@ -94,8 +110,13 @@ public sealed partial class SkillMarket(WorkspaceService workspace, HttpClient? 
         {
             throw new InvalidOperationException("The selected package changed its declared skill name.");
         }
+        if (scan.Blocked)
+            warnings.Add("Installation blocked by a high or critical scan finding.");
+        foreach (var finding in scan.Findings)
+            warnings.Add($"{finding.Severity} {finding.RuleId} in {finding.File} at line {finding.Line}. {finding.Message}");
         warnings.Add("Review all instructions before enabling. Imported skills start disabled.");
-        return new(workspace.Root, name, description, markdown, version, source, slug, sha256, files, warnings, expected);
+        return new(workspace.Root, name, description, markdown, version, source, slug, sha256, files, warnings, expected,
+            scan, !rollback && item?.Sha256.Length == 64, CheckHistory(name, expected).Token, rollback);
     }
 
     private static int? CompareVersions(string left, string right)

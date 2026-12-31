@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json;
 using QwenPaw.Core;
+using QwenPaw.Decisions;
 using QwenPaw.Scroll;
 using QwenPaw.Storage;
 
@@ -30,6 +32,79 @@ public sealed class ScrollTests : IDisposable
 
     private ScrollContextManager Manager(ScrollOptions? options = null) =>
         new(_store, _chat, options, new CharacterCounter());
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DecisionPreviewsRespectThePressureBoundaryAndPreserveDurableRecovery(bool available)
+    {
+        int calls = 0;
+        using var decision = new DecisionClient(new("fixture", CompactionEnabled: true, PreviewChars: 50), (data, stop) =>
+        {
+            calls++;
+            stop.ThrowIfCancellationRequested();
+            if (!available) throw new HttpRequestException("offline");
+            var request = JsonElement.Parse(data.Span);
+            var questions = request.GetProperty("questions").EnumerateObject().ToDictionary(p => p.Name,
+                p => new { type = "noul", noul = .001 });
+            return Task.FromResult(JsonSerializer.SerializeToUtf8Bytes(
+                new { model = "fixture", answers = questions, usage = new { input_tokens = 20, output_tokens = 0 } }));
+        });
+        DecisionSelection? receipt = null;
+        var manager = new ScrollContextManager(_store, _chat, counter: new CharacterCounter())
+        {
+            DecisionModel = decision, SelectionCompleted = selection => receipt = selection
+        };
+        Add(Role.User, "Read my notes");
+        var text = string.Concat(Enumerable.Repeat("Here is a note. ", 135)) + "end marker";
+        Tool(0, text);
+        for (int i = 1; i <= 5; i++) Tool(i, "Preserved " + i);
+        Add(Role.Assistant, "Reviewed");
+        Add(Role.User, "What should I remember?");
+        await manager.PrepareAsync(_provider with { ContextSize = 8000 }, "", [], cancellationToken: Token);
+        Assert.Equal(0, calls);
+        var window = await manager.PrepareAsync(_provider, "", [], cancellationToken: Token);
+        Assert.Equal(1, calls);
+        Assert.Equal(available ? DecisionStatus.Completed : DecisionStatus.Unavailable, receipt!.Status);
+        Assert.Equal(0, window.Evicted);
+        var excerpt = Assert.Single(window.Messages, m => m.ToolCallId == "call-0");
+        Assert.Contains("recall_history(", excerpt.Text);
+        Assert.Contains("seq=3", excerpt.Text);
+        if (available)
+        {
+            Assert.Equal("decision_compacted", excerpt.ContextTag);
+            Assert.Contains("end marker", excerpt.Text);
+            Assert.Equal(20, receipt.Usage!.InputTokens);
+        }
+        else Assert.StartsWith("[scroll folded]", excerpt.Text);
+        Assert.Equal(5, window.Messages.Count(m => m.Text.StartsWith("Preserved ", StringComparison.Ordinal)));
+        Assert.Equal(text, _store.Rows(_chat.Id, 3, 3).Single().Message.Text);
+        var restored = Manager();
+        var replay = await restored.PrepareAsync(_provider, "", [], cancellationToken: Token);
+        Assert.Equal(excerpt.Text, Assert.Single(replay.Messages, m => m.ToolCallId == "call-0").Text);
+        Assert.Contains(text, restored.Recall.Read(new("recall_tool", ToolCallId: "call-0", Seq: 3), Token).Text);
+        await restored.PrepareAsync(_provider, "", [], force: true, cancellationToken: Token);
+        Assert.Empty(restored.State.DecisionLimits);
+    }
+
+    [Fact]
+    public async Task ForcedArchivalNeverInvokesTheOptionalDecisionEndpoint()
+    {
+        int calls = 0;
+        using var decision = new DecisionClient(new("fixture", CompactionEnabled: true), (_, _) =>
+        {
+            calls++;
+            throw new InvalidOperationException("Unexpected decision request");
+        });
+        var manager = new ScrollContextManager(_store, _chat, counter: new CharacterCounter()) { DecisionModel = decision };
+        Add(Role.User, "Read");
+        for (int i = 0; i < 6; i++) Tool(i, string.Concat(Enumerable.Repeat("Brief note. ", 30)));
+        Add(Role.Assistant, "Done");
+        Add(Role.User, "New question");
+        var window = await manager.PrepareAsync(_provider, "", [], force: true, cancellationToken: Token);
+        Assert.True(window.Evicted > 0);
+        Assert.Equal(0, calls);
+    }
 
     private ChatMessage Add(Role role, string text, string? tool = null)
     {

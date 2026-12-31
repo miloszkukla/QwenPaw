@@ -27,6 +27,7 @@ public sealed partial class ManagementPage
                     await ReloadAsync("Summary model saved.");
                 }, "primary")));
 
+        DecisionSettings();
         var active = _shell.VisualMode;
         var effort = Select(Enum.GetNames<VisualEffort>(), (active ?? VisualEffort.Low).ToString());
         var progress = Text("");

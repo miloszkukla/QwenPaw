@@ -45,6 +45,39 @@ public sealed class HostTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task ProactiveIdleChecksSendOneToolFreeSuggestionToTheOwningInbox()
+    {
+        var clock = new SuggestionClock();
+        await using var host = new PawHost(_root.FullName, _loop, suggestionClock: clock);
+        var chat = host.CreateChat("default", providerId: "codex");
+        await host.Workspace("default").WriteTextAsync("private.md", "SAPPHIRE", Token);
+        host.Store.Append(chat.Id, new(Role.User, "I need to make an inventory of library books."));
+        host.Store.Append(chat.Id, new(Role.Assistant, "We can group them by section."));
+        Assert.False(host.Proactive.Status(chat.AgentId, chat.Id).Enabled);
+        Assert.Contains("1 minute", await host.ChatCommandAsync(chat, "/proactive 1", Token));
+        Assert.Equal(0, await host.Proactive.TickAsync(cancellationToken: Token));
+        clock.Advance();
+        Assert.Equal(1, await host.Proactive.TickAsync(cancellationToken: Token));
+        Assert.Equal(0, await host.Proactive.TickAsync(cancellationToken: Token));
+        Assert.Equal(2, host.Store.History(chat.Id).Count);
+        Assert.Empty(_loop.Tools);
+        Assert.Contains(_loop.Input, m => m.Text.Contains("inventory"));
+        Assert.DoesNotContain(_loop.Input, m => m.Text.Contains("SAPPHIRE"));
+        var item = Assert.Single(host.Inbox.Query(chat.AgentId).Events);
+        Assert.Equal("proactive", item.SourceType);
+        Assert.Equal(chat.SessionId, item.SessionId);
+        Assert.Contains("off", await host.ChatCommandAsync(chat, "/proactive off", Token));
+        Assert.False(host.Proactive.Status(chat.AgentId, chat.Id).Enabled);
+    }
+
+    private sealed class SuggestionClock : TimeProvider
+    {
+        private TimeSpan _offset;
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + _offset;
+        public void Advance() => _offset += TimeSpan.FromMinutes(2);
+    }
+
+    [Fact]
     public async Task HistoryExportIsBoundToOneChatAndOnlyVerifiedBytesCanReplaceItsMessages()
     {
         var chat = _host.CreateChat("default", providerId: "codex");
@@ -470,14 +503,15 @@ public sealed class HostTests : IAsyncDisposable
     [Fact]
     public void EveryChannelAdvertisesItsCredentialsAndValidatesConfigurationWithoutAConnection()
     {
-        Assert.Equal(10, ChannelConfig.Platforms.Select(p => p.Id).Distinct().Count());
+        Assert.Equal(14, ChannelConfig.Platforms.Select(p => p.Id).Distinct().Count());
         foreach (var (id, _, credentials) in ChannelConfig.Platforms)
         {
             Assert.NotEmpty(credentials);
             var config = new ChannelConfig(id, ["sender"], ["conversation"],
-                Server: id is "matrix" or "mattermost" ? "https://example.org" : null,
+                Server: id is "matrix" or "mattermost" ? "https://example.org" : id == "mqtt" ? "mqtts://example.org" : null,
                 BotId: id switch { "matrix" => "@bot:example.org", "onebot" => "1234", _ => null },
-                UseLark: id == "feishu");
+                UseLark: id == "feishu", SubscribeTopic: id == "mqtt" ? "devices/+/in" : null,
+                PublishTopic: id == "mqtt" ? "devices/{client_id}/out" : null);
             _host.SaveChannel("default", config);
             var copy = _host.Channel("default", id);
             Assert.Equal(config.UseLark, copy.UseLark);
@@ -486,6 +520,24 @@ public sealed class HostTests : IAsyncDisposable
             Assert.Throws<ArgumentException>(() => (copy with { Senders = [] }).Open());
             if (id != "feishu") Assert.Throws<ArgumentException>(() => (copy with { UseLark = true }).Validate());
         }
+    }
+
+    [Fact]
+    public void MqttOptionsRequireAPrivateCredentialFreeUriAndUnambiguousReplyRouting()
+    {
+        var config = new ChannelConfig("mqtt", ["unit-01"], ["unit-01"], Server: "mqtts://broker.example.org",
+            SubscribeTopic: "devices/+/in", PublishTopic: "devices/{client_id}/out", AccountLabel: "studio");
+        _host.SaveChannel("default", config);
+        var restored = _host.Channel("default", "mqtt");
+        Assert.Equal("studio", restored.AccountLabel);
+        Assert.Equal(config.SubscribeTopic, restored.SubscribeTopic);
+        Assert.Equal(config.PublishTopic, restored.PublishTopic);
+        using var unconnected = restored.Open();
+        Assert.Equal("mqtt", unconnected.Name);
+        Assert.Throws<ArgumentException>(() => (config with { Server = "mqtt://broker.example.org" }).Validate());
+        Assert.Throws<ArgumentException>(() => (config with { Server = "mqtts://owner:password@broker.example.org" }).Validate());
+        Assert.Throws<ArgumentException>(() => (config with { PublishTopic = "devices/+/out" }).Validate());
+        Assert.Throws<ArgumentException>(() => (config with { Name = "wechat" }).Validate());
     }
 
     [Fact]

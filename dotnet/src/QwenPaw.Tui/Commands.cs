@@ -27,6 +27,7 @@ internal sealed partial class TerminalSession
         new("/new", "Save eligible memories and start a fresh chat"),
         new("/status", "Show the agent and local model status"),
         new("/auto_memory_status", "Show automatic capture status"),
+        new("/proactive", "Configure idle suggestions in the local inbox"),
         new("/dump_history", "Export a private debugging copy"),
         new("/load_history", "Review or restore a verified chat export"),
         new("/mission", "Plan or review a multi-step mission"),
@@ -173,7 +174,7 @@ internal sealed partial class TerminalSession
                 Select(_host.Chat(Chat.Id));
                 Info = answer;
                 return;
-            case "/status" or "/auto_memory_status" or "/dump_history":
+            case "/status" or "/auto_memory_status" or "/dump_history" or "/proactive":
             case "/compact" or "/compact_str" or "/context" or "/history" or "/message" or "/usage" or "/checkpoint":
                 if (Chat == null) throw new InvalidOperationException("Send a message or resume a chat first.");
                 _commandStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);

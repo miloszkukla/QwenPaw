@@ -50,7 +50,7 @@ public sealed partial class PawHost
         var chat = Chat(chatId);
         if (ActiveAdvisor(chat) != null)
             throw new InvalidOperationException("Use /advisor off before starting a goal or mission.");
-        if (chat.Channel != "console" || chat.Source != "chat")
+        if (chat.Channel != "console" || chat.Source is not ("chat" or "mission-import"))
             throw new InvalidOperationException("Choose a local conversation to start a goal or mission.");
         if (!options.IncludeWorkspace || !options.EnableTools || !Agent(chat.AgentId).ToolsEnabled ||
             options.AllowedTools != null || !options.AllowDelegation)

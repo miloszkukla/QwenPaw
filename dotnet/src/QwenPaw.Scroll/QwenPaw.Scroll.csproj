@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../QwenPaw.Core/QwenPaw.Core.csproj" />
+    <ProjectReference Include="../QwenPaw.Decisions/QwenPaw.Decisions.csproj" />
     <EmbeddedResource Include="../../../src/qwenpaw/tokenizer/merges.txt" LogicalName="Qwen.merges" />
   </ItemGroup>
 </Project>

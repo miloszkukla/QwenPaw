@@ -40,16 +40,21 @@ public sealed partial class PawRuntime
     // Summary and memory calls use the selected transport but have no tools, chat
     // side effects or nested compaction policy.
     public async Task<string> GenerateTextAsync(ProviderProfile provider, string prompt, CancellationToken token,
-        Action<TokenUsage>? onUsage = null, string? agentId = null)
+        Action<TokenUsage>? onUsage = null, string? agentId = null, string? instructions = null)
     {
         var request = new TurnRequest(provider with { MaxTokens = Math.Min(4000, provider.MaxTokens) },
-            [new(Role.User, prompt)], [], MaxSteps: 1, AgentId: agentId);
+            instructions == null ? [new(Role.User, prompt)] : [new(Role.System, instructions), new(Role.User, prompt)],
+            [], MaxSteps: 1, AgentId: agentId);
         string? text = null;
         await foreach (var ev in _loop.RunAsync(request, (_, _) =>
             throw new InvalidOperationException("Tools are unavailable."), token).ConfigureAwait(false))
         {
             if (ev.Kind == TurnEventKind.Usage && ev.Usage != null) onUsage?.Invoke(ev.Usage);
-            if (ev is { Kind: TurnEventKind.Message, Message.Role: Role.Assistant }) text = ev.Message.Text;
+            if (ev is { Kind: TurnEventKind.Message, Message: { Role: Role.Assistant, IsPartial: false } message })
+            {
+                if (message.ToolCalls?.Length > 0) throw new InvalidDataException("A text-only request returned a tool call.");
+                text = message.Text;
+            }
         }
         return text ?? throw new InvalidDataException("The model returned no text.");
     }

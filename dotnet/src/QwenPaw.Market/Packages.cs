@@ -26,9 +26,10 @@ public sealed partial class SkillMarket
         if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
             info.Length is <= 0 or > MaxPackageBytes)
             throw new InvalidDataException("Select a regular ZIP file of at most 8 MiB.");
-        await using var stream = new FileStream(info.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
-            64 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        byte[] data = await ReadLimitedAsync(stream, MaxPackageBytes, cancellationToken).ConfigureAwait(false);
+        // A file picker path may pass through a linked parent. Use the same checked
+        // directory and no-follow regular-file open as other native workspace reads.
+        var picker = new WorkspaceService(info.DirectoryName!);
+        byte[] data = await picker.ReadBytesAsync(info.Name, cancellationToken).ConfigureAwait(false);
         return ReadArchive(data, null, cancellationToken);
     }
 
@@ -51,6 +52,8 @@ public sealed partial class SkillMarket
 
         long total = 0;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var directories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var regular = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var members = new List<ZipArchiveEntry>();
         foreach (var entry in archive.Entries)
         {
@@ -60,12 +63,24 @@ public sealed partial class SkillMarket
             string relative = folder ? path[..^1] : path;
             string[] parts = relative.Split('/');
             int type = (entry.ExternalAttributes >> 16) & 0xF000;
-            if (path.Length > 512 || parts.Length > 12 || parts.Any(x => !WorkspaceService.IsSafePackageSegment(x)) ||
+            if (path.Length > 512 || parts.Length > 12 || parts.Any(x => !WorkspaceService.IsSafePackageSegment(x) ||
+                x != x.Trim() || x.Any(Scanner.IsHidden) || x.Normalize(NormalizationForm.FormKC) != x) ||
                 path.Any(c => c is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069') ||
                 !seen.Add(relative.Normalize()) || entry.IsEncrypted ||
                 (entry.ExternalAttributes & (int)FileAttributes.ReparsePoint) != 0 ||
-                (type != 0 && type != (folder ? 0x4000 : 0x8000)) || (folder && entry.Length != 0))
+                (type != 0 && type != (folder ? 0x4000 : 0x8000)) || (folder && (entry.Length != 0 || entry.Crc32 != 0)) ||
+                !folder && (entry.ExternalAttributes & (int)FileAttributes.Directory) != 0)
                 throw new InvalidDataException("The ZIP contains a private, duplicated, linked, encrypted or unsafe entry.");
+            for (int i = 1; i < parts.Length + (folder ? 1 : 0); i++)
+            {
+                string directory = string.Join('/', parts, 0, i);
+                if (regular.Contains(directory) ||
+                    directories.TryGetValue(directory, out var previous) && previous != directory)
+                    throw new InvalidDataException("A ZIP folder has multiple spellings or aliases a file.");
+                directories[directory] = directory;
+            }
+            if (!folder && (directories.ContainsKey(relative) || !regular.Add(relative)))
+                throw new InvalidDataException("A ZIP file aliases a directory.");
             if (entry.Length < 0 || entry.Length > MaxPackageBytes - total ||
                 entry.Length > 4096 && entry.Length > entry.CompressedLength * 200)
                 throw new InvalidDataException("The expanded package is too large or excessively compressed.");
@@ -84,7 +99,12 @@ public sealed partial class SkillMarket
 
         var files = new List<string> { "SKILL.md" };
         var warnings = new List<string>();
-        var markdown = new StringBuilder(ReadEntry(descriptor));
+        var scanner = new Scanner(token);
+        string instructions = Text(ReadEntry(descriptor));
+        // A reference cannot supply missing front matter or an absent body.
+        ReadVersion(instructions);
+        scanner.ScanText("SKILL.md", instructions, true);
+        var markdown = new StringBuilder(instructions);
         foreach (var entry in members.OrderBy(x => x.FullName, StringComparer.Ordinal))
         {
             token.ThrowIfCancellationRequested();
@@ -94,7 +114,8 @@ public sealed partial class SkillMarket
             if ((path.StartsWith("references/", StringComparison.Ordinal) || path.StartsWith("docs/", StringComparison.Ordinal)) &&
                 (path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)))
             {
-                string contents = ReadEntry(entry);
+                string contents = Text(ReadEntry(entry));
+                scanner.ScanText(path, contents, true);
                 if (markdown.Length + contents.Length > MaxInstructionBytes)
                     throw new InvalidDataException("The combined instructions exceed 256 KiB.");
                 markdown.Append("\n\n## ").Append(path).Append("\n\n").Append(contents);
@@ -102,17 +123,16 @@ public sealed partial class SkillMarket
             }
             else
             {
+                scanner.ScanSkipped(path, ReadEntry(entry));
                 warnings.Add($"Skipped {path}. Only instructions and text references are installed.");
             }
         }
         token.ThrowIfCancellationRequested();
-        return Review(markdown.ToString(), Digest(data), files, warnings, item);
+        return Review(markdown.ToString(), Digest(data), files, warnings, item, scanner.Report());
     }
 
-    private static string ReadEntry(ZipArchiveEntry entry)
+    private static byte[] ReadEntry(ZipArchiveEntry entry)
     {
-        if (entry.Length > MaxInstructionBytes)
-            throw new InvalidDataException("A text entry exceeds 256 KiB.");
         using var stream = entry.Open();
         byte[] data = new byte[(int)entry.Length];
         try
@@ -125,7 +145,18 @@ public sealed partial class SkillMarket
         {
             throw new InvalidDataException("The ZIP entry is truncated.", ex);
         }
-        return Text(data);
+        // Check the ZIP's own CRC even for skipped files. The archive hash alone
+        // cannot tell a damaged local ZIP from an intact one.
+        uint crc = uint.MaxValue;
+        foreach (byte value in data)
+        {
+            crc ^= value;
+            for (int bit = 0; bit < 8; bit++)
+                crc = (crc & 1) == 1 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+        }
+        if (~crc != entry.Crc32)
+            throw new InvalidDataException("A ZIP entry failed its CRC check.");
+        return data;
     }
 
     private static string Text(byte[] data)

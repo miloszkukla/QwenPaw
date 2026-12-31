@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using QwenPaw.Core;
+using QwenPaw.Decisions;
 
 namespace QwenPaw.Scroll;
 
@@ -44,6 +45,7 @@ public sealed class ScrollState
     public long AcknowledgedThrough { get; set; }
     public HashSet<long> Folded { get; set; } = [];
     public HashSet<long> FoldedReasoning { get; set; } = [];
+    public Dictionary<long, int> DecisionLimits { get; set; } = [];
     public int EvictedRows { get; set; }
     public string? ModelKey { get; set; }
     public int Margin { get; set; }
@@ -59,7 +61,7 @@ public sealed record ScrollWindow(IReadOnlyList<ChatMessage> Messages, int Token
 
 /// <summary>One manager per live chat. Build only from committed, stable sequence rows.
 /// Compaction is a projection. It never replaces a transcript row with a preview.</summary>
-public sealed class ScrollContextManager
+public sealed partial class ScrollContextManager
 {
     public const string Guidance = """
         For substantial replies append one separate final line ⟦ topic | status: verified outcome | next: action | anchors: terms ⟧
@@ -97,6 +99,7 @@ public sealed class ScrollContextManager
         {
             var state = JsonSerializer.Deserialize<ScrollState>(data);
             if (state?.Index?.Tiers == null || state.Folded == null || state.FoldedReasoning == null ||
+                state.DecisionLimits == null || state.DecisionLimits.Any(p => p.Key <= state.Through || p.Value is < 0 or > 16000) ||
                 state.Through < 0 || state.Through == long.MaxValue || state.AcknowledgedThrough < 0 ||
                 state.Index.Tiers.Any(t => t == null || t.Count >= 10 ||
                     t.Any(b => b?.Lines is not { Count: > 0 } || b.Lo <= 0 || b.Hi < b.Lo || b.Hi > state.Through)))
@@ -131,7 +134,8 @@ public sealed class ScrollContextManager
 
     public string Describe() =>
         $"{State.InputTokens:N0} / {State.ContextSize:N0} estimated input tokens · {State.EvictedRows} archived rows · " +
-        $"{State.Folded.Count} folded results\n\n{State.Summary?.Describe()}\n\n{State.Index.Describe()}".TrimEnd();
+        $"{State.Folded.Count} folded results · {State.DecisionLimits.Count} decision previews\n\n" +
+        $"{State.Summary?.Describe()}\n\n{State.Index.Describe()}".TrimEnd();
 
     public async Task<ScrollWindow> PrepareAsync(ProviderProfile provider, string instructions,
         IReadOnlyList<ToolDefinition> tools, GenerateSummary? generate = null, bool force = false,
@@ -182,10 +186,14 @@ public sealed class ScrollContextManager
             var stub = Stub(raw, seq);
             if (Count(stub) >= Count(tail[i])) return false;
             State.Folded.Add(seq);
+            State.DecisionLimits.Remove(seq);
             tail[i] = stub;
             return true;
         }
 
+        if (!force && tokens > trigger && DecisionModel?.Options.CompactionEnabled == true &&
+            await SelectPreviewsAsync(rows, tail, active, protectedResults, token).ConfigureAwait(false))
+            tokens = Total();
         if (!force && tokens > trigger)
         {
             for (int i = 0; i < active; i++)
@@ -220,6 +228,8 @@ public sealed class ScrollContextManager
                 State.EvictedRows += start;
                 State.Folded.RemoveWhere(seq => seq <= State.Through);
                 State.FoldedReasoning.RemoveWhere(seq => seq <= State.Through);
+                foreach (long seq in State.DecisionLimits.Keys.Where(seq => seq <= State.Through).ToArray())
+                    State.DecisionLimits.Remove(seq);
                 foreach (var row in archived) _counts.Remove(row.Message.Id);
                 evicted = start;
                 tail.RemoveRange(0, start);
@@ -317,6 +327,9 @@ public sealed class ScrollContextManager
         if (_providerIds.TryGetValue(msg.Id, out var original)) msg = msg with { Id = original };
         if (State.FoldedReasoning.Contains(row.Seq)) msg = msg with { Reasoning = null };
         if (State.Folded.Contains(row.Seq)) return Stub(msg, row.Seq);
+        if (msg is { Role: Role.Tool, ToolCallId.Length: > 0 } &&
+            State.DecisionLimits.TryGetValue(row.Seq, out int limit))
+            return msg with { Text = DecisionClient.Preview(msg.Text, limit, Pointer(msg, row.Seq)), ContextTag = "decision_compacted" };
         if (msg.Role != Role.Tool || string.IsNullOrWhiteSpace(msg.ToolCallId) ||
             Encoding.UTF8.GetByteCount(msg.Text) <= _options.ToolPreviewBytes) return msg;
         var suffix = $"\n[Full output in history. Use {Pointer(msg, row.Seq)}.]";

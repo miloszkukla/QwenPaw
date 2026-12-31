@@ -17,8 +17,13 @@ public sealed record MarketCategory(string Id, string English, string Chinese);
 public sealed class SkillPreview
 {
     internal SkillPreview(string root, string name, string description, string markdown, string version,
-        string source, string slug, string sha256, List<string> files, List<string> warnings, string? expectedRevision)
+        string source, string slug, string sha256, List<string> files, List<string> warnings, string? expectedRevision,
+        SkillScanReport scan, bool checksumVerified, string? historyToken, bool isRollback = false)
     {
+        Scan = scan;
+        ChecksumVerified = checksumVerified;
+        HistoryToken = historyToken;
+        IsRollback = isRollback;
         Root = root;
         Name = name;
         Description = description;
@@ -33,6 +38,10 @@ public sealed class SkillPreview
     }
 
     internal string Root { get; }
+    internal string? HistoryToken { get; }
+    public SkillScanReport Scan { get; }
+    public bool ChecksumVerified { get; }
+    public bool IsRollback { get; }
     public string Name { get; }
     public string Description { get; }
     public string Markdown { get; }

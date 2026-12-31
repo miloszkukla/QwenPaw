@@ -134,6 +134,14 @@ By default the active model summarizes earlier turns. Select another configured 
 
 [Visual Compact](src/QwenPaw.Visual/README.md) is optional. In **Models → Context**, choose **Test and enable** to check the selected model with a generated image. Desktop enablement lasts for this session and requires **Tools on** and Scroll. The CLI equivalent is `chat --visual low`. When older turns would be cheaper as images, the runtime renders them after Scroll. The app preserves the original rows for exact recall. Lower density makes reading easier. Savings are estimates and models can misread images.
 
+### Optional decision model
+
+In **Models → Context → Decision model**, select a separate [local Piccolo service](src/QwenPaw.Decisions/README.md) with a `/v1/systemone` endpoint. The Flash chat server does not implement that protocol. Configure the service with `decision configure <loopback-url> <model> [--key-variable NAME]`. Both uses start disabled.
+
+- `decision compaction on` lets Scroll shorten selected older tool results in the model input. The original evidence stays available for recall.
+- `decision review on` lets the service request additional approval for a tool. An existing approval requirement always takes precedence.
+- `decision show` inspects the active agent’s settings. `decision clear` removes them.
+
 ### Chat commands and checkpoints
 
 Use `/model list`, `/model provider-id`, `/model info` and `/model reset` to choose a configured model for just the current conversation. `/status`, `/skills`, `/tools` and `/auto_memory_status` inspect the local profile.
@@ -168,6 +176,12 @@ qwenpaw persona preview
 ```
 
 The English, Chinese and Russian templates are bundled. Language changes preserve your edits. See [persona behavior](src/QwenPaw.Workspace/PERSONA.md).
+
+### Proactive suggestions
+
+In **Schedules → Proactive** or with `/proactive on`, opt a local chat into a [tool-free inbox follow-up](src/QwenPaw.Proactive/README.md) after 30 idle minutes. Use `/proactive 15` to change the delay to 15 minutes or `/proactive off` to stop. The desktop or `serve` checks due chats while running. The check can consume tokens on the chat’s model. It uses recent chat text without screen capture and never sends an external message. A new user turn is needed before another suggestion.
+
+From the terminal, use `proactive <chat-id> status` to see the due time and `proactive <chat-id> check` to check eligibility immediately.
 
 ### Heartbeat
 
@@ -240,11 +254,12 @@ Use **Settings → View report** to review usage per model and purpose for any l
 - [Agent Client Protocol](src/QwenPaw.Acp/README.md) runs over stdio with `acp serve`. Use `acp run` only with a trusted executable.
 - [Local tool plugins](src/QwenPaw.Plugins/README.md) require trust for a specific package revision and a separate grant for each tool. Python SDK plugins require a native adapter.
 - [Workspace](src/QwenPaw.Workspace/README.md), [memory](src/QwenPaw.Memory/README.md) and [skills](src/QwenPaw.Market/README.md) explain file guards, linked notes, opt-in capture and skill review. Shell access starts disabled. The host shell runs with your OS permissions unless required isolation is enabled.
+- Use **Skills → Scan** to review installed instructions or run `skills scan <name>`. The package scanner embeds all 42 upstream signatures. Updates and removal keep up to five private revisions in the workspace. Review `skills history <name>` and `skills rollback <name> <revision>`, then repeat with `--confirm <sha256>` to restore a reviewed revision in the disabled state.
 - [Scheduled tasks, MCP, channels and checkpoints](Integrations.md) describes the independent native adapters. Only one scheduler can own a profile at a time. Use `cron serve` or `serve` to process due jobs. Scheduled runs deny requests that need interactive approval. A stored MCP server must be explicitly trusted on connection.
 - [Inbox and background tasks](src/QwenPaw.Inbox/README.md) documents task ownership, artifacts and trace retention.
 - [Coding projects](src/QwenPaw.Coding/README.md) use the local Git executable. [Web search and page retrieval](src/QwenPaw.Web/README.md) are disabled by default.
 - [Browser automation](src/QwenPaw.Browser/README.md) uses an isolated Chromium profile for each chat. In **Connections → Browser**, choose a trusted executable and exact permitted origins. A grant lasts for this app session and every model action still needs approval. In the interactive CLI, repeat `--browser-origin https://example.org` for each origin on the `chat` command. Use `--show-browser` for handoffs, `/browser-resume` after your manual step and `/browser-close` to discard the chat’s browser.
-- Configure Telegram, Slack, Discord, Matrix, Mattermost, OneBot v11, DingTalk, Feishu/Lark, QQ Bot or WeCom under **Connections → Channels**. Enter exact sender and conversation IDs. A running listener sends replies automatically using a chat isolated from workspace tools. Run `channels list` for credential names. Use `channels configure <name> <senders> <conversations>` with comma-separated IDs. Matrix needs `--server` and `--bot-id`, Mattermost needs `--server` and OneBot needs `--bot-id` with an optional `--port`. Use `--lark` for the Lark service on the Feishu adapter. Start an authorized connection with `channels listen <name>`.
+- Configure Telegram, Slack, Discord, Matrix, Mattermost, OneBot v11, DingTalk, Feishu/Lark, QQ Bot, WeCom, [MQTT, WeChat Personal, Yuanbao or XiaoYi](Channels.md) under **Connections → Channels**. Enter exact sender and conversation IDs. A running listener sends replies automatically using a chat isolated from workspace tools. Run `channels list` for credential names. Use `channels configure <name> <senders> <conversations>` with comma-separated IDs. Matrix needs `--server` and `--bot-id`, Mattermost needs `--server` and OneBot needs `--bot-id` with an optional `--port`. Use `--lark` for the Lark service on the Feishu adapter. Start an authorized connection with `channels listen <name>`.
 - [Loopback API](src/QwenPaw.Api/README.md) lists implemented routes and compatibility limits. Set a private `QWENPAW_API_TOKEN` before using `serve`. Only the health endpoints allow anonymous access.
 
 ## Tests

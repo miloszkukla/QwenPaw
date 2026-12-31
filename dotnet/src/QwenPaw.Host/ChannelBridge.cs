@@ -8,7 +8,8 @@ using QwenPaw.Scroll;
 namespace QwenPaw.Host;
 
 public sealed record ChannelConfig(string Name, string[] Senders, string[] Conversations, bool RequireMention = true,
-    string? Server = null, string? BotId = null, int Port = 6199, bool FollowThreads = false, bool UseLark = false)
+    string? Server = null, string? BotId = null, int Port = 6199, bool FollowThreads = false, bool UseLark = false,
+    string? SubscribeTopic = null, string? PublishTopic = null, bool MqttAuth = false, string? AccountLabel = null)
 {
     public static IReadOnlyList<(string Id, string Title, string Credentials)> Platforms { get; } =
     [
@@ -21,7 +22,11 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
         ("dingtalk", "DingTalk", "DINGTALK_CLIENT_ID and DINGTALK_CLIENT_SECRET"),
         ("feishu", "Feishu / Lark", "FEISHU_APP_ID and FEISHU_APP_SECRET"),
         ("qq", "QQ Bot", "QQ_APP_ID and QQ_CLIENT_SECRET"),
-        ("wecom", "WeCom", "WECOM_BOT_ID and WECOM_SECRET")
+        ("wecom", "WeCom", "WECOM_BOT_ID and WECOM_SECRET"),
+        ("mqtt", "MQTT", "MQTT_USERNAME and MQTT_PASSWORD for authenticated brokers"),
+        ("wechat", "WeChat Personal · iLink", "WECHAT_BOT_TOKEN"),
+        ("yuanbao", "Yuanbao", "YUANBAO_APP_ID and YUANBAO_APP_SECRET"),
+        ("xiaoyi", "XiaoYi", "XIAOYI_AK, XIAOYI_SK and XIAOYI_AGENT_ID")
     ];
 
     public void Validate()
@@ -29,7 +34,19 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
         if (!Platforms.Any(p => p.Id == Name)) throw new ArgumentException("Unsupported messaging channel.");
         if (Senders.Concat(Conversations).Any(id => string.IsNullOrWhiteSpace(id) || id.Any(char.IsControl)))
             throw new ArgumentException("Choose exact sender and conversation IDs.");
-        if (Name is "matrix" or "mattermost")
+        if (AccountLabel != null && (string.IsNullOrWhiteSpace(AccountLabel) || AccountLabel.Length > 64 ||
+            AccountLabel.Any(char.IsControl)))
+            throw new ArgumentException("Choose a short non-secret account label.");
+        if (Name != "mqtt" && (SubscribeTopic != null || PublishTopic != null || MqttAuth))
+            throw new ArgumentException("Only MQTT supports topic filters and broker credentials.");
+        if (Name == "mqtt")
+        {
+            if (!Uri.TryCreate(Server, UriKind.Absolute, out var broker))
+                throw new ArgumentException("Use an mqtts:// broker URI or a local mqtt:// IP address.");
+            // Validate broker and topic routing without reading credentials or opening a socket.
+            using var check = new MqttChannel(new(Senders, Conversations), broker, SubscribeTopic!, PublishTopic!);
+        }
+        else if (Name is "matrix" or "mattermost")
         {
             if (!Uri.TryCreate(Server, UriKind.Absolute, out var uri) || uri.UserInfo != "" ||
                 uri.Query != "" || uri.Fragment != "" || uri.Host == "" ||
@@ -57,8 +74,12 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             "feishu" => Environment.GetEnvironmentVariable("FEISHU_APP_ID"),
             "qq" => Environment.GetEnvironmentVariable("QQ_APP_ID"),
             "wecom" => Environment.GetEnvironmentVariable("WECOM_BOT_ID"),
+            "yuanbao" => Environment.GetEnvironmentVariable("YUANBAO_APP_ID"),
+            "xiaoyi" => Environment.GetEnvironmentVariable("XIAOYI_AGENT_ID"),
+            "mqtt" => JsonSerializer.Serialize(new[] { SubscribeTopic, PublishTopic }),
             _ => BotId
         };
+        if (AccountLabel != null) identity = JsonSerializer.Serialize(new[] { identity, AccountLabel });
         if (Server == null && identity == null) return null;
         var service = UseLark ? "lark" : Name;
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
@@ -83,6 +104,11 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             "feishu" => new FeishuChannel(access, RequireMention, useLark: UseLark),
             "qq" => new QQChannel(access, RequireMention),
             "wecom" => new WeComChannel(access),
+            "mqtt" => new MqttChannel(access, new Uri(Server!), SubscribeTopic!, PublishTopic!,
+                usernameVariable: MqttAuth ? "MQTT_USERNAME" : null, passwordVariable: MqttAuth ? "MQTT_PASSWORD" : null),
+            "wechat" => new WeChatChannel(access),
+            "yuanbao" => new YuanbaoChannel(access, RequireMention),
+            "xiaoyi" => new XiaoYiChannel(access),
             _ => throw new ArgumentException("Unsupported messaging channel.")
         };
     }
@@ -97,13 +123,21 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
         if (message.Channel != channel.Name || string.IsNullOrWhiteSpace(message.Text) ||
             string.IsNullOrWhiteSpace(message.EventId) || string.IsNullOrWhiteSpace(message.SessionId))
             throw new InvalidOperationException("An incoming message must have a matching channel and identity.");
+        if (message.Channel == "wechat" && string.IsNullOrWhiteSpace(message.Target.ThreadId)) return;
+        var task = channel as XiaoYiChannel;
+        bool finishing = false;
         await _queue.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var session = account == null ? message.SessionId : account + ":" + message.SessionId;
             var key = "received:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
                 JsonSerializer.Serialize(new[] { agentId, message.Channel, session, message.SenderId, message.EventId }))));
-            if (host.Store.Setting(key) != null) return;
+            if (host.Store.Setting(key) != null)
+            {
+                finishing = true;
+                if (task != null) await task.FinishAsync(message.Target, XiaoYiOutcome.Completed, cancellationToken);
+                return;
+            }
             var chat = host.Store.FindChat(agentId, session, message.SenderId, message.Channel);
             if (chat == null)
             {
@@ -121,8 +155,24 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
             if (reply == null) throw new InvalidOperationException("The channel model produced no reply.");
             // Record the delivery claim before sending. A transport failure may represent partial delivery.
             host.Store.SetSetting(key, outcome.Id);
-            await channel.SendAsync(message.Target, EvictionIndex.VisibleText(reply), cancellationToken).ConfigureAwait(false);
-            host.RememberDestination(agentId, channel, message.Target, chat.Id);
+            var text = EvictionIndex.VisibleText(reply);
+            finishing = true;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                if (task != null) await task.FinishAsync(message.Target, XiaoYiOutcome.Completed, cancellationToken);
+                return;
+            }
+            await channel.SendAsync(message.Target, text, cancellationToken).ConfigureAwait(false);
+            if (message.Channel is not ("wechat" or "xiaoyi"))
+                host.RememberDestination(agentId, channel, message.Target, chat.Id);
+        }
+        catch (Exception ex) when (task != null && !finishing)
+        {
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await task.FinishAsync(message.Target,
+                ex is OperationCanceledException ? XiaoYiOutcome.Canceled : XiaoYiOutcome.Failed, cleanup.Token)
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            throw;
         }
         finally { _queue.Release(); }
     }

@@ -64,6 +64,7 @@ public sealed partial class Program
                     JobSchedule.Once(DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture))));
                 return;
             case ["serve"]:
+                host.StartSuggestions();
                 await host.Scheduler.RunAsync(token);
                 return;
             case [var action, var id] when host.Jobs(Agent.Id).Any(j => j.Job.Id == id):
@@ -122,6 +123,10 @@ public sealed partial class Program
         var mention = !Flag(list, "--no-mention");
         var follow = Flag(list, "--follow-threads");
         var lark = Flag(list, "--lark");
+        var subscribe = Option(list, "--subscribe");
+        var publish = Option(list, "--publish");
+        var mqttAuth = Flag(list, "--mqtt-auth");
+        var label = Option(list, "--account-label");
         switch (list)
         {
             case [] or ["list"]:
@@ -132,7 +137,7 @@ public sealed partial class Program
                 return;
             case ["configure", var name, var senders, var conversations]:
                 host.SaveChannel(agentId, new(name, Values(senders), Values(conversations), mention,
-                    server, account, port == null ? 6199 : int.Parse(port), follow, lark));
+                    server, account, port == null ? 6199 : int.Parse(port), follow, lark, subscribe, publish, mqttAuth, label));
                 return;
             case ["listen", var name]:
                 await host.ListenAsync(agentId, host.Channel(agentId, name), token);

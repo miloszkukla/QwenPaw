@@ -35,6 +35,42 @@ public sealed class RuntimeTests : IAsyncDisposable
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MandatoryApprovalsSurviveRoutineDecisionsAndDecisionTransportFailures(bool available)
+    {
+        int calls = 0;
+        await using var runtime = new PawRuntime(_root.FullName, _store, _loop, _ => _workspace)
+        {
+            CreateDecisionClient = _ => new(new("fixture", ReviewEnabled: true), (payload, _) =>
+            {
+                calls++;
+                if (!available) throw new HttpRequestException("offline");
+                var request = System.Text.Json.JsonElement.Parse(payload.Span);
+                var answers = request.GetProperty("questions").EnumerateObject().ToDictionary(p => p.Name,
+                    p => p.Name == "impact" ? (object)new
+                    {
+                        type = "choice", choice = "routine", confidence = .98,
+                        probabilities = new { read_only = .01, routine = .97, risky = .01, unclear = .01 }
+                    } : new { type = "noul", noul = .01 });
+                return Task.FromResult(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+                    new { model = "fixture", answers, usage = new { input_tokens = 20, output_tokens = 0 } }));
+            })
+        };
+        var live = runtime.Start(_chat.Id, "Write a report");
+        var approval = await WaitForApprovalAsync(live);
+        Assert.Equal(1, calls);
+        Assert.NotEmpty(approval.Warning!);
+        Assert.Equal(0, _workspace.Invocations);
+        Assert.True(runtime.Decide(_chat.Id, approval.RunId, approval.Id, false));
+        var result = await live.Completion.WaitAsync(Token);
+        Assert.Equal(RunState.Completed, result.State);
+        Assert.Equal(0, _workspace.Invocations);
+        Assert.Equal(available, result.UsageSlices!.Any(s => s.Purpose == "decision-review"));
+        Assert.Equal(available ? 40 : 20, result.Usage!.InputTokens);
+    }
+
+    [Theory]
     [InlineData(true, 12, 3)]
     [InlineData(false, 12, 3)]
     [InlineData(true, 2, 2)]

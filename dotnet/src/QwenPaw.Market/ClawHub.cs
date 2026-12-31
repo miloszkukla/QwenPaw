@@ -56,7 +56,11 @@ public sealed partial class SkillMarket
                 return null;
             var parts = link.AbsolutePath.Trim('/').Split('/');
             if (parts.Length == 3 && parts[1] == "skills" || parts.Length == 2 && parts[0] != "skills")
+            {
+                if (handle.Length != 0 && handle != parts[0])
+                    return null;
                 handle = parts[0];
+            }
             else if (parts.Length > 2)
                 return null;
             if (slug != "" && slug != parts[^1])

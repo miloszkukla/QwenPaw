@@ -125,10 +125,15 @@ public sealed partial class SkillMarket
     private static string Value(JsonElement element, string key)
     {
         var property = Field(element, key);
-        string text = property.ValueKind == JsonValueKind.String ? property.GetString()!.Trim() : "";
-        if (text.Length > 16 * 1024 || text.Any(c => c is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069'))
-            throw new InvalidDataException("Catalog metadata exceeds the text limit or contains directional controls.");
-        return text;
+        bool identity = key is "id" or "slug" or "version" or "sha256" or "handle" or "ownerHandle";
+        if (identity && property.ValueKind is not (JsonValueKind.String or JsonValueKind.Undefined))
+            throw new InvalidDataException("A catalog identifier, version or checksum is not text.");
+        string text = property.ValueKind == JsonValueKind.String ? property.GetString()! : "";
+        if (text.Length > 16 * 1024 || text.Any(Scanner.IsHidden) ||
+            text.Any(c => char.IsControl(c) && (identity || c is not ('\t' or '\r' or '\n'))) ||
+            identity && text != text.Trim())
+            throw new InvalidDataException("Invalid catalog metadata or unsafe characters.");
+        return text.Trim();
     }
 
     private static string First(params string[] values) => values.FirstOrDefault(x => x.Length != 0) ?? "";

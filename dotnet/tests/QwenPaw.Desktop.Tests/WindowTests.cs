@@ -132,6 +132,7 @@ public sealed class WindowTests
     [InlineData("Apps", "Agent queues", "View board")]
     [InlineData("Connections", "Browser", "Enable for this session")]
     [InlineData("Schedules", "Heartbeat", "Save heartbeat")]
+    [InlineData("Schedules", "Proactive", "Back to chat")]
     [InlineData("Connections", "Web tools", "Save web settings")]
     [InlineData("Connections", "Channels", "Start listener")]
     [InlineData("Connections", "Mailbox", "Save mailbox")]

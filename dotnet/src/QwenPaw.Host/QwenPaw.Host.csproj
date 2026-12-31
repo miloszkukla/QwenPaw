@@ -6,6 +6,7 @@
     <ProjectReference Include="../QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
     <ProjectReference Include="../QwenPaw.Creator/QwenPaw.Creator.csproj" />
     <ProjectReference Include="../QwenPaw.Data/QwenPaw.Data.csproj" />
+    <ProjectReference Include="../QwenPaw.Proactive/QwenPaw.Proactive.csproj" />
     <ProjectReference Include="../QwenPaw.Documents/QwenPaw.Documents.csproj" />
     <ProjectReference Include="../QwenPaw.Harness/QwenPaw.Harness.csproj" />
     <ProjectReference Include="../QwenPaw.Inbox/QwenPaw.Inbox.csproj" />

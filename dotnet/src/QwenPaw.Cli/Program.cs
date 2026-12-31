@@ -140,6 +140,12 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["compact", var id, .. var focus]:
                 Print(await host.ChatCommandAsync(host.Chat(id), "/compact " + string.Join(' ', focus), token));
                 return;
+            case ["decision", .. var decision]:
+                Decisions([.. decision]);
+                return;
+            case ["proactive", .. var proactive]:
+                await ProactiveAsync(proactive);
+                return;
             case ["scroll", .. var options]:
                 Scroll(options);
                 return;
@@ -280,6 +286,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats fork <id> <seq> [title]
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
+        decision show | clear | configure <loopback-url> <model> [--key-variable NAME]
+        decision review on|off | compaction on|off | limits <drop-probability> <preserve-recent> <preview-characters>
+        proactive <chat-id> [status|on|off|1-1440|check]   Suggestions go to the local inbox
         history <chat> [search <words>|expand <lo> <hi>|tool <call-id>|sessions] [--cursor <value>]
         files list [path] | read <path> | put <source> <path> | mkdir <path> | delete <path> --confirm
         documents tools on|off | read <path> | create <file> <title> <text> | draft <file> <draft.json>
@@ -299,6 +308,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         checkpoints gc [--compact] [--confirm <preview-token>] | reset [--confirm <preview-token>]
         skills list | show|enable|disable <skill> | add <name> <file.md> | delete <name> --confirm
         skills search <catalog> [query] | preview <zip> | install|update <zip> <sha256>
+        skills scan|history <name> | rollback <name> <revision> [--confirm <sha256>]
         memory list | search <words> | tags | links <path> | capture <chat> | digest <yyyy-MM-dd> | auto on|off
         memory dream <yyyy-MM-dd> [--model] [hint] | evidence <digest-path> [source-path]
         memory topics <all|personal|procedure|wiki> <words>
@@ -320,6 +330,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         heartbeat set <interval-or-cron> [--target main|inbox|last] [--timezone <zone>]
                       [--start HH:mm --end HH:mm] [--timeout <seconds>] [--enable]
         channels configure <channel> <sender-ids> <conversation-ids> [--server <url>] [--bot-id <id>]
+            [--account-label <public-label>] [--subscribe <filter> --publish <topic> [--mqtt-auth]]
                            [--port <port>] [--no-mention] [--follow-threads] [--lark]
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications

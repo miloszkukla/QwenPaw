@@ -22,6 +22,7 @@ public sealed partial class PawHost
         if (_scheduled != null) return;
         var scheduler = Scheduler;
         _scheduled = Task.Run(() => scheduler.RunAsync(_stop.Token));
+        StartSuggestions();
     }
 
     public ScheduledJob SaveJob(JobPlan plan, JobSchedule schedule, string? id = null, bool enabled = true,

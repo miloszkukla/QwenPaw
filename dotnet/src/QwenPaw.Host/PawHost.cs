@@ -44,7 +44,8 @@ public sealed partial class PawHost : IAsyncDisposable
     public static string DefaultRoot => Environment.GetEnvironmentVariable("QWENPAW_DOTNET_HOME") is { Length: > 0 } root
         ? root : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QwenPaw.NET");
 
-    public PawHost(string? root = null, IAgentLoop? loop = null, LocalModelFiles? custom = null)
+    public PawHost(string? root = null, IAgentLoop? loop = null, LocalModelFiles? custom = null,
+        TimeProvider? suggestionClock = null)
     {
         Root = Path.GetFullPath(root ?? DefaultRoot);
         Plugins = new(Path.Combine(Root, "plugins"), Path.Combine(Root, "plugin-state"));
@@ -65,9 +66,11 @@ public sealed partial class PawHost : IAsyncDisposable
             _scheduler = new(() => new(Path.Combine(Root, "jobs.json"), ExecuteJobAsync));
             Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
             {
-                AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint
+                AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
+                CreateDecisionClient = chat => DecisionModel(chat.AgentId) is { } settings ? new(settings) : null
             };
             Inbox = new(Root);
+            Proactive = new(Store, GenerateSuggestionAsync, PublishSuggestionAsync, suggestionClock);
             Tasks = new(Inbox, Store, Runtime);
             Board = new(Store, Runtime, Tasks);
             Teams = new(Store, Runtime, Tasks, Workspace);
@@ -241,6 +244,9 @@ public sealed partial class PawHost : IAsyncDisposable
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
             if (_scheduled != null)
                 try { await _scheduled.ConfigureAwait(false); }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
+            if (_suggestions != null)
+                try { await _suggestions.ConfigureAwait(false); }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
         }
         finally

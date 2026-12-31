@@ -127,8 +127,12 @@ public sealed partial class ManagementPage
             var mention = Toggle("Require a mention in groups", config.RequireMention);
             var follow = Toggle("Follow accepted threads without another mention", config.FollowThreads);
             var lark = Toggle("Connect through Lark", config.UseLark);
-            var server = Entry(config.Server, "https://example.org");
+            var server = Entry(config.Server, name == "mqtt" ? "mqtts://broker.example.org" : "https://example.org");
             var account = Entry(config.BotId, name == "matrix" ? "@bot:example.org" : "Numeric QQ account ID");
+            var label = Entry(config.AccountLabel, "Separate the chat history of each account");
+            var subscribe = Entry(config.SubscribeTopic, "devices/+/in");
+            var publish = Entry(config.PublishTopic, "devices/{client_id}/out");
+            var authenticate = Toggle("Use broker credentials", config.MqttAuth);
             var port = Entry(config.Port.ToString());
             var form = Stack(Columns(Field("Allowed sender IDs", senders), Field("Conversation IDs", conversations)));
             if (name is "mattermost" or "matrix") form.Children.Add(Field("Server URL", server));
@@ -137,10 +141,21 @@ public sealed partial class ManagementPage
                 form.Children.Add(Columns(Field("Bot account", account), Field("Loopback WebSocket port", port)));
             if (name == "feishu") form.Children.Add(lark);
             if (name == "wecom") form.Children.Add(Text("WeCom delivers messages addressed to this bot."));
+            else if (name == "mqtt")
+            {
+                form.Children.Add(Field("Broker URI", server));
+                form.Children.Add(Columns(Field("Subscribe topic", subscribe), Field("Reply topic", publish)));
+                form.Children.Add(authenticate);
+                form.Children.Add(Text("Use broker permissions to restrict who can publish to each device topic.", "muted"));
+            }
+            else if (name == "wechat") form.Children.Add(Text("Replies require a fresh iLink message context."));
+            else if (name == "xiaoyi") form.Children.Add(Text("Use the session ID in both allowlists."));
             else form.Children.Add(name == "mattermost" ? follow : mention);
+            form.Children.Add(Field("Account label · optional, no secrets", label));
             form.IsEnabled = owner == null;
             ChannelConfig Read() => new(name, Values(senders), Values(conversations), mention.IsChecked == true,
-                Optional(server), Optional(account), int.Parse(Value(port)), follow.IsChecked == true, lark.IsChecked == true);
+                Optional(server), Optional(account), int.Parse(Value(port)), follow.IsChecked == true, lark.IsChecked == true,
+                Optional(subscribe), Optional(publish), authenticate.IsChecked == true, Optional(label));
             var control = ActionButton(owner == null ? "Start listener" : "Stop listener", async () =>
             {
                 if (owner == null)

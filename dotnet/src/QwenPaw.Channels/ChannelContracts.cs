@@ -13,7 +13,7 @@ public sealed record IncomingMessage(
 
 public interface IChannelHandler
 {
-    /// <summary>Complete after accepting the message for processing. Failures prevent acknowledgement.</summary>
+    /// <summary>Complete after accepting the message for processing. Some protocols acknowledge receipt before this callback.</summary>
     Task HandleAsync(IncomingMessage message, CancellationToken cancellationToken);
 }
 
@@ -24,7 +24,7 @@ public interface ITextChannel : IDisposable
     /// <summary>Receives until cancellation or a transport or handler error. Use one receiver per bot.</summary>
     Task RunAsync(IChannelHandler handler, CancellationToken cancellationToken);
 
-    /// <summary>Returns the native message IDs in send order. A failure may follow a partial delivery.</summary>
+    /// <summary>Returns channel-specific receipts in send order. A failure may follow a partial delivery.</summary>
     Task<IReadOnlyList<string>> SendAsync(
         ChannelTarget target, string text, CancellationToken cancellationToken = default);
 }

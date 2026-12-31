@@ -104,6 +104,7 @@ public sealed partial class PawHost
             throw new InvalidOperationException("Finish or cancel the current goal or mission before replacing chat history.");
         token.ThrowIfCancellationRequested();
         await Browser.CloseAsync(chat.AgentId, chat.Id).ConfigureAwait(false);
+        Proactive.Clear(chat.AgentId, chat.Id);
         Store.ReplaceHistory(chat.Id, replacement);
         var advisor = ActiveAdvisor(chat) ?? new AdvisorSession(chat.AgentId, chat.Id, Path.Combine(Root, "advisor"));
         if (ActiveAdvisor(chat) != null || File.Exists(advisor.TranscriptPath)) advisor.Reset();

@@ -22,6 +22,11 @@ public sealed partial class ManagementPage
                 else preview = await market.PreviewArchiveAsync(path, Token);
                 await ReviewAsync(market, preview);
             }),
+            ActionButton("Revisions", async () =>
+            {
+                var name = await _shell.Actions.AskAsync("Skill revisions", "Current or removed package name", "");
+                if (!string.IsNullOrWhiteSpace(name)) await SkillHistoryAsync(market, name.Trim());
+            }),
             ActionButton("New skill", () => EditSkillAsync(null), "primary"))));
         if (Tabs("Installed", "Catalog") == "Catalog")
         {
@@ -41,8 +46,15 @@ public sealed partial class ManagementPage
                     if (!skill.Enabled)
                     {
                         string content = workspace.ReadSkill(skill.Name);
+                        var scan = SkillMarket.ScanMarkdown(content);
+                        if (scan.Blocked)
+                        {
+                            await WindowActions.DialogAsync(Owner, "Review required", ScanResults(scan), "Close");
+                            return;
+                        }
                         if (!await WindowActions.DialogAsync(Owner, "Enable " + skill.Name,
-                            Stack(Text("Review the instructions this agent will be able to use."), Selectable(content, true)), "Enable"))
+                            Stack(Text("Review the instructions this agent will be able to use."), ScanResults(scan),
+                                Selectable(content, true)), "Enable"))
                             return;
                         if (content != workspace.ReadSkill(skill.Name))
                             throw new IOException("The skill changed. Review it again.");
@@ -52,13 +64,17 @@ public sealed partial class ManagementPage
                 }, skill.Enabled ? "active" : null),
                     ActionButton("View", () => WindowActions.DialogAsync(Owner, skill.Name,
                         Selectable(workspace.ReadSkill(skill.Name), true), "Close"), "flat"));
+                actions.Children.Add(ActionButton("Scan", () => WindowActions.DialogAsync(Owner, "Skill scan",
+                    ScanResults(market.ScanInstalled(skill.Name)), "Close"), "flat"));
                 if (!skill.BuiltIn)
                 {
                     if (!skill.Managed) actions.Children.Add(ActionButton("Edit", () => EditSkillAsync(skill), "flat"));
+                    if (skill.Managed) actions.Children.Add(ActionButton("Revisions", () => SkillHistoryAsync(market, skill.Name)));
                     actions.Children.Add(ActionButton("Remove", async () =>
                     {
+                        var removal = skill.Managed ? market.PreviewRemoval(skill.Name) : null;
                         if (!await _shell.Actions.ConfirmAsync("Remove skill?", skill.Name, "Remove")) return;
-                        if (skill.Managed) market.Remove(skill.Name, skill.Revision);
+                        if (removal != null) market.Uninstall(removal);
                         else workspace.DeleteSkill(skill.Name);
                         await ReloadAsync();
                     }, "danger"));
@@ -119,7 +135,12 @@ public sealed partial class ManagementPage
                 {
                     using var download = SkillMarket.CreateCatalogClient();
                     var packages = new SkillMarket(Host.Workspace(_agentId), download);
-                    await ReviewAsync(packages, await packages.PreviewAsync(item, Token));
+                    var installed = packages.ListInstalled().SingleOrDefault(s => s.Managed &&
+                        s.Source == item.Source && s.Slug == item.Slug);
+                    var preview = item.UpdateAvailable && installed != null
+                        ? await packages.PreviewUpdateAsync(installed.Name, item, Token)
+                        : await packages.PreviewAsync(item, Token);
+                    await ReviewAsync(packages, preview);
                 });
                 return Card(Pair(Text(item.Name, "section"), review),
                     Text($"{item.Author} · {item.Version}" + (item.Installed ? " · Installed" : "")), Text(item.Description));
@@ -130,15 +151,38 @@ public sealed partial class ManagementPage
             ActionButton("Search catalog", () => SearchAsync((string)source.SelectedItem!, Value(query), 1), "primary")), list);
     }
 
+    private Control ScanResults(SkillScanReport scan) => Stack(
+        Text($"{scan.FilesScanned} files checked · {scan.Findings.Count} findings · {scan.HighestSeverity}", "label"),
+        ListItems(scan.Findings, f => Stack(Text($"{f.Severity} · {f.File} · line {f.Line} · {f.RuleId}"),
+            Text(f.Message), Text(f.Remediation, "muted")), "No rules matched. Check the instructions before enabling."));
+
+    private async Task SkillHistoryAsync(SkillMarket market, string name)
+    {
+        var versions = market.History(name);
+        if (versions.Count == 0) { _shell.Report("No earlier package revisions are available.", false); return; }
+        var labels = versions.Select(v => $"{v.CapturedUtc.LocalDateTime:g} · {v.Version} · {v.Revision[..12]}").ToArray();
+        var selected = Select(labels, labels[0]);
+        if (!await WindowActions.DialogAsync(Owner, name, Field("Earlier revision", selected), "Review")) return;
+        if (selected.SelectedIndex >= 0)
+            await ReviewAsync(market, market.PreviewRollback(name, versions[selected.SelectedIndex].Revision));
+    }
+
     private async Task ReviewAsync(SkillMarket market, SkillPreview preview)
     {
         Token.ThrowIfCancellationRequested();
         var body = Stack(Text(preview.Description), Text($"{preview.Source} · {preview.Version}"),
-            Selectable(preview.Sha256, true), Text(string.Join(", ", preview.Files)));
+            Selectable(preview.Sha256, true), Text(string.Join(", ", preview.Files)), ScanResults(preview.Scan));
         foreach (var warning in preview.Warnings) body.Children.Add(Text(warning, "error"));
         body.Children.Add(Selectable(preview.Markdown, true));
-        if (!await WindowActions.DialogAsync(Owner, preview.Name, body, preview.IsUpdate ? "Update" : "Install")) return;
-        if (preview.IsUpdate) market.Update(preview);
+        var action = preview.IsRollback ? "Restore revision" : preview.IsUpdate ? "Update" : "Install";
+        if (preview.Scan.Blocked)
+        {
+            await WindowActions.DialogAsync(Owner, "Blocked · " + preview.Name, body, "Close");
+            return;
+        }
+        if (!await WindowActions.DialogAsync(Owner, preview.Name, body, action)) return;
+        if (preview.IsRollback) market.Rollback(preview);
+        else if (preview.IsUpdate) market.Update(preview);
         else market.Install(preview);
         _tab = "Installed";
         await ReloadAsync("Skill installed. Enable it after reviewing the instructions.");

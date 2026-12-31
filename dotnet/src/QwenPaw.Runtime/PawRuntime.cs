@@ -42,6 +42,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     public TimeSpan ApprovalTimeout { get; init; } = TimeSpan.FromMinutes(5);
     public Func<ChatSpec, CancellationToken, Task>? AfterTurn { get; init; }
     public Action<ChatSpec, RunInfo>? Committed { get; init; }
+    public Func<ChatSpec, Decisions.DecisionClient?>? CreateDecisionClient { get; init; }
     public IReadOnlyList<LiveRun> Active => _active.Values.ToArray();
 
     public PawRuntime(string profile, IPawStore store, IAgentLoop loop, Func<AgentProfile, IWorkspace> workspace,
@@ -193,10 +194,13 @@ public sealed partial class PawRuntime : IAsyncDisposable
             var loopOptions = LoopOptions.Load(_store, agent.Id);
             var repetition = loopOptions.Repetition ? new RepetitionGate() : null;
             var allowed = options.AllowedTools?.ToHashSet(StringComparer.Ordinal);
+            using var decisions = options.Interactive && options.EnableTools && agent.ToolsEnabled &&
+                options.IncludeWorkspace && allowed == null && chat is { Channel: "console", Source: "chat", UserId: "local" }
+                ? CreateDecisionClient?.Invoke(chat) : null;
             var scroll = settings.Enabled && options.EnableTools && agent.ToolsEnabled &&
                 allowed?.Contains(RecallHistory.Definition.Name) != false &&
                 agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true
-                ? new ScrollContextManager(_store, chat, settings) : null;
+                ? new ScrollContextManager(_store, chat, settings) { DecisionModel = decisions } : null;
             var tools = new Dictionary<string, ToolBinding>(StringComparer.Ordinal);
             if (agent.ToolsEnabled && options.EnableTools && workspace != null)
             {
@@ -239,6 +243,15 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 _store.SaveRun(updated);
                 run.Update(s => s with { Info = updated });
             }
+
+            void DecisionCost(TokenUsage? cost, string purpose)
+            {
+                if (cost != null && decisions != null)
+                    Usage(cost, new("piccolo-local", "Decision model", ProviderKind.OpenAI,
+                        decisions.Options.BaseUrl ?? "", decisions.Options.Model), purpose);
+            }
+            if (scroll != null && decisions != null)
+                scroll.SelectionCompleted = result => DecisionCost(result.Usage, "decision-compaction");
 
             var advisor = options.Advice is { } selection
                 ? await BeginAdvisingAsync(selection, run, chat, Usage, token).ConfigureAwait(false) : null;
@@ -328,11 +341,21 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         var review = workspace?.Tools.Any(t => t.Name == call.Name) == true
                             ? workspace.Review(call) : null;
                         if (review?.Blocked == true) return Denied(review.Message ?? "Blocked by policy.");
-                        if (binding.Definition.RequiresApproval || call.Name == "execute_shell_command")
+                        bool requiresApproval = binding.Definition.RequiresApproval || call.Name == "execute_shell_command";
+                        string? caution = review?.Message;
+                        if (review != null && decisions?.Options.ReviewEnabled == true)
+                        {
+                            run.Update(s => s with { Status = $"Reviewing {call.Name}…" });
+                            var result = await decisions.ReviewAsync(call, requiresApproval, stop).ConfigureAwait(false);
+                            DecisionCost(result.Usage, "decision-review");
+                            requiresApproval |= result.RequiresApproval;
+                            if (requiresApproval) caution = (caution == null ? "" : caution + "\n") + result.Reason;
+                        }
+                        if (requiresApproval)
                         {
                             if (!options.Interactive) return Denied("This tool requires interactive approval.");
                             var approval = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
-                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), review?.Message);
+                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), caution);
                             if (!await run.AskAsync(approval, _store.SaveRun, stop).ConfigureAwait(false))
                                 return Denied("Permission declined or expired. Do not retry this action.");
                         }
