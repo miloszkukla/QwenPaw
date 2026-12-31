@@ -1,0 +1,91 @@
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using QwenPaw.Desktop.ViewModels;
+using QwenPaw.Desktop.Views;
+using QwenPaw.Host;
+
+namespace QwenPaw.Desktop;
+
+public partial class MainWindow : Window
+{
+    public ShellModel Model { get; private set; } = null!;
+
+    public MainWindow() => InitializeComponent();
+
+    public MainWindow(PawHost host) : this()
+    {
+        Model = new(host, new WindowActions(this));
+        DataContext = Model;
+        Model.PropertyChanged += ModelChanged;
+        Model.FocusRequested += ChatView.FocusComposer;
+        Model.ScrollRequested += ChatView.ScrollToLatest;
+        SizeChanged += (_, e) => Adapt(e.NewSize.Width);
+        AddHandler(KeyDownEvent, Shortcut, RoutingStrategies.Tunnel);
+        Opened += (_, _) =>
+        {
+            Adapt(Bounds.Width);
+            ChatView.FocusComposer();
+            ChatView.ScrollToLatest(true);
+            try { host.StartSchedules(); }
+            catch (IOException) { Model.Report("Schedules are already open in another process."); }
+        };
+        Closed += (_, _) => Model.Dispose();
+    }
+
+    private void Adapt(double width)
+    {
+        bool narrow = width < 910;
+        Navigation.DisplayMode = narrow ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+        if (Model.Compact != narrow)
+        {
+            Model.Compact = narrow;
+            Model.SidebarOpen = !narrow;
+        }
+        Details.DisplayMode = width < (Model.SidebarOpen ? 1180 : 960)
+            ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+    }
+
+    private void ModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Model.SidebarOpen)) Adapt(Bounds.Width);
+        if (e.PropertyName != nameof(Model.Page)) return;
+        Section.Content = Model.Page switch
+        {
+            "Chat" => null,
+            _ => new ManagementPage(Model)
+        };
+    }
+
+    private void Shortcut(object? sender, KeyEventArgs e)
+    {
+        var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        if (e.KeyModifiers == command)
+        {
+            switch (e.Key)
+            {
+                case Key.N: Model.NewChat(); break;
+                case Key.K:
+                    Model.SidebarOpen = true;
+                    Dispatcher.UIThread.Post(() => (Navigation.Pane as Sidebar)?.FocusSearch());
+                    break;
+                case Key.B: Model.SidebarOpen = !Model.SidebarOpen; break;
+                case Key.OemComma: Model.Navigate("Settings"); break;
+                default: return;
+            }
+        }
+        else if (e.Key == Key.Escape)
+        {
+            if (Model.InspectorOpen) Model.InspectorOpen = false;
+            else if (Model.Compact && Model.SidebarOpen) Model.SidebarOpen = false;
+            else if (Model.InChat && Model.Busy) Model.StopCommand.Execute(null);
+            else if (!Model.InChat) Model.Navigate("Chat");
+            else return;
+        }
+        else return;
+        e.Handled = true;
+    }
+}

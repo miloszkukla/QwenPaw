@@ -1,0 +1,280 @@
+using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using QwenPaw.Core;
+using QwenPaw.Desktop.Views;
+using QwenPaw.Host;
+using QwenPaw.Scroll;
+
+[assembly: AvaloniaTestApplication(typeof(QwenPaw.Desktop.Tests.TestApplication))]
+
+namespace QwenPaw.Desktop.Tests;
+
+public static class TestApplication
+{
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+        .WithInterFont()
+        .UseSkia()
+        .UseHarfBuzz()
+        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+}
+
+public sealed class WindowTests
+{
+    [AvaloniaTheory]
+    [InlineData(800, 620, false)]
+    [InlineData(1280, 820, false)]
+    [InlineData(1280, 820, true)]
+    [InlineData(1920, 1080, false)]
+    public async Task WelcomeIsReadyForKeyboardInput(int width, int height, bool dark)
+    {
+        await WithWindowAsync(async (window, _) =>
+        {
+            window.Width = width;
+            window.Height = height;
+            window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            await DrawAsync(window, $"welcome-{width}" + (dark ? "-dark" : ""));
+            Assert.Equal(width >= 910, window.Model.SidebarOpen);
+            Assert.True(window.Model.Welcome);
+            var composer = Element<TextBox>(window, "ComposerInput");
+            Assert.True(composer.IsEffectivelyVisible);
+            Assert.True(composer.Bounds.Width > 320);
+            composer.Focus();
+            window.KeyTextInput("A keyboard request");
+            Assert.Equal("A keyboard request", window.Model.Draft);
+            Assert.True(Element<Button>(window, "Send").IsEnabled);
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Shift);
+            window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Shift);
+            Assert.True(window.Model.Welcome);
+            Assert.Contains('\n', window.Model.Draft);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task ChatStreamsPersistsForksAndRetainsDrafts()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var model = window.Model;
+            model.ChooseProviderCommand.Execute(host.Provider("codex"));
+            model.Draft = "Summarize the project milestones";
+            await model.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !model.Busy);
+            Assert.False(model.Error, model.Notice);
+            Assert.Equal(2, model.Messages.Count);
+            var reply = model.Messages.Last();
+            Assert.Contains("Ready for review", reply.Content);
+            Assert.DoesNotContain("⟦", reply.Content);
+            Assert.Contains("⟦", reply.Raw.Text);
+            await DrawAsync(window, "chat");
+            var rendered = Assert.Single(window.GetVisualDescendants().OfType<MessageMarkdown>(), t => t.IsEffectivelyVisible);
+            Assert.Contains(rendered.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                block => block.Inlines?.OfType<Run>().Any(r => r.Text == "Ready for review") == true && block.FontSize > 15);
+            var original = model.Chat!;
+            model.Draft = "Keep this draft";
+            model.NewChat();
+            Assert.True(model.Welcome);
+            Assert.Equal("", model.Draft);
+            model.SelectChat(original);
+            Assert.Equal("Keep this draft", model.Draft);
+            model.ForkCommand.Execute(model.Messages.Last());
+            Assert.NotEqual(original.Id, model.Chat!.Id);
+            Assert.Equal(original.Id, model.Chat.ParentChatId);
+            Assert.Equal("", model.Draft);
+            Assert.Equal(2, model.Messages.Count);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task ScrollPanelCanCompactAndRecoverArchivedText()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var chat = host.CreateChat("default", "Project decision", "codex");
+            new ScrollOptions(GenerateSummaries: false).Save(host.Store, "default");
+            host.Store.Append(chat.Id, new(Role.User, "Please save the project code ORCHID-31415."));
+            host.Store.Append(chat.Id, new(Role.Assistant, "Saved.\n⟦ project code | saved ⟧"));
+            host.Store.Append(chat.Id, new(Role.User, "Show me the next step."));
+            host.Store.Append(chat.Id, new(Role.Assistant, "Review the release checklist."));
+            window.Model.SelectChat(chat);
+            window.Model.ToggleContextCommand.Execute(null);
+            var panel = window.Model.Context;
+            await panel.CompactCommand.ExecuteAsync(null);
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Equal(2, panel.State.EvictedRows);
+            panel.Search = "1-2";
+            panel.RecallCommand.Execute("expand");
+            Assert.Contains("ORCHID-31415", panel.Results);
+            Assert.DoesNotContain("session_id=", panel.Results);
+            Assert.DoesNotContain("⟦", panel.Results);
+            Assert.Equal(4, host.Store.History(chat.Id).Count);
+            await DrawAsync(window, "scroll");
+        });
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Workspace", "Checkpoints", "Take snapshot")]
+    [InlineData("Workspace", "Memory", "Capture chat")]
+    [InlineData("Connections", "Web tools", "Save web settings")]
+    [InlineData("Connections", "Channels", "Start listener")]
+    [InlineData("Connections", "Plugins", "Copy path")]
+    [InlineData("Skills", "Catalog", "Search catalog")]
+    [InlineData("Inbox", "Unread", "Mark all as read")]
+    public async Task SwitchesToSecondaryView(string page, string tab, string expected)
+    {
+        await WithWindowAsync(async (window, _) =>
+        {
+            window.Width = 800;
+            window.Height = 650;
+            window.Model.Navigate(page);
+            await DrawAsync(window, "compact-" + page);
+            var view = Assert.Single(window.GetVisualDescendants().OfType<ManagementPage>());
+            var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == tab);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await DrawAsync(window, "tab-" + tab.Replace(' ', '-'));
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(),
+                b => b.Content?.ToString() == expected && b.IsEffectivelyVisible);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task ChatOnlyHasNoToolsOrWorkspaceAndDoesNotMutateTheAgent()
+    {
+        var loop = new MockLoop();
+        await WithWindowAsync(async (window, host) =>
+        {
+            var shell = window.Model;
+            shell.ChooseProviderCommand.Execute(host.Provider("codex"));
+            await host.Workspace(shell.Agent.Id).WriteMemoryAsync("UNRELATED_SENTINEL", TestContext.Current.CancellationToken);
+            window.UpdateLayout();
+            var toggle = Element<Button>(window, "ToggleTools");
+            var point = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Assert.True(shell.PlainChat);
+            shell.Draft = "A short request";
+            await shell.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !shell.Busy);
+            Assert.False(shell.Error, shell.Notice);
+            Assert.Empty(loop.Last!.Tools);
+            Assert.Null(loop.Last.RefreshContext);
+            Assert.DoesNotContain(loop.Last.History, x => x.Text.Contains("UNRELATED_SENTINEL"));
+            Assert.True(host.CurrentAgent.ToolsEnabled);
+        }, loop);
+    }
+
+    [AvaloniaFact]
+    public async Task EarlierMessagesRemainReachableBeyondTheStorePageSize()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var chat = host.CreateChat("default", "A long chat");
+            await Task.Run(() =>
+            {
+                for (int i = 0; i < 1007; i++) host.Store.Append(chat.Id, new(Role.User, "Message " + i));
+            }, TestContext.Current.CancellationToken);
+            window.Model.SelectChat(chat);
+            Assert.Equal(50, window.Model.Messages.Count);
+            for (int i = 0; i < 20; i++) window.Model.MoreMessagesCommand.Execute(null);
+            Assert.False(window.Model.HasPrevious);
+            Assert.Equal(1007, window.Model.Messages.Count);
+            Assert.Equal("Message 0", window.Model.Messages[0].Content);
+            Assert.Equal("Message 1006", window.Model.Messages[^1].Content);
+        });
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Models")]
+    [InlineData("Agents")]
+    [InlineData("Workspace")]
+    [InlineData("Inbox")]
+    [InlineData("Skills")]
+    [InlineData("Connections")]
+    [InlineData("Schedules")]
+    [InlineData("Coding")]
+    [InlineData("Settings")]
+    public async Task ManagementPagesRender(string page)
+    {
+        await WithWindowAsync(async (window, _) =>
+        {
+            window.Model.Navigate(page);
+            await DrawAsync(window, page.ToLowerInvariant());
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.Equal(page, window.Model.Page);
+            window.Model.Navigate("Chat");
+            Assert.True(window.Model.InChat);
+        });
+    }
+
+    private static T Element<T>(Window window, string name) where T : Control =>
+        window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == name);
+
+    private static async Task UntilAsync(Func<bool> done)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(15));
+        while (!done()) await Task.Delay(20, limit.Token);
+    }
+
+    private static async Task DrawAsync(Window window, string name)
+    {
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        window.UpdateLayout();
+        using var bitmap = window.CaptureRenderedFrame();
+        Assert.NotNull(bitmap);
+        if (Environment.GetEnvironmentVariable("QWENPAW_SCREENSHOTS") is { Length: > 0 } directory)
+        {
+            Directory.CreateDirectory(directory);
+            bitmap.Save(Path.Combine(directory, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        }
+    }
+
+    private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, MockLoop? loop = null)
+    {
+        var root = Directory.CreateTempSubdirectory("paw-ui-test-");
+        try
+        {
+            await using var host = new PawHost(root.FullName, loop ?? new MockLoop());
+            var window = new MainWindow(host);
+            try
+            {
+                window.Show();
+                await test(window, host);
+            }
+            finally { window.Close(); }
+        }
+        finally { root.Delete(true); }
+    }
+
+    private sealed class MockLoop : IAgentLoop
+    {
+        public TurnRequest? Last { get; private set; }
+        public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>([provider.Model]);
+
+        public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            Last = request;
+            if (request.RefreshContext != null) await request.RefreshContext(false, cancellationToken);
+            const string response = "## Ready for review\n\nThe release checklist has three items.\n\n" +
+                "- Verify the local model\n- Review the workspace changes\n- Test history recall after restart\n\n" +
+                "Use **Scroll** to inspect what was archived.\n⟦ project milestones | release checklist ⟧";
+            yield return new(TurnEventKind.Text, response[..19]);
+            await Task.Yield();
+            yield return new(TurnEventKind.Text, response[19..]);
+            yield return new(TurnEventKind.Usage, Usage: new(3100, 63));
+            yield return new(TurnEventKind.Message, Message: new(Role.Assistant, response));
+        }
+    }
+}

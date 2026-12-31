@@ -1,0 +1,91 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using QwenPaw.Core;
+using QwenPaw.Desktop.ViewModels;
+using QwenPaw.Host;
+
+namespace QwenPaw.Desktop;
+
+public sealed class WindowActions(Window owner) : IWindowActions
+{
+    public Task<bool> ConfirmAsync(string title, string message, string confirm) =>
+        DialogAsync(owner, title, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, confirm);
+
+    public async Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false)
+    {
+        var input = new TextBox
+        {
+            Text = value, MinHeight = multiline ? 180 : 38, TextWrapping = TextWrapping.Wrap,
+            AcceptsReturn = multiline
+        };
+        AutomationProperties.SetName(input, label);
+        input.AttachedToVisualTree += (_, _) => { input.Focus(); input.SelectAll(); };
+        var body = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = label }, input } };
+        return await DialogAsync(owner, title, body, "Save", !multiline) ? input.Text : null;
+    }
+
+    public static async Task<bool> DialogAsync(Window owner, string title, Control body, string verb, bool defaultAction = false)
+    {
+        var dialog = new Window
+        {
+            Title = title, Width = 510, MaxHeight = Math.Max(400, Math.Min(owner.Bounds.Height - 40, 780)),
+            MinWidth = 390, SizeToContent = SizeToContent.Height, CanResize = true,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Icon = owner.Icon
+        };
+        var cancel = new Button { Content = "Cancel", IsCancel = true, IsVisible = verb != "Close" };
+        var accept = new Button { Content = verb, Classes = { "primary" }, IsDefault = defaultAction, IsCancel = verb == "Close" };
+        cancel.Click += (_, _) => dialog.Close(false);
+        accept.Click += (_, _) => dialog.Close(true);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10,
+            HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, accept } };
+        var scroll = new ScrollViewer { Content = body, MaxHeight = dialog.MaxHeight - 170 };
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(24), Spacing = 20,
+            Children = { new TextBlock { Text = title, Classes = { "section" } }, scroll, buttons }
+        };
+        return await dialog.ShowDialog<bool>(owner);
+    }
+
+    public async Task CopyAsync(string text)
+    {
+        var clipboard = owner.Clipboard ?? throw new InvalidOperationException("The clipboard is unavailable.");
+        await clipboard.SetTextAsync(text);
+    }
+
+    public async Task<IReadOnlyList<Attachment>> PickFilesAsync()
+    {
+        var selection = await owner.StorageProvider.OpenFilePickerAsync(new()
+        {
+            Title = "Attach files", AllowMultiple = true
+        });
+        var result = new List<Attachment>();
+        foreach (var file in selection)
+        {
+            using (file)
+            await using (var stream = await file.OpenReadAsync())
+                result.Add(await PawHost.AttachmentAsync(file.Name, stream, default));
+        }
+        return result;
+    }
+
+    public async Task<bool> SaveAsync(string name, string text)
+    {
+        using var selection = await owner.StorageProvider.SaveFilePickerAsync(new()
+        {
+            SuggestedFileName = name, Title = "Save file", ShowOverwritePrompt = true
+        });
+        if (selection == null) return false;
+        await using var stream = await selection.OpenWriteAsync();
+        if (stream.CanSeek) stream.SetLength(0);
+        await using var writer = new StreamWriter(stream);
+        await writer.WriteAsync(text);
+        return true;
+    }
+}

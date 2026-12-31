@@ -2,6 +2,8 @@
 
 This branch contains a native C# port in this directory. The existing upstream checkout supplies the Qwen tokenizer data, provider catalog, agent templates, bundled skills and branding at build time. Keep the whole repository when building. The native runtime has no Python, Node.js or AgentScope dependency.
 
+![Avalonia desktop with the Scroll inspector open on an archived conversation](images/scroll.png)
+
 ## Quick start
 
 Install a .NET 11 SDK and run these commands from the repository root.
@@ -9,11 +11,22 @@ Install a .NET 11 SDK and run these commands from the repository root.
 ```sh
 cd dotnet
 dotnet build QwenPaw.slnx -c Release
+dotnet run --project src/QwenPaw.Desktop -c Release
 dotnet run --project src/QwenPaw.Cli -c Release -- init
 dotnet run --project src/QwenPaw.Cli -c Release -- help
 ```
 
 The first launch creates a separate local profile under the platform's local application data directory in `QwenPaw.NET`. Pass `--profile <directory>` or set `QWENPAW_DOTNET_HOME` to select another one. Keep profiles private. Databases, workspaces, job payloads, checkpoints and exports can contain personal data.
+
+### Desktop
+
+Open **Models** to download QwenPaw-Flash 2B, use your existing Codex login, or set up another provider. Pick an agent from the top left. Use **Context** in chat to inspect Scroll, search earlier conversations, recover a tool result, or request compaction. **Workspace** includes files, memory notes, daily digests and checkpoints.
+
+The composer starts with the agent's configured tools. **Chat only** temporarily omits tools, automatic workspace context and Scroll. Prior chat messages, including earlier tool results, remain conversation history. Use a new chat for a clean start. From the CLI, use `chat --no-tools "Reply with a short greeting."` for the same behavior. This is especially useful on a CPU where processing a large tool catalog can take longer than producing the answer.
+
+Use Enter to send, Shift+Enter for another line and Escape to stop a response. Ctrl+N creates a chat, Ctrl+K focuses search, Ctrl+B toggles the sidebar and Ctrl+, opens settings. Use Command on macOS. Choose System, Light or Dark under **Settings**.
+
+![New conversation in dark mode](images/welcome.png)
 
 ### Model setup
 
@@ -56,6 +69,9 @@ The default trigger is 80% of estimated model context. Scroll pre-trims old tool
 ### Data and integrations
 
 - [Storage and migration](src/QwenPaw.Storage/README.md) covers chat import from an upstream agent directory, interrupted runs and SQLite backups. Use `import <upstream-workspace>` after selecting the destination agent. The `backup` and `restore` commands transfer the conversation database only.
+- [Profile transfer](src/QwenPaw.Portability/README.md) covers full exports, verification and restore to a fresh folder. In **Settings**, choose **Import a QwenPaw workspace** to review an upstream data directory before copying it. The CLI equivalent is `profile preview <source>` followed by `profile migrate <source> <new-directory> <reviewed-fingerprint>`.
+- [Agent Client Protocol](src/QwenPaw.Acp/README.md) runs over stdio with `acp serve`. Use `acp run` only with a trusted executable.
+- [Local tool plugins](src/QwenPaw.Plugins/README.md) require trust for a specific package revision and a separate grant for each tool. Python SDK plugins require a native adapter.
 - [Workspace](src/QwenPaw.Workspace/README.md), [memory](src/QwenPaw.Memory/README.md) and [skills](src/QwenPaw.Market/README.md) explain file guards, linked notes, opt-in capture and skill review. Approved shell commands run with host OS permissions. Shell access starts disabled.
 - [Scheduled tasks, MCP, channels and checkpoints](Integrations.md) describes the independent native adapters. Only one scheduler can own a profile at a time. Use `cron serve` or `serve` to process due jobs. Scheduled runs deny requests that need interactive approval. A stored MCP server must be explicitly trusted on connection.
 - [Inbox and background tasks](src/QwenPaw.Inbox/README.md) documents task ownership, artifacts and trace retention.

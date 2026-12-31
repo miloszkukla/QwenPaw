@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>../../../scripts/pack/assets/icon.ico</ApplicationIcon>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../QwenPaw.Host/QwenPaw.Host.csproj" />
+    <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />
+    <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />
+    <ProjectReference Include="../QwenPaw.Portability/QwenPaw.Portability.csproj" />
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Lucide.Avalonia" Version="0.2.37" />
+    <PackageReference Include="Markdig" Version="1.8.0" />
+    <PackageReference Include="XamlMcp.Avalonia" Version="1.0.0" Condition="'$(Configuration)' == 'Debug'" />
+    <AvaloniaResource Include="../../../console/public/qwenpaw.png" Link="Assets/qwenpaw.png" />
+    <AvaloniaResource Include="../../../scripts/pack/assets/icon.ico" Link="Assets/icon.ico" />
+  </ItemGroup>
+</Project>

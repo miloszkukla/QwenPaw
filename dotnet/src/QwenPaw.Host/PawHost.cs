@@ -7,6 +7,7 @@ using QwenPaw.Core;
 using QwenPaw.Inbox;
 using QwenPaw.Local;
 using QwenPaw.Memory;
+using QwenPaw.Plugins;
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
 using QwenPaw.Storage;
@@ -32,6 +33,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public InboxStore Inbox { get; }
     public BackgroundTasks Tasks { get; }
     public ModelRouter Models { get; }
+    public PluginCatalog Plugins { get; }
     public JobScheduler Scheduler => _scheduler.Value;
     public static string DefaultRoot => Environment.GetEnvironmentVariable("QWENPAW_DOTNET_HOME") is { Length: > 0 } root
         ? root : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QwenPaw.NET");
@@ -39,6 +41,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public PawHost(string? root = null, IAgentLoop? loop = null, LocalModelFiles? custom = null)
     {
         Root = Path.GetFullPath(root ?? DefaultRoot);
+        Plugins = new(Path.Combine(Root, "plugins"), Path.Combine(Root, "plugin-state"));
         Store = new(Root);
         Models = new(Root, custom);
         try
@@ -190,6 +193,7 @@ public sealed partial class PawHost : IAsyncDisposable
         if (_disposed) return;
         _disposed = true;
         await _stop.CancelAsync().ConfigureAwait(false);
+        await DrainChannelsAsync().ConfigureAwait(false);
         try
         {
             if (_scheduled != null)

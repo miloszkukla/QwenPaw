@@ -1,0 +1,35 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using QwenPaw.Core;
+using QwenPaw.Scroll;
+
+namespace QwenPaw.Desktop.ViewModels;
+
+public sealed class MessageModel(ChatMessage message, ShellModel shell) : ObservableObject
+{
+    public ShellModel Shell => shell;
+    public ChatMessage Raw { get; private set; } = message;
+    public string Id => Raw.Id;
+    public bool IsUser => Raw.Role == Role.User;
+    public bool IsAssistant => Raw.Role == Role.Assistant;
+    public bool IsTool => Raw.Role == Role.Tool;
+    public bool HasCalls => Raw.ToolCalls?.Length > 0;
+    public bool HasAttachments => Raw.Attachments?.Length > 0;
+    public bool HasText => Content.Length > 0;
+    public bool HasMarkdown => IsAssistant && !Raw.IsPartial && HasText;
+    public string? Markdown => HasMarkdown ? Content : null;
+    public bool HasReasoning => !string.IsNullOrWhiteSpace(Raw.Reasoning);
+    public bool CanFork => !Raw.IsPartial && !HasCalls && !IsTool;
+    public bool Interrupted => Raw.IsPartial && !shell.Busy;
+    public string Content => EvictionIndex.VisibleText(Raw);
+    public string AttachmentNames => string.Join(" · ", Raw.Attachments?.Select(a => a.Name) ?? []);
+    public string ToolLabel => (Raw.IsError ? "Error · " : "") + (Raw.ToolName ?? "Tool result");
+    public string Calls => string.Join("\n", Raw.ToolCalls?.Select(call => call.Name + "  " + call.Arguments) ?? []);
+    public string Time => Raw.CreatedAt.ToLocalTime().ToString("t");
+    public string Name => IsUser ? "You" : shell.Agent.Name;
+
+    public void Update(ChatMessage message)
+    {
+        Raw = message;
+        OnPropertyChanged(string.Empty);
+    }
+}

@@ -1,0 +1,111 @@
+using System.ComponentModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using QwenPaw.Core;
+using QwenPaw.Desktop.ViewModels;
+
+namespace QwenPaw.Desktop.Views;
+
+public partial class ChatPage : UserControl
+{
+    private ShellModel? _model;
+    private ScrollViewer? _scroll;
+    private bool _follow = true;
+    private bool _pending;
+
+    public ChatPage()
+    {
+        InitializeComponent();
+        Input.AddHandler(KeyDownEvent, ComposerKey, RoutingStrategies.Tunnel);
+        Transcript.AddHandler(ScrollViewer.ScrollChangedEvent, Reading, RoutingStrategies.Bubble);
+        DataContextChanged += (_, _) =>
+        {
+            if (_model != null) _model.PropertyChanged -= Changed;
+            _model = DataContext as ShellModel;
+            if (_model != null) _model.PropertyChanged += Changed;
+            ArrangeComposer();
+        };
+        SizeChanged += (_, args) =>
+        {
+            bool small = args.NewSize.Height < 620;
+            Mascot.Width = Mascot.Height = small ? 58 : 88;
+            WelcomePanel.Margin = new Thickness(16, 4, 16, small ? 14 : 28);
+            Suggestions.IsVisible = _model?.Welcome == true && args.NewSize.Height > 500 && args.NewSize.Width > 570;
+            Input.MaxHeight = Math.Clamp(args.NewSize.Height / 4, 68, 170);
+        };
+    }
+
+    private void Changed(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ShellModel.Welcome)) ArrangeComposer();
+    }
+
+    private void ArrangeComposer()
+    {
+        var welcome = _model?.Welcome == true;
+        Body.RowDefinitions[2].Height = welcome ? new GridLength(0.82, GridUnitType.Star) : GridLength.Auto;
+        Suggestions.IsVisible = welcome && Bounds.Height > 500 && Bounds.Width > 570;
+    }
+
+    private void ComposerKey(object? sender, KeyEventArgs e)
+    {
+        if (_model == null || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None) return;
+        e.Handled = true;
+        if (_model.CanSend) _model.SendCommand.Execute(null);
+    }
+
+    public void FocusComposer() => Dispatcher.UIThread.Post(() =>
+    {
+        if (IsEffectivelyVisible && _model?.Archived == false)
+        {
+            Input.Focus();
+            Input.CaretIndex = Input.Text?.Length ?? 0;
+        }
+    }, DispatcherPriority.Input);
+
+    private void Reading(object? sender, ScrollChangedEventArgs e)
+    {
+        _scroll ??= Transcript.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (_scroll == null || e.Source != _scroll || e.OffsetDelta.Y == 0) return;
+        _follow = _scroll.Extent.Height - _scroll.Offset.Y - _scroll.Viewport.Height < 36;
+    }
+
+    public void ScrollToLatest(bool force)
+    {
+        if (force) _follow = true;
+        if (_pending || !_follow) return;
+        _pending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _pending = false;
+            if (!_follow || _model?.Messages.LastOrDefault() is not { } last) return;
+            Transcript.ScrollIntoView(last);
+            _scroll ??= Transcript.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            _scroll?.ScrollToEnd();
+        }, DispatcherPriority.Loaded);
+    }
+
+    private void SelectProvider(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ProviderProfile provider })
+        {
+            ModelPicker.Flyout?.Hide();
+            _model?.ChooseProviderCommand.Execute(provider);
+        }
+    }
+
+    private void ManageModels(object? sender, RoutedEventArgs e)
+    {
+        ModelPicker.Flyout?.Hide();
+        _model?.Navigate("Models");
+    }
+
+    private void RemoveFile(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: Attachment file }) _model?.RemoveFileCommand.Execute(file);
+    }
+}

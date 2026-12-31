@@ -1,0 +1,193 @@
+using Avalonia.Controls;
+using QwenPaw.Core;
+using QwenPaw.Host;
+using QwenPaw.Local;
+using QwenPaw.Providers;
+
+namespace QwenPaw.Desktop.Views;
+
+public sealed partial class ManagementPage
+{
+    private CancellationTokenSource? _download;
+
+    private void Models()
+    {
+        var options = ModelRouter.Templates.Where(p => p.Id != ModelRouter.Local.Id).ToArray();
+        var preset = Select(options.Select(p => p.Name), options[0].Name);
+        var local = Host.Models;
+        var installer = local.Installer;
+        Add(Pair(Text("Model providers", "title"), ActionButton("Add provider", () => EditProviderAsync(null), "primary")));
+        if (!local.IsReady)
+        {
+            var progress = new ProgressBar { IsVisible = false, Minimum = 0, Maximum = 1 };
+            var indicator = Text(installer.IsSupported
+                ? $"{installer.DownloadSize / 1e9:0.00} GB · Runs on this computer. The download includes llama.cpp."
+                : "This platform needs a custom llama-server executable and GGUF model.");
+            var stop = ActionButton("Cancel download", () => _download?.Cancel());
+            stop.IsVisible = false;
+            var install = ActionButton("Download model", async () =>
+            {
+                using var source = CancellationTokenSource.CreateLinkedTokenSource(Token);
+                _download = source;
+                progress.IsVisible = stop.IsVisible = true;
+                try
+                {
+                    var updates = new Progress<LocalProgress>(value =>
+                    {
+                        indicator.Text = $"{value.Stage} · {value.Fraction:P0}";
+                        progress.Value = value.Fraction;
+                    });
+                    await installer.InstallAsync(updates, source.Token);
+                    await ReloadAsync("Local model installed.");
+                }
+                finally
+                {
+                    _download = null;
+                    progress.IsVisible = stop.IsVisible = false;
+                    if (source.IsCancellationRequested) indicator.Text = "Download stopped. You can resume it here.";
+                }
+            }, "primary");
+            install.IsEnabled = installer.IsSupported && !local.HasCustomFiles;
+            Add(Card(Text("QwenPaw-Flash 2B", "section"), indicator, progress, Row(install, stop)));
+        }
+
+        foreach (var p in Host.Store.Providers())
+        {
+            var chosen = _shell.Provider.Id == p.Id;
+            var use = ActionButton(chosen ? "Selected" : "Use model", () =>
+            {
+                _shell.ChooseProviderCommand.Execute(p);
+                if (!_shell.Error) _shell.Navigate("Chat");
+            }, chosen ? "active" : null);
+            use.IsEnabled = !chosen && (p.Id != ModelRouter.Local.Id || local.IsReady);
+            var actions = Row(use);
+            string info = p.Kind == ProviderKind.Codex
+                ? "Uses the signed-in Codex CLI and its account allowance. Sends the selected chat context to Codex."
+                : p.Id == ModelRouter.Local.Id ? (local.IsReady ? "Local inference ready" : "Download required")
+                : $"{p.Kind} · {p.BaseUrl}" + (p.KeyVariable == null ? "" :
+                    $" · {p.KeyVariable} " + (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(p.KeyVariable)) ? "missing" : "set"));
+            if (p.Id != ModelRouter.Local.Id)
+            {
+                actions.Children.Add(ActionButton("Edit", () => EditProviderAsync(p)));
+                if (p.Kind != ProviderKind.Codex)
+                    actions.Children.Add(ActionButton("Discover", async () =>
+                    {
+                        var models = await Host.Models.ListModelsAsync(p, Token);
+                        if (models.Count == 0) throw new InvalidOperationException("No models were returned.");
+                        var choice = Select(models, models.Contains(p.Model) ? p.Model : models[0]);
+                        if (await WindowActions.DialogAsync(Owner, p.Name, Field("Model", choice), "Save"))
+                        {
+                            Host.SaveProvider(p with { Model = (string)choice.SelectedItem! });
+                            await ReloadAsync();
+                        }
+                    }, "flat"));
+                if (p.Id != ModelRouter.Codex.Id)
+                    actions.Children.Add(ActionButton("Remove", async () =>
+                    {
+                        if (!await _shell.Actions.ConfirmAsync("Remove provider?", p.Name, "Remove")) return;
+                        Host.Store.DeleteProvider(p.Id);
+                        await ReloadAsync();
+                    }, "danger"));
+            }
+            Add(Card(Pair(Text(p.Name, "section"), Text(p.Model, "label")), Text(info), actions));
+        }
+        Add(Card(Text("Provider catalog", "section"), Pair(preset, ActionButton("Set up", () =>
+            EditProviderAsync(options.First(p => p.Name == (string)preset.SelectedItem!))))));
+    }
+
+    private async Task EditProviderAsync(ProviderProfile? original)
+    {
+        var known = original != null && Host.Store.Providers().Any(p => p.Id == original.Id);
+        var current = original ?? new("", "", ProviderKind.OpenAI, "", "");
+        bool codex = current.Kind == ProviderKind.Codex;
+        var id = Entry(current.Id, "my-provider");
+        id.IsReadOnly = known;
+        var name = Entry(current.Name);
+        var kind = Select(Enum.GetNames<ProviderKind>().Where(k => codex || k != "Codex"), current.Kind.ToString());
+        var url = Entry(current.BaseUrl, "https://example.org/v1");
+        var key = Entry(current.KeyVariable, "PROVIDER_API_KEY");
+        var model = Entry(current.Model, "Model ID");
+        var context = Entry(current.ContextSize.ToString());
+        var output = Entry(current.MaxTokens.ToString());
+        var effort = Entry(current.ReasoningEffort, "max");
+        var tier = Entry(current.ServiceTier, "fast");
+        var form = Stack(Columns(Field("ID", id), Field("Display name", name)), Field("Model", model));
+        if (codex) form.Children.Add(Columns(Field("Reasoning", effort), Field("Service tier", tier)));
+        else
+        {
+            form.Children.Add(Field("Protocol", kind));
+            form.Children.Add(Field("Base URL", url));
+            form.Children.Add(Field("Key environment variable", key));
+            form.Children.Add(Text("Enter the variable name only. Keep the key in your environment."));
+            if (ProviderCatalog.Models(current.Id) is { Count: > 0 } choices)
+            {
+                var picks = Select(choices, current.Model);
+                picks.SelectionChanged += (_, _) => model.Text = picks.SelectedItem?.ToString();
+                form.Children.Add(Field("Catalog models", picks));
+            }
+        }
+        form.Children.Add(Columns(Field("Context tokens", context), Field("Output tokens", output)));
+        if (!await WindowActions.DialogAsync(Owner, known ? "Edit provider" : "Add provider", form, "Save")) return;
+        if (!known && Host.Store.Providers().Any(p => p.Id == Value(id)))
+            throw new ArgumentException("This ID already exists. Edit the existing provider.");
+        Host.SaveProvider(current with
+        {
+            Id = Value(id), Name = Value(name), Kind = Enum.Parse<ProviderKind>((string)kind.SelectedItem!),
+            BaseUrl = Value(url), Model = Value(model), KeyVariable = Optional(key),
+            ContextSize = int.Parse(Value(context)), MaxTokens = int.Parse(Value(output)),
+            ReasoningEffort = Optional(effort), ServiceTier = Optional(tier)
+        });
+        await ReloadAsync("Provider saved.");
+    }
+
+    private void Agents()
+    {
+        Add(Pair(Text("Agents", "title"), ActionButton("New agent", () => EditAgentAsync(null), "primary")));
+        foreach (var profile in Host.Store.Agents())
+        {
+            var current = profile.Id == _agentId;
+            var select = ActionButton(current ? "Selected" : "Switch", () => _shell.SelectAgent(profile.Id),
+                current ? "active" : null);
+            select.IsEnabled = !current;
+            var actions = Row(select, ActionButton("Edit", () => EditAgentAsync(profile)));
+            if (!current && profile.Id != "default")
+                actions.Children.Add(ActionButton("Delete", async () =>
+                {
+                    if (!await _shell.Actions.ConfirmAsync("Delete agent?",
+                        $"Delete {profile.Name} and its chats? Workspace files remain on disk.", "Delete")) return;
+                    Host.Store.DeleteAgent(profile.Id);
+                    await ReloadAsync();
+                }, "danger"));
+            Add(Card(Pair(Text(profile.Name, "section"), Text(profile.Id, "label")), Text(profile.Instructions),
+                Text(Host.Provider(profile.ProviderId).Name + " · " + Host.Provider(profile.ProviderId).Model), actions));
+        }
+    }
+
+    private async Task EditAgentAsync(AgentProfile? original)
+    {
+        var profile = original ?? new("", "", PawHost.DefaultInstructions, Agent.ProviderId);
+        var name = Entry(profile.Name);
+        var id = Entry(profile.Id, "research");
+        id.IsReadOnly = original != null;
+        var instructions = Entry(profile.Instructions, lines: 5);
+        var options = Host.Store.Providers().Select(p => p.Id).ToArray();
+        var model = Select(options, profile.ProviderId);
+        var fallback = Select(["None", .. options], profile.FallbackProviderId ?? "None");
+        var tools = Toggle("Enable tools, including Scroll recall", profile.ToolsEnabled);
+        var shell = Toggle("Offer shell commands with approval", profile.ShellEnabled);
+        var disabled = Entry(string.Join(", ", profile.DisabledTools ?? []), "Comma-separated tool IDs");
+        var steps = Entry(profile.MaxSteps.ToString());
+        var form = Stack(Columns(Field("ID", id), Field("Name", name)), Field("Instructions", instructions),
+            Columns(Field("Provider", model), Field("Fallback", fallback)), Field("Model step limit", steps),
+            tools, shell, Text("Approved shell commands run with your OS permissions."), Field("Disabled tools", disabled));
+        if (!await WindowActions.DialogAsync(Owner, original == null ? "Create agent" : "Edit agent", form, "Save")) return;
+        Host.SaveAgent(profile with
+        {
+            Id = Value(id), Name = Value(name), Instructions = Value(instructions), ProviderId = (string)model.SelectedItem!,
+            FallbackProviderId = fallback.SelectedIndex == 0 ? null : (string?)fallback.SelectedItem,
+            ToolsEnabled = tools.IsChecked == true, ShellEnabled = shell.IsChecked == true, MaxSteps = int.Parse(Value(steps)),
+            DisabledTools = Value(disabled).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        }, original == null);
+        await ReloadAsync("Agent saved.");
+    }
+}

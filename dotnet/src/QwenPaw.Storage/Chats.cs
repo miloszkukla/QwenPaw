@@ -112,6 +112,22 @@ public sealed partial class PawStore
             """, row => new HistoryRow(row.GetInt64(0), Decode<ChatMessage>(row.GetString(1))),
             chatId, fromSeq, toSeq).ToArray());
 
+    // Keep an independent read snapshot so consumers can stop early, without
+    // holding the writer lock or materializing an entire conversation.
+    public IEnumerable<HistoryRow> Scan(string chatId, long fromSeq = 1, long toSeq = long.MaxValue,
+        bool newestFirst = false)
+    {
+        var path = Read(_ => _connection.DataSource);
+        RejectDatabaseLinks(path);
+        using var snapshot = Database.Open(path, Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly);
+        var sql = "SELECT seq, payload FROM messages WHERE chat_id = $1 AND seq BETWEEN $2 AND $3 ORDER BY seq" +
+            (newestFirst ? " DESC" : "");
+        foreach (var row in new Database(snapshot).Query(sql,
+            record => new HistoryRow(record.GetInt64(0), Decode<ChatMessage>(record.GetString(1))),
+            chatId, fromSeq, toSeq))
+            yield return row;
+    }
+
     public IReadOnlyList<ChatMessage> HistoryPage(string chatId, string? beforeMessageId = null, int limit = 100)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);

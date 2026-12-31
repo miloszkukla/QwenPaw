@@ -1,0 +1,246 @@
+using CommunityToolkit.Mvvm.Input;
+using QwenPaw.Core;
+using QwenPaw.Runtime;
+
+namespace QwenPaw.Desktop.ViewModels;
+
+public sealed partial class ShellModel
+{
+    [RelayCommand]
+    private void Prompt(string text)
+    {
+        Draft = text;
+        FocusRequested?.Invoke();
+    }
+
+    [RelayCommand] private void RemoveFile(Attachment file) => Attachments.Remove(file);
+
+    [RelayCommand]
+    private Task AddFilesAsync() => GuardAsync(async () =>
+    {
+        var key = DraftKey;
+        var picked = await Actions.PickFilesAsync();
+        if (key != DraftKey) return;
+        if (picked.Count + Attachments.Count > 10) throw new ArgumentException("Attach up to ten files.");
+        foreach (var file in picked) Attachments.Add(file);
+    });
+
+    [RelayCommand]
+    private void MoreMessages() => Guard(() =>
+    {
+        if (Chat == null || !HasPrevious || Messages.Count == 0) return;
+        var before = Host.Store.HistoryPage(Chat.Id, Messages[0].Id, limit: 51);
+        HasPrevious = before.Count > 50;
+        for (int i = before.Count - 1; i >= (HasPrevious ? 1 : 0); i--)
+            Messages.Insert(0, new(before[i], this));
+    });
+
+    private void LoadMessages(bool reset = false)
+    {
+        if (reset) Messages.Clear();
+        var items = Chat == null ? [] : Host.Store.HistoryPage(Chat.Id, limit: 51);
+        int skip = items.Count > 50 ? 1 : 0;
+        int offset = 0;
+        if (skip > 0 && !reset)
+        {
+            for (int i = Messages.Count - 1; i >= 0; i--)
+                if (Messages[i].Id == items[skip].Id) { offset = i; break; }
+        }
+        if (offset == 0) HasPrevious = skip > 0;
+        for (int i = skip; i < items.Count; i++)
+        {
+            int index = offset + i - skip;
+            var raw = items[i];
+            if (index < Messages.Count && Messages[index].Id == raw.Id)
+            {
+                if (Messages[index].Raw != raw) Messages[index].Update(raw);
+            }
+            else
+            {
+                while (Messages.Count > index) Messages.RemoveAt(Messages.Count - 1);
+                Messages.Add(new(raw, this));
+            }
+        }
+        while (Messages.Count > offset + items.Count - skip) Messages.RemoveAt(Messages.Count - 1);
+    }
+
+    [RelayCommand]
+    private async Task SendAsync()
+    {
+        if (!CanSend) return;
+        await GuardAsync(async () =>
+        {
+            var input = Draft.Trim();
+            Report(null);
+            if (!HasFiles && input.StartsWith('/'))
+            {
+                if (input == "/new") { Draft = ""; NewChat(); return; }
+                var answer = await Host.ChatCommandAsync(Chat ?? ChatSpec.Create(Agent.Id), input, Lifetime);
+                if (answer != null)
+                {
+                    if (Draft.Trim() == input) Draft = "";
+                    Refresh();
+                    Context.Show(answer);
+                    InspectorOpen = true;
+                    return;
+                }
+            }
+            if (ShowSetup) { Navigate("Models"); return; }
+            var key = DraftKey;
+            Chat ??= Host.CreateChat(Agent.Id);
+            var options = PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) : null;
+            var run = Host.Runtime.Start(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
+            _drafts.Remove(key);
+            Draft = "";
+            Attachments.Clear();
+            _run = run;
+            Busy = true;
+            Status = "Preparing context…";
+            Host.Store.SetSetting("last-chat:" + Agent.Id, Chat.Id);
+            ShowArchived = false;
+            Refresh();
+            LoadMessages();
+            ScrollRequested?.Invoke(true);
+            Observe(run);
+        });
+    }
+
+    private void Observe(LiveRun run)
+    {
+        var info = run.Snapshot.Info;
+        if (_observing.GetValueOrDefault(info.ChatId) == info.Id) return;
+        _observing[info.ChatId] = info.Id;
+        _ = GuardAsync(() => WatchAsync(run, Lifetime));
+    }
+
+    private async Task WatchAsync(LiveRun run, CancellationToken token)
+    {
+        var info = run.Snapshot.Info;
+        int saved = -1;
+        try
+        {
+            await foreach (var frame in run.WatchAsync(token))
+            {
+                if (token.IsCancellationRequested) return;
+                if (_run != run)
+                {
+                    if (frame.IsTerminal || frame.Approval != null) UpdateSidebar();
+                    continue;
+                }
+                Approval = frame.Approval;
+                Status = frame.Status;
+                if (frame.IsTerminal)
+                {
+                    _run = null;
+                    Busy = false;
+                    LoadMessages();
+                    Refresh();
+                    if (frame.Info.State == RunState.Failed) Report(frame.Info.Error ?? "The model request failed.");
+                    else if (frame.Info.State == RunState.Cancelled) Report("Stopped", false);
+                    ScrollRequested?.Invoke(false);
+                    break;
+                }
+                if (saved != frame.Messages)
+                {
+                    LoadMessages();
+                    saved = frame.Messages;
+                    Context.RefreshUsage();
+                    OnPropertyChanged(nameof(ContextLabel));
+                }
+                if (frame.Partial is { } partial)
+                {
+                    if (Messages.LastOrDefault()?.Id == partial.Id) Messages[^1].Update(partial);
+                    else Messages.Add(new(partial, this));
+                }
+                ScrollRequested?.Invoke(false);
+                if (frame.Partial != null) await Task.Delay(32, token);
+            }
+        }
+        finally
+        {
+            if (_observing.GetValueOrDefault(info.ChatId) == info.Id) _observing.Remove(info.ChatId);
+        }
+    }
+
+    [RelayCommand]
+    private void Stop()
+    {
+        if (_run?.Snapshot.Info is { } info) Host.Runtime.Stop(info.ChatId, info.Id);
+    }
+
+    [RelayCommand]
+    private void Decide(string action)
+    {
+        if (Approval is not { } approval) return;
+        if (!Host.Tasks.Decide(approval, action == "allow"))
+            Report("This request is no longer waiting for approval.");
+        Approval = null;
+    }
+
+    [RelayCommand]
+    private Task RenameAsync() => GuardAsync(async () =>
+    {
+        if (Chat is not { } target) return;
+        string? value = await Actions.AskAsync("Rename chat", "Title", target.Name);
+        if (string.IsNullOrWhiteSpace(value)) return;
+        Host.Store.SaveChat(Host.Chat(target.Id) with { Name = value.Trim() });
+        Refresh();
+    });
+
+    [RelayCommand]
+    private void Pin() => Guard(() =>
+    {
+        if (Chat == null) return;
+        Host.Store.SaveChat(Chat with { Pinned = !Chat.Pinned });
+        Refresh();
+    });
+
+    [RelayCommand]
+    private void Archive() => Guard(() =>
+    {
+        if (Chat == null) return;
+        Host.Store.SaveChat(Chat with { Archived = !Chat.Archived });
+        if (!Chat.Archived) NewChat();
+        else { ShowArchived = false; Refresh(); }
+    });
+
+    [RelayCommand]
+    private Task DeleteChatAsync() => GuardAsync(async () =>
+    {
+        if (Chat is not { } target || !await Actions.ConfirmAsync("Delete chat?",
+                $"This permanently removes “{target.Name}” and its Scroll history.", "Delete")) return;
+        Host.Store.DeleteChat(target.Id);
+        _drafts.Remove(target.Id);
+        if (Chat?.Id == target.Id) SelectChat(null, save: false);
+        else Refresh();
+    });
+
+    [RelayCommand]
+    private Task ExportAsync() => GuardAsync(async () =>
+    {
+        if (Chat is { } chat && await Actions.SaveAsync("conversation.md", Host.ExportChat(chat.Id)))
+            Report("Conversation exported.", false);
+    });
+
+    [RelayCommand]
+    private void Fork(MessageModel item) => Guard(() =>
+    {
+        if (Chat == null) return;
+        var child = Host.Store.Fork(Chat.Id, item.Id, "Fork of " + Chat.Name);
+        SelectChat(child);
+    });
+
+    [RelayCommand]
+    private Task CopyAsync(MessageModel item) => GuardAsync(async () =>
+    {
+        await Actions.CopyAsync(item.Content);
+        Report("Copied to clipboard.", false);
+    });
+
+    [RelayCommand]
+    private void Reuse(MessageModel item)
+    {
+        Draft = item.Content;
+        FocusRequested?.Invoke();
+    }
+}

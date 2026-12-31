@@ -1,6 +1,7 @@
 using System.Globalization;
 using QwenPaw.Core;
 using QwenPaw.Host;
+using QwenPaw.Runtime;
 using QwenPaw.Scroll;
 
 namespace QwenPaw.Cli;
@@ -11,6 +12,11 @@ public sealed partial class Program
     {
         var id = Option(args, "--chat");
         var provider = Option(args, "--provider");
+        bool plain = args.Remove("--no-tools");
+        var options = new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
+            EnableTools: !plain, IncludeWorkspace: !plain);
+        if (plain && args.Contains("--trust-mcp"))
+            throw new ArgumentException("Cannot connect an MCP server in a tools-off conversation.");
         if (provider != null) host.Provider(provider);
         var chat = id != null ? host.Chat(id) : host.CreateChat(Agent.Id, providerId: provider);
         if (id != null && provider != null && chat.ProviderId != provider)
@@ -30,7 +36,7 @@ public sealed partial class Program
         }
         if (args.Count > 0 || files.Count > 0)
         {
-            await SendAsync(chat, string.Join(" ", args), files.Count == 0 ? null : [.. files]);
+            await SendAsync(chat, string.Join(" ", args), files.Count == 0 ? null : [.. files], options);
             return;
         }
 
@@ -48,18 +54,18 @@ public sealed partial class Program
                 Console.Error.WriteLine($"Chat {chat.Id}");
                 continue;
             }
-            await SendAsync(chat, input, null);
+            await SendAsync(chat, input, null, options);
         }
     }
 
-    private async Task SendAsync(ChatSpec chat, string prompt, Attachment[]? files)
+    private async Task SendAsync(ChatSpec chat, string prompt, Attachment[]? files, RunOptions options)
     {
         if (files == null && await host.ChatCommandAsync(chat, prompt, token) is { } command)
         {
             Print(command);
             return;
         }
-        var run = host.Runtime.Start(chat.Id, prompt, files, new(Interactive: !Console.IsInputRedirected));
+        var run = host.Runtime.Start(chat.Id, prompt, files, options);
         using var cancel = token.Register(() => host.Runtime.Stop(chat.Id, run.Snapshot.Info.Id));
         int seen = 0;
         var written = new Dictionary<string, int>();

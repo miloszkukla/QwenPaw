@@ -31,6 +31,10 @@ public sealed partial class Program
                 host.SaveAgent(Agent with { ShellEnabled = On(value) });
                 Json(Agent);
                 return;
+            case ["tools", var value]:
+                host.SaveAgent(Agent with { ToolsEnabled = On(value) });
+                Json(Agent);
+                return;
             case ["delete", var id, "--confirm"] when id != "default" && Store.Agents().Count > 1:
                 Store.DeleteAgent(host.Agent(id).Id);
                 return;

@@ -7,6 +7,7 @@
     <ProjectReference Include="../QwenPaw.Local/QwenPaw.Local.csproj" />
     <ProjectReference Include="../QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
     <ProjectReference Include="../QwenPaw.Memory/QwenPaw.Memory.csproj" />
+    <ProjectReference Include="../QwenPaw.Plugins/QwenPaw.Plugins.csproj" />
     <ProjectReference Include="../QwenPaw.Providers/QwenPaw.Providers.csproj" />
     <ProjectReference Include="../QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
     <ProjectReference Include="../QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />

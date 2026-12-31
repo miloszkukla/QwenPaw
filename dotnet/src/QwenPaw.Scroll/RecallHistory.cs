@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using System.Security.Cryptography;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -34,7 +34,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
 
     public static ToolDefinition Definition { get; } = new("recall_history",
         "Read verbatim history. expand: lo..hi in this chat. search: words (AND, OR), optional dates, k matches with complete user turns. " +
-        "recall_tool: exact tool_call_id. days_between: ISO dates. Continue using the same parameters and returned cursor. " +
+        "recall_tool: exact tool_call_id and optional result seq for repeated IDs. days_between: ISO dates. Continue using the same parameters and returned cursor. " +
         "Do not repeat a page. Search excludes the current turn. Use sessions to find past conversations.",
         """
         {"type":"object","properties":{
@@ -91,7 +91,14 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         return chats.OrderByDescending(c => c.Id == current.Id).ThenByDescending(c => c.UpdatedAt);
     }
 
-    public RecallPage Read(RecallQuery query, CancellationToken token = default)
+    public RecallPage Read(RecallQuery query, CancellationToken token = default) =>
+        ReadCore(query, false, false, token);
+
+    /// <summary>A local reader sees chat names and message text. Keep the model wire format separate.</summary>
+    public RecallPage ReadForDisplay(RecallQuery query, bool includeCurrentTurn, CancellationToken token = default) =>
+        ReadCore(query, true, includeCurrentTurn, token);
+
+    private RecallPage ReadCore(RecallQuery query, bool display, bool includeCurrentTurn, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (query.K is < 1 or > 100) throw new ArgumentException("k must be from 1 to 100.");
@@ -102,13 +109,14 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
             if (query.Inclusive) delta += delta >= 0 ? 1 : -1;
             return new($"days_between({query.Start}, {query.End}, inclusive={query.Inclusive}) = {delta}");
         }
-        var result = new StringBuilder();
+        using var result = new RecallRenderer(current.Id, query, options.RecallPageBytes, display);
         Attachment[]? media = null;
         switch (query.Op)
         {
             case "sessions":
                 foreach (var chat in Scope(query).Take(query.K))
-                    result.AppendLine($"{chat.UpdatedAt:O} agent_id={chat.AgentId} session_id={chat.SessionId} {chat.Name}");
+                    result.AppendLine(display ? $"{chat.Name} · {chat.UpdatedAt.LocalDateTime:g}" :
+                        $"{chat.UpdatedAt:O} agent_id={chat.AgentId} session_id={chat.SessionId} {chat.Name}");
                 break;
             case "expand":
                 var lo = query.Lo ?? query.Seq;
@@ -118,10 +126,10 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 var targets = query.SessionId == null && !query.AllAgents && query.AgentId == null
                     ? [current] : Scope(query).ToArray();
                 foreach (var chat in targets)
-                    foreach (var row in store.Rows(chat.Id, lo.Value, hi.Value))
+                    foreach (var row in store.Scan(chat.Id, lo.Value, hi.Value))
                     {
                         token.ThrowIfCancellationRequested();
-                        if (!row.Message.IsPartial) WriteRow(result, chat, row);
+                        if (!row.Message.IsPartial) WriteRow(result, chat, row, display);
                     }
                 break;
             case "recall_tool":
@@ -130,29 +138,46 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 foreach (var chat in Scope(query))
                 {
                     token.ThrowIfCancellationRequested();
-                    var rows = store.Rows(chat.Id);
-                    var output = rows.LastOrDefault(r => r.Message.Role == Role.Tool &&
-                        r.Message.ToolCallId == query.ToolCallId && (query.Seq == null || r.Seq == query.Seq));
+                    HistoryRow? output = null, input = null;
+                    foreach (var row in store.Scan(chat.Id, toSeq: query.Seq ?? long.MaxValue, newestFirst: true))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (row.Message.IsPartial) continue;
+                        if (output == null)
+                        {
+                            if (query.Seq != null && row.Seq < query.Seq) break;
+                            if (row.Message.Role == Role.Tool && row.Message.ToolCallId == query.ToolCallId)
+                                output = row;
+                        }
+                        else if (row.Message.Role == Role.User) break;
+                        else if (row.Message.ToolCalls?.Any(c => c.Id == query.ToolCallId) == true)
+                        {
+                            input = row;
+                            break;
+                        }
+                    }
                     if (output == null) continue;
-                    var input = rows.LastOrDefault(r => r.Seq < output.Seq &&
-                        r.Message.ToolCalls?.Any(c => c.Id == query.ToolCallId) == true);
-                    if (input != null) WriteRow(result, chat, input);
-                    WriteRow(result, chat, output);
+                    if (input != null) WriteRow(result, chat, input, display);
+                    WriteRow(result, chat, output, display);
                     if (query.Cursor == null) media = output.Message.Attachments;
                     break;
                 }
                 break;
             case "search":
-                Search(query, result, token);
+                Search(query, result, display, includeCurrentTurn, token);
                 break;
             default:
                 throw new ArgumentException("Expected expand, search, recall_tool, days_between or sessions.");
         }
-        var data = result.Length == 0 ? "No recorded history matched this request." : result.ToString();
-        return Page(data, query, media);
+        try { return result.Finish(media); }
+        catch (InvalidDataException) when (query.Cursor != null)
+        {
+            _requested.TryRemove(JsonSerializer.Serialize(query with { Cursor = null }), out _);
+            throw;
+        }
     }
 
-    private void Search(RecallQuery query, StringBuilder result, CancellationToken token)
+    private void Search(RecallQuery query, RecallRenderer result, bool display, bool includeCurrentTurn, CancellationToken token)
     {
         if (query.CreatedOn != null && (query.CreatedFrom != null || query.CreatedTo != null))
             throw new ArgumentException("Use created_on or a range.");
@@ -178,27 +203,55 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         }
 
         int hits = 0;
+        var elapsed = Stopwatch.StartNew();
         foreach (var chat in Scope(query))
         {
             token.ThrowIfCancellationRequested();
-            var rows = store.Rows(chat.Id);
-            int i = rows.Count;
-            bool skip = chat.Id == current.Id;
-            while (i > 0)
+            bool skip = chat.Id == current.Id && !includeCurrentTurn;
+            List<HistoryRow> turn = [];
+            long bytes = 0;
+            bool CommitTurn()
+            {
+                if (turn.Count == 0) return false;
+                turn.Reverse();
+                var matched = turn.Where(Match).Select(row => row.Seq).ToArray();
+                if (matched.Length > 0)
+                {
+                    result.AppendLine(display ? $"{chat.Name} · matched {string.Join(", ", matched)}" :
+                        $"[turn seq {turn[0].Seq}-{turn[^1].Seq} · matched {string.Join(", ", matched)}]");
+                    foreach (var row in turn) WriteRow(result, chat, row, display);
+                    hits++;
+                }
+                turn.Clear();
+                bytes = 0;
+                return hits >= query.K;
+            }
+
+            foreach (var row in store.Scan(chat.Id, newestFirst: true))
             {
                 token.ThrowIfCancellationRequested();
-                int upper = i;
-                while (i > 0 && rows[--i].Message.Role != Role.User) { }
-                if (skip) { skip = false; continue; }
-                var turn = rows.Skip(i).Take(upper - i).Where(r => !r.Message.IsPartial &&
-                    r.Message.ToolName is not ("recall_history" or "recall_history_python") &&
-                    r.Message.ToolCalls?.Any(c => c.Name is "recall_history" or "recall_history_python") != true).ToArray();
-                var matched = turn.Where(Match).Select(row => row.Seq).ToArray();
-                if (matched.Length == 0) continue;
-                result.AppendLine($"[turn seq {turn[0].Seq}-{turn[^1].Seq} · matched {string.Join(", ", matched)}]");
-                foreach (var row in turn) WriteRow(result, chat, row);
-                if (++hits >= query.K) return;
+                if (elapsed.Elapsed > TimeSpan.FromSeconds(5))
+                    throw new InvalidDataException("History search timed out. Narrow the session or date range.");
+                var msg = row.Message;
+                if (skip)
+                {
+                    if (msg.Role == Role.User) skip = false;
+                    continue;
+                }
+                if (msg.IsPartial || msg.ToolName is "recall_history" or "recall_history_python" ||
+                    msg.ToolCalls?.Any(c => c.Name is "recall_history" or "recall_history_python") == true) continue;
+                bytes += Encoding.UTF8.GetByteCount(msg.Text) +
+                    (msg.ToolCalls?.Sum(c => (long)Encoding.UTF8.GetByteCount(c.Arguments)) ?? 0);
+                if (bytes > 4 * 1024 * 1024 || turn.Count >= 1000)
+                    throw new InvalidDataException($"Turn near sequence {row.Seq} exceeds the search budget. Use expand for a smaller range.");
+                // Only media metadata is rendered for search. Do not retain large images in the turn buffer.
+                turn.Add(msg.Attachments is not { Length: > 0 } ? row : row with
+                {
+                    Message = msg with { Attachments = msg.Attachments.Select(a => a with { DataBase64 = "" }).ToArray() }
+                });
+                if (msg.Role == Role.User && CommitTurn()) return;
             }
+            if (CommitTurn()) return;
         }
     }
 
@@ -207,39 +260,16 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         Role.Tool => "tool_result", Role.Assistant => "model_turn", _ => "context_msg"
     };
 
-    private static void WriteRow(StringBuilder output, ChatSpec chat, HistoryRow row)
+    private static void WriteRow(RecallRenderer output, ChatSpec chat, HistoryRow row, bool display)
     {
         var msg = row.Message;
-        output.AppendLine($"[seq {row.Seq} · {msg.CreatedAt:O} · agent_id={chat.AgentId} session_id={chat.SessionId} · {msg.Role}]");
+        if (display && output.Length > 0) output.AppendLine();
+        output.AppendLine(display ? $"#{row.Seq} · {msg.Role} · {msg.CreatedAt.LocalDateTime:g}" :
+            $"[seq {row.Seq} · {msg.CreatedAt:O} · agent_id={chat.AgentId} session_id={chat.SessionId} · {msg.Role}]");
         if (msg.ToolCallId != null) output.AppendLine($"{msg.ToolName} tool_call_id={msg.ToolCallId}");
-        output.AppendLine(msg.Text);
+        output.AppendLine(display ? EvictionIndex.VisibleText(msg) : msg.Text);
         foreach (var call in msg.ToolCalls ?? []) output.AppendLine($"{call.Name} tool_call_id={call.Id} {call.Arguments}");
         foreach (var image in msg.Attachments ?? []) output.AppendLine($"[attachment {image.Name} {image.MediaType}]");
-    }
-
-    private RecallPage Page(string data, RecallQuery query, Attachment[]? media)
-    {
-        static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)))[..24];
-        var request = Hash(current.Id + JsonSerializer.Serialize(query with { Cursor = null }));
-        var snapshot = Hash(data);
-        var offset = 0;
-        if (query.Cursor != null)
-        {
-            string[] parts = query.Cursor.Split('.');
-            if (parts.Length != 3 || parts[0] != request ||
-                !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out offset) ||
-                offset <= 0 || offset >= data.Length || char.IsLowSurrogate(data[offset]))
-                throw new ArgumentException("Invalid cursor. Reuse the original request parameters.");
-            if (parts[1] != snapshot)
-            {
-                _requested.TryRemove(JsonSerializer.Serialize(query with { Cursor = null }), out _);
-                throw new InvalidDataException("History changed. Restart the query without a cursor.");
-            }
-        }
-        var count = TextBounds.Utf8Prefix(data.AsSpan(offset), options.RecallPageBytes - 120);
-        var end = offset + count;
-        var next = end < data.Length ? $"{request}.{snapshot}.{end}" : null;
-        return new(data.Substring(offset, count), next, media);
     }
 
     [GeneratedRegex(@"^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d{1,7})?)?(?:Z|[+-]\d\d:\d\d)?)?\z")]

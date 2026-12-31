@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+             xmlns:views="using:QwenPaw.Desktop.Views"
+             x:Class="QwenPaw.Desktop.Views.MessageView" x:DataType="vm:MessageModel">
+    <StackPanel Spacing="6" Margin="0,2">
+        <Border Background="{DynamicResource BubbleBrush}" Padding="16,12" CornerRadius="16,16,4,16"
+                MaxWidth="640" HorizontalAlignment="Right" IsVisible="{Binding IsUser}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding AttachmentNames}" Classes="label" TextWrapping="Wrap"
+                           IsVisible="{Binding HasAttachments}" />
+                <SelectableTextBlock Text="{Binding Content}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
+                                     LineHeight="24" IsVisible="{Binding HasText}" />
+            </StackPanel>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" IsVisible="{Binding IsAssistant}">
+            <Image Source="/Assets/qwenpaw.png" Width="30" Height="30" VerticalAlignment="Top"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <StackPanel Grid.Column="1" Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Time}" Classes="muted" />
+                    <TextBlock Text="Interrupted" Classes="error" IsVisible="{Binding Interrupted}" />
+                </StackPanel>
+                <Expander Header="Reasoning" IsVisible="{Binding HasReasoning}" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch">
+                    <SelectableTextBlock Classes="muted" Text="{Binding Raw.Reasoning}" />
+                </Expander>
+                <views:MessageMarkdown Source="{Binding Markdown}" HorizontalContentAlignment="Stretch"
+                                       IsVisible="{Binding HasMarkdown}" />
+                <SelectableTextBlock Text="{Binding Content}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
+                                     LineHeight="24" IsVisible="{Binding Raw.IsPartial}" />
+                <Expander Header="Tool request" IsVisible="{Binding HasCalls}" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch">
+                    <SelectableTextBlock Text="{Binding Calls}" Classes="code" />
+                </Expander>
+            </StackPanel>
+        </Grid>
+        <Expander Header="{Binding ToolLabel}" IsVisible="{Binding IsTool}" Margin="42,0,0,0"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <ScrollViewer MaxHeight="320">
+                <SelectableTextBlock Text="{Binding Content}" Classes="code" />
+            </ScrollViewer>
+        </Expander>
+        <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="2" IsVisible="{Binding !IsTool}">
+            <Button Classes="icon" Command="{Binding Shell.CopyCommand}" CommandParameter="{Binding .}"
+                    ToolTip.Tip="Copy text" AutomationProperties.Name="Copy text">
+                <LucideIcon Kind="Copy" Size="15" />
+            </Button>
+            <Button Classes="icon" Command="{Binding Shell.ReuseCommand}" CommandParameter="{Binding .}"
+                    ToolTip.Tip="Reuse message" AutomationProperties.Name="Reuse message" IsVisible="{Binding IsUser}">
+                <LucideIcon Kind="Pencil" Size="15" />
+            </Button>
+            <Button Classes="icon" Command="{Binding Shell.ForkCommand}" CommandParameter="{Binding .}"
+                    ToolTip.Tip="Fork from here" AutomationProperties.Name="Fork from here" IsVisible="{Binding CanFork}">
+                <LucideIcon Kind="GitFork" Size="15" />
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

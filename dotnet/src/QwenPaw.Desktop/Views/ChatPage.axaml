@@ -1,0 +1,207 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+             xmlns:core="using:QwenPaw.Core"
+             xmlns:views="using:QwenPaw.Desktop.Views"
+             x:Class="QwenPaw.Desktop.Views.ChatPage" x:DataType="vm:ShellModel">
+    <UserControl.Styles>
+        <Style Selector="Button.suggestion">
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RuleBrush}" />
+            <Setter Property="FontSize" Value="{DynamicResource CaptionSize}" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Margin" Value="4" />
+        </Style>
+        <Style Selector="TextBox.prompt">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBox.prompt:focus /template/ Border#PART_BorderElement,
+                         TextBox.prompt:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox#Transcript ListBoxItem">
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="Focusable" Value="False" />
+        </Style>
+        <Style Selector="ListBox#Transcript ListBoxItem /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border#Composer:focus-within">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid x:Name="Body" RowDefinitions="*,Auto,Auto">
+        <Grid IsVisible="{Binding !Welcome}" RowDefinitions="Auto,*,Auto,Auto">
+            <Button Content="Load earlier messages" HorizontalAlignment="Center" Classes="flat" Margin="0,6"
+                    Command="{Binding MoreMessagesCommand}" IsVisible="{Binding HasPrevious}" />
+            <ListBox x:Name="Transcript" Grid.Row="1" ItemsSource="{Binding Messages}" Margin="0,4"
+                     AutomationProperties.Name="Messages" AutomationProperties.AutomationId="Transcript">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MessageModel">
+                        <views:MessageView MaxWidth="780" HorizontalAlignment="Stretch" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="2" Spacing="8" Margin="24,4,24,8" MaxWidth="780">
+                <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasStatus}">
+                    <LucideIcon Kind="LoaderCircle" Classes="small accent" />
+                    <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+                <Border Classes="card" IsVisible="{Binding HasApproval}" BorderBrush="{DynamicResource AccentLineBrush}">
+                    <StackPanel Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <LucideIcon Kind="ShieldQuestionMark" Classes="accent" />
+                            <TextBlock Classes="section" Text="Allow this tool call?" AutomationProperties.LiveSetting="Assertive" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Approval.Call.Name}" FontWeight="SemiBold" />
+                        <ScrollViewer MaxHeight="150">
+                            <SelectableTextBlock Classes="code" Text="{Binding Approval.Call.Arguments}" />
+                        </ScrollViewer>
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button Command="{Binding DecideCommand}" CommandParameter="deny" Content="Decline" />
+                            <Button Classes="primary" Command="{Binding DecideCommand}" CommandParameter="allow"
+                                    Content="Allow once" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <Button Grid.Row="3" Content="Restore this chat to continue" Margin="0,12,0,24"
+                    Command="{Binding ArchiveCommand}" IsVisible="{Binding Archived}" HorizontalAlignment="Center" />
+        </Grid>
+        <StackPanel Grid.Row="0" x:Name="WelcomePanel" IsVisible="{Binding Welcome}" VerticalAlignment="Bottom"
+                    HorizontalAlignment="Center" Margin="20,12,20,28" Spacing="12">
+            <Image x:Name="Mascot" Source="/Assets/qwenpaw.png" Width="88" Height="88"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <TextBlock Text="{Binding Greeting}" FontSize="{DynamicResource WelcomeSize}" FontWeight="SemiBold"
+                       TextAlignment="Center" Margin="0,4,0,0" LetterSpacing="-0.8" MaxLines="2"
+                       TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+            <TextBlock Text="What can I help you with today?" Foreground="{DynamicResource SecondaryBrush}"
+                       FontSize="{DynamicResource SectionSize}" HorizontalAlignment="Center" />
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="24,4,24,0" IsVisible="{Binding !Archived}" RowDefinitions="Auto,Auto"
+              RowSpacing="12" MaxWidth="780">
+            <Border x:Name="Composer" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1"
+                    Background="{DynamicResource RaisedBrush}" CornerRadius="{DynamicResource ComposerRadius}"
+                    BoxShadow="{DynamicResource ComposerShadow}" Padding="12">
+                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                    <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasFiles}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="core:Attachment">
+                                <Button Classes="flat" Click="RemoveFile" ToolTip.Tip="Remove attachment"
+                                        AutomationProperties.Name="{Binding Name}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <LucideIcon Kind="File" Classes="small" />
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="170" />
+                                        <LucideIcon Kind="X" Size="14" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBox Grid.Row="1" x:Name="Input" Classes="prompt" Text="{Binding Draft, Mode=TwoWay}"
+                             PlaceholderText="Message your agent…" FontSize="{DynamicResource ChatSize}"
+                             AutomationProperties.Name="Message" AutomationProperties.AutomationId="ComposerInput"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" MaxHeight="170" Padding="8,4"
+                             VerticalContentAlignment="Top" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                        <Button Classes="icon" Command="{Binding AddFilesCommand}" ToolTip.Tip="Attach files"
+                                AutomationProperties.Name="Attach files">
+                            <LucideIcon Kind="Paperclip" Size="19" />
+                        </Button>
+                        <Button Grid.Column="1" x:Name="ModelPicker" Classes="flat" HorizontalAlignment="Left"
+                                HorizontalContentAlignment="Stretch" IsEnabled="{Binding !Busy}"
+                                ToolTip.Tip="Choose a model" AutomationProperties.Name="Choose a model">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <LucideIcon Kind="Box" Classes="small" Foreground="{DynamicResource SecondaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding ModelLabel}" TextTrimming="CharacterEllipsis"
+                                           FontSize="{DynamicResource CaptionSize}" />
+                                <LucideIcon Grid.Column="2" Kind="ChevronDown" Size="14" />
+                            </Grid>
+                            <Button.Flyout>
+                                <Flyout Placement="TopEdgeAlignedLeft">
+                                    <StackPanel Width="260" Spacing="6">
+                                        <TextBlock Text="Choose a model" Classes="label" Margin="12,4" />
+                                        <ScrollViewer MaxHeight="260">
+                                            <ItemsControl ItemsSource="{Binding Providers}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="core:ProviderProfile">
+                                                        <Button Classes="nav" Click="SelectProvider" ToolTip.Tip="{Binding Model}">
+                                                            <StackPanel Orientation="Vertical" Spacing="2">
+                                                                <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                                                <TextBlock Text="{Binding Model}" Classes="muted" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <Border Classes="rule" />
+                                        <Button Classes="nav" Click="ManageModels" Content="Manage models" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Grid.Column="2" Classes="flat" Classes.active="{Binding PlainChat}" IsEnabled="{Binding !Busy}"
+                                Command="{Binding ToggleToolsCommand}" ToolTip.Tip="{Binding ToolHint}"
+                                FontSize="{DynamicResource CaptionSize}" Content="{Binding ToolLabel}"
+                                AutomationProperties.AutomationId="ToggleTools" />
+                        <Button Grid.Column="3" Classes="primary icon" IsVisible="{Binding !Busy}" CornerRadius="20"
+                                IsEnabled="{Binding CanSend}" Command="{Binding SendCommand}" AutomationProperties.Name="Send"
+                                AutomationProperties.AutomationId="Send" ToolTip.Tip="Send message (Enter)">
+                            <LucideIcon Kind="ArrowUp" Size="21" StrokeWidth="2.2" />
+                        </Button>
+                        <Button Grid.Column="3" Classes="icon primary" IsVisible="{Binding Busy}" CornerRadius="20"
+                                Command="{Binding StopCommand}" ToolTip.Tip="Stop (Esc)" AutomationProperties.Name="Stop">
+                            <LucideIcon Kind="Square" Classes="small" />
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="1" IsVisible="{Binding ShowSetup}">
+                <Button HorizontalAlignment="Center" Classes="flat" Command="{Binding NavigateCommand}"
+                        CommandParameter="Models" AutomationProperties.Name="Set up a model">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <LucideIcon Kind="Download" Classes="small accent" />
+                        <TextBlock Text="Set up a local model or connect a provider" Classes="muted" />
+                        <LucideIcon Kind="ChevronRight" Size="14" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Grid>
+        <Panel Grid.Row="2" Margin="12,16,12,12">
+            <WrapPanel x:Name="Suggestions" IsVisible="{Binding Welcome}" VerticalAlignment="Top"
+                       HorizontalAlignment="Center">
+                <Button Classes="suggestion" Command="{Binding PromptCommand}" CommandParameter="Help me plan my day. Start by asking about my priorities and available time.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <LucideIcon Kind="CalendarDays" Classes="small accent" />
+                        <TextBlock Text="Plan my day" />
+                        <LucideIcon Kind="ArrowUpRight" Size="14" Foreground="{DynamicResource SecondaryBrush}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="suggestion" Command="{Binding PromptCommand}" CommandParameter="Look through my workspace and summarize the files and folders you find.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <LucideIcon Kind="FolderSearch" Classes="small accent" />
+                        <TextBlock Text="Explore files" />
+                        <LucideIcon Kind="ArrowUpRight" Size="14" Foreground="{DynamicResource SecondaryBrush}" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="suggestion" Command="{Binding PromptCommand}" CommandParameter="Help me draft a message. Ask me who it is for and what I want to say.">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <LucideIcon Kind="PenLine" Classes="small accent" />
+                        <TextBlock Text="Draft a message" />
+                        <LucideIcon Kind="ArrowUpRight" Size="14" Foreground="{DynamicResource SecondaryBrush}" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+            <TextBlock IsVisible="{Binding !Welcome}" Classes="muted" HorizontalAlignment="Center"
+                       Text="Enter to send · Shift + Enter for a new line" />
+        </Panel>
+    </Grid>
+</UserControl>

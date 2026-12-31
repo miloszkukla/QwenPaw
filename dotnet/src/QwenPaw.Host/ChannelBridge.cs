@@ -63,6 +63,63 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
 
 public sealed partial class PawHost
 {
+    private readonly Lock _channelLock = new();
+    private readonly Dictionary<string, ChannelSession> _listeners = new();
+    private sealed record ChannelSession(string AgentId, CancellationTokenSource Stop, Task Completion);
+
+    public string? ListeningAgent(string name)
+    {
+        lock (_channelLock) return _listeners.GetValueOrDefault(name)?.AgentId;
+    }
+
+    public Task StartChannel(string agentId, ChannelConfig config)
+    {
+        Agent(agentId);
+        lock (_channelLock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_listeners.ContainsKey(config.Name))
+                throw new InvalidOperationException("This channel is already in use.");
+            var stop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+            var running = ListenAsync(agentId, config, stop.Token);
+            _listeners.Add(config.Name, new(agentId, stop, running));
+            return ObserveChannelAsync(config.Name, running, stop);
+        }
+    }
+
+    private async Task ObserveChannelAsync(string name, Task running, CancellationTokenSource stop)
+    {
+        try { await running.ConfigureAwait(false); }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        finally
+        {
+            lock (_channelLock)
+            {
+                _listeners.Remove(name);
+                stop.Dispose();
+            }
+        }
+    }
+
+    public async Task StopChannelAsync(string name)
+    {
+        ChannelSession? item;
+        lock (_channelLock)
+        {
+            if (!_listeners.TryGetValue(name, out item)) return;
+            item.Stop.Cancel();
+        }
+        try { await item.Completion.ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task DrainChannelsAsync()
+    {
+        Task[] running;
+        lock (_channelLock) running = _listeners.Values.Select(x => x.Completion).ToArray();
+        await Task.WhenAll(running).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
     public ChannelConfig Channel(string agentId, string name) =>
         Store.Setting($"channel:{agentId}:{name}") is { } json
             ? JsonSerializer.Deserialize<ChannelConfig>(json)! : new(name, [], []);

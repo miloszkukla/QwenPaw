@@ -47,6 +47,11 @@ public interface IPawStore : IDisposable
     ChatSpec Fork(string chatId, string throughMessageId, string name);
     IReadOnlyList<ChatMessage> History(string chatId);
     IReadOnlyList<HistoryRow> Rows(string chatId, long fromSeq = 1, long toSeq = long.MaxValue);
+    IEnumerable<HistoryRow> Scan(string chatId, long fromSeq = 1, long toSeq = long.MaxValue, bool newestFirst = false)
+    {
+        var rows = Rows(chatId, fromSeq, toSeq);
+        return newestFirst ? rows.Reverse() : rows;
+    }
     void Append(string chatId, ChatMessage message, string? runId = null);
     void SaveRun(RunInfo run);
     IReadOnlyList<RunInfo> Runs(string? chatId = null);

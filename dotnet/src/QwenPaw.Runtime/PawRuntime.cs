@@ -88,7 +88,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     ?? throw new InvalidOperationException("Choose a model for this agent.");
                 var fallback = providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id);
                 Recover(chatId);
-                if (chat.Name is "New chat" or "New Chat" && _store.History(chatId).Count == 0)
+                if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())
                 {
                     var title = string.Join(' ', prompt.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
                     if (title.Length == 0) title = attachments![0].Name;
@@ -111,7 +111,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     throw;
                 }
                 _active[chatId] = run;
-                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new()));
+                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new(), prompt.Trim()));
                 return run;
             }
             catch
@@ -123,7 +123,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     }
 
     private async Task ExecuteAsync(LiveRun run, FileStream lease, ChatSpec chat, AgentProfile agent,
-        ProviderProfile provider, ProviderProfile? fallback, RunOptions options)
+        ProviderProfile provider, ProviderProfile? fallback, RunOptions options, string input)
     {
         var info = run.Snapshot.Info;
         var token = run.Token;
@@ -139,10 +139,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
         try
         {
             using var workspaceLease = options.IncludeWorkspace ? WorkspaceLease.Acquire(_profile, agent.Id) : null;
-            var history = _store.History(chat.Id);
             var workspace = options.IncludeWorkspace ? _workspace(agent) : null;
             var context = workspace == null ? "" : BoundWorkspace(
-                await workspace.BuildContextAsync(history[^1].Text, token).ConfigureAwait(false), provider);
+                await workspace.BuildContextAsync(input, token).ConfigureAwait(false), provider);
             var settings = ScrollOptions.Load(_store, agent.Id);
             var scroll = settings.Enabled && options.EnableTools && agent.ToolsEnabled &&
                 agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true
@@ -190,9 +189,21 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 return window.Messages;
             }
 
-            var request = new TurnRequest(provider, scroll == null
-                ? ConversationContext.Build(history, agent.Instructions, context, provider.ContextSize * 3) : history,
-                definitions, Math.Clamp(agent.MaxSteps, 1, 100), fallback, scroll == null ? null : Refresh);
+            // Even a transport that inspects History before its first refresh must
+            // see only the selected window, never the evicted transcript.
+            var history = scroll == null
+                ? ConversationContext.Build(_store.History(chat.Id), agent.Instructions, context, provider.ContextSize * 3)
+                : await Refresh(false, token).ConfigureAwait(false);
+            bool initial = true;
+            Task<IReadOnlyList<ChatMessage>> Window(bool recoverOverflow, CancellationToken ct)
+            {
+                ct.ThrowIfCancellationRequested();
+                var cached = initial && !recoverOverflow && activeProvider == provider && run.Snapshot.Messages == 0;
+                initial = false;
+                return cached ? Task.FromResult(history) : Refresh(recoverOverflow, ct);
+            }
+            var request = new TurnRequest(provider, history, definitions, Math.Clamp(agent.MaxSteps, 1, 100),
+                fallback, scroll == null ? null : Window);
 
             async Task<ChatMessage> Invoke(ToolCall call, CancellationToken ct)
             {

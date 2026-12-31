@@ -58,6 +58,44 @@ public sealed class ScrollTests : IDisposable
         Assert.Equal(expected, QwenTokenCounter.Instance.Count(text));
 
     [Fact]
+    public void HeadlineExtractionKeepsCodeMathematicsAndQuotedExamples()
+    {
+        const string example = "Compare ⟦left⟧ and ⟦right⟧\n⟦x⟧ = ⟦y⟧\n⟦a⟧ = 1\n~~~~\n~~~\n〚 example 〛\n~~~~";
+        const string label = "signed ⟦term⟧ | 结果";
+        var text = example + "\n⟦ " + label + " ⟧";
+        var split = ScrollHeadlines.Split(text);
+        Assert.Equal(example, split.Text);
+        Assert.Equal(label, split.Headline);
+        Assert.Equal(text, EvictionIndex.VisibleText(new(Role.User, text)));
+        Assert.Equal(text, EvictionIndex.VisibleText(new(Role.Tool, text)));
+    }
+
+    [Theory]
+    [InlineData("⟦ step ⟧\nDone.", "Done.", "step")]
+    [InlineData("Done.\n<!-- ⟦ step ⟧ -->", "Done.", "step")]
+    [InlineData("Done.\r\n〚 step 〛\r\n", "Done.", "step")]
+    [InlineData("Done.<!-- ⟦ trailing markup", "Done.", null)]
+    [InlineData("Done.\n⟦ unfinished\nNext", "Done.\nNext", null)]
+    [InlineData("Done.\n⟦ step 〛", "Done.", "step")]
+    [InlineData("Done.\n\x60\x60\x60md\n⟦ literal ⟧\n\x60\x60\x60", "Done.\n\x60\x60\x60md\n⟦ literal ⟧\n\x60\x60\x60", null)]
+    public void LegacyHeadlinesAndMalformedOutput(string raw, string visible, string? label)
+    {
+        Assert.Equal((visible, label), ScrollHeadlines.Split(raw));
+        Assert.Equal(visible, EvictionIndex.VisibleText(new(Role.Assistant, raw)));
+        Assert.Equal(label, EvictionIndex.Headline(raw));
+    }
+
+    [Fact]
+    public void StreamingBlocksEverySplitOfLegacyCommentAndCapsUnicodeByScalar()
+    {
+        const string marker = "<!-- ⟦ legacy headline ⟧ -->";
+        for (int i = 0; i <= marker.Length; i++)
+            Assert.Equal("answer", EvictionIndex.VisibleText(new(Role.Assistant, "answer" + marker[..i], IsPartial: true)));
+        string longLabel = string.Concat(Enumerable.Repeat("🌿", 2200));
+        Assert.Equal(longLabel[..4000], EvictionIndex.Headline($"⟦{longLabel}⟧"));
+    }
+
+    [Fact]
     public void LongSingleWordsUseTheSameByteMerges()
     {
         Assert.Equal(150, QwenTokenCounter.Instance.Count(string.Concat(Enumerable.Repeat("长文本测试", 50))));
@@ -224,6 +262,88 @@ public sealed class ScrollTests : IDisposable
         Assert.Equal(3, index.Tiers.Count);
         Assert.Equal(81, index.Tiers[2][0].Hi);
         Assert.Equal(91, index.Tiers[0][0].Lo);
+    }
+
+    [Fact]
+    public async Task AnInterruptedMultiCallIsRecallableButNeverReplayedAsAnInvalidToolGroup()
+    {
+        Add(Role.User, "prior");
+        _store.Append(_chat.Id, new(Role.Assistant, "", [new("a", "read_file", "{}"), new("b", "read_file", "{}")]));
+        Add(Role.Tool, "first partial group result", "a");
+        Add(Role.Tool, "orphan result", "orphan");
+        Add(Role.User, "new request");
+        var manager = Manager();
+        var window = await manager.PrepareAsync(_provider, "", [], cancellationToken: Token);
+        Assert.DoesNotContain(window.Messages, m => m.ToolCalls != null || m.Role == Role.Tool);
+        Assert.Equal("new request", window.Messages[^1].Text);
+        Assert.Contains("first partial group result", manager.Recall.Read(new("recall_tool", ToolCallId: "a"), Token).Text);
+        Assert.Equal(5, _store.History(_chat.Id).Count);
+    }
+
+    [Fact]
+    public async Task ExactPointersSurviveRepeatedProviderCallIds()
+    {
+        Add(Role.User, "first");
+        Tool(7, "first evidence " + new string('A', 600));
+        Add(Role.User, "second");
+        Tool(7, "second evidence");
+        var manager = Manager(new(ToolPreviewBytes: 512));
+        var window = await manager.PrepareAsync(_provider, "", [], cancellationToken: Token);
+        var preview = window.Messages[3].Text;
+        Assert.Contains("seq=3", preview);
+        Assert.True(Encoding.UTF8.GetByteCount(preview) <= 512);
+        var result = manager.Recall.Read(new("recall_tool", ToolCallId: "call-7", Seq: 3), Token);
+        Assert.Contains("first evidence", result.Text);
+        Assert.DoesNotContain("second evidence", result.Text);
+        Assert.Contains("second evidence", manager.Recall.Read(new("recall_tool", ToolCallId: "call-7"), Token).Text);
+    }
+
+    [Fact]
+    public void ReadSnapshotDoesNotBlockAWritingSessionOrSeeLaterRows()
+    {
+        Add(Role.User, "oldest");
+        Add(Role.Assistant, "newest");
+        using var rows = _store.Scan(_chat.Id, newestFirst: true).GetEnumerator();
+        Assert.True(rows.MoveNext());
+        Assert.Equal("newest", rows.Current.Message.Text);
+        Add(Role.User, "after start");
+        Assert.True(rows.MoveNext());
+        Assert.Equal("oldest", rows.Current.Message.Text);
+        Assert.False(rows.MoveNext());
+        Assert.Equal(3, _store.Scan(_chat.Id).Count());
+    }
+
+    [Fact]
+    public void DisplaySearchIncludesFinishedTurnsAndSeparatesCursorScopeFromModelCalls()
+    {
+        Add(Role.User, "project marker");
+        Add(Role.Assistant, new string('z', 900) + "\n⟦ hidden code ⟧");
+        var recall = Manager(new(RecallPageBytes: 512)).Recall;
+        var query = new RecallQuery("search", Query: "project");
+        Assert.DoesNotContain("project marker", recall.Read(query, Token).Text);
+        var display = recall.ReadForDisplay(query, true, Token);
+        Assert.Contains("project marker", display.Text);
+        Assert.NotNull(display.NextCursor);
+        Assert.Throws<ArgumentException>(() => recall.Read(query with { Cursor = display.NextCursor }, Token));
+        Assert.DoesNotContain("project marker", recall.ReadForDisplay(query, false, Token).Text);
+    }
+
+    [Fact]
+    public async Task ChangedCursorSnapshotLetsTheModelRestartWithoutARepeatedPageError()
+    {
+        Add(Role.User, new string('x', 1024));
+        var recall = Manager(new(RecallPageBytes: 512)).Recall;
+        var query = new RecallQuery("expand", 1, 200);
+        var first = new ToolCall("one", "recall_history", """{"op":"expand","lo":1,"hi":200}""");
+        Assert.False((await recall.ExecuteAsync(first, Token)).IsError);
+        var cursor = recall.Read(query, Token).NextCursor;
+        Assert.NotNull(cursor);
+        Add(Role.Assistant, "additional evidence");
+        var next = first with { Arguments = $$"""{"op":"expand","lo":1,"hi":200,"cursor":"{{cursor}}"}""" };
+        var stale = await recall.ExecuteAsync(next, Token);
+        Assert.True(stale.IsError);
+        Assert.Contains("History changed", stale.Text);
+        Assert.False((await recall.ExecuteAsync(first, Token)).IsError);
     }
 
     [Fact]

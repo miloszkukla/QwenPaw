@@ -1,0 +1,158 @@
+using Avalonia.Controls;
+using QwenPaw.Host;
+using QwenPaw.Web;
+
+namespace QwenPaw.Desktop.Views;
+
+public sealed partial class ManagementPage
+{
+    private static string[] Values(TextBox box) =>
+        Value(box).Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal).ToArray();
+
+    private void Connections()
+    {
+        Add(Text("Connections for " + Agent.Name, "title"));
+        switch (Tabs("MCP servers", "Web tools", "Channels", "Plugins"))
+        {
+            case "Web tools": WebSettings(); break;
+            case "Channels": Channels(); break;
+            case "Plugins": Plugins(); break;
+            default: McpServers(); break;
+        }
+    }
+
+    private void WebSettings()
+    {
+        var current = Host.WebOptions(_agentId);
+        var search = Toggle("Enable web search", current.SearchEnabled);
+        var fetch = Toggle("Enable reading public web pages", current.FetchEnabled);
+        var provider = Select(Enum.GetNames<SearchProvider>(), current.Provider.ToString());
+        var key = Text("");
+        void ShowKey()
+        {
+            var name = provider.SelectedItem!.ToString()!.ToUpperInvariant() + "_API_KEY";
+            key.Text = $"Set {name} in the app environment. " +
+                (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)) ? "No key detected." : "Key detected.");
+        }
+        provider.SelectionChanged += (_, _) => ShowKey();
+        ShowKey();
+        Add(Card(Text("Web access", "section"), Text("Each search or page request needs approval."),
+            search, Field("Search provider", provider), key, fetch, ActionButton("Save web settings", async () =>
+            {
+                Host.SaveWebOptions(_agentId, new(search.IsChecked == true, fetch.IsChecked == true,
+                    Enum.Parse<SearchProvider>((string)provider.SelectedItem!)));
+                await ReloadAsync("Web settings saved.");
+            }, "primary")));
+    }
+
+    private void McpServers()
+    {
+        Add(Pair(Text("Connect a trusted tool server for this session. Each tool call needs approval."),
+            ActionButton("Add server", () => EditConnectorAsync(null), "primary")));
+        Add(ListItems(Host.Connectors(_agentId), spec =>
+        {
+            var connected = Host.IsConnected(_agentId, spec.Name);
+            var actions = Row(ActionButton(connected ? "Disconnect" : "Connect", async () =>
+            {
+                if (connected)
+                {
+                    await Host.DisconnectAsync(_agentId, spec.Name);
+                    await ReloadAsync("Disconnected.");
+                    return;
+                }
+                var form = Stack(Text(Path.IsPathFullyQualified(spec.Endpoint)
+                    ? "This will run a program on your computer. Only start software you trust."
+                    : "This will connect to an external tool server."), Selectable(spec.Endpoint, true));
+                if (spec.Arguments?.Length > 0) form.Children.Add(Selectable(string.Join("\n", spec.Arguments), true));
+                if (spec.TokenVariable != null) form.Children.Add(Text("Bearer token from " + spec.TokenVariable));
+                form.Children.Add(Text("Tools · " + (spec.AllowedTools == null ? "All advertised" : string.Join(", ", spec.AllowedTools))));
+                if (!await WindowActions.DialogAsync(Owner, "Trust " + spec.Name + " this session?", form, "Connect")) return;
+                var tools = await Host.ConnectAsync(_agentId, spec, Token);
+                await ReloadAsync($"Connected to {spec.Name} · {tools.Count} tools.");
+            }, connected ? "active" : null));
+            if (!connected) actions.Children.Add(ActionButton("Edit", () => EditConnectorAsync(spec)));
+            actions.Children.Add(ActionButton("Remove", async () =>
+            {
+                if (!await _shell.Actions.ConfirmAsync("Remove server?", spec.Name, "Remove")) return;
+                await Host.RemoveConnectorAsync(_agentId, spec.Name);
+                await ReloadAsync();
+            }, "danger"));
+            return Card(Pair(Text(spec.Name, "section"), Text(connected ? "Connected" : "Disconnected")),
+                Selectable(spec.Endpoint), actions);
+        }, "No servers configured."));
+    }
+
+    private async Task EditConnectorAsync(Connector? spec)
+    {
+        var name = Entry(spec?.Name, "my-server");
+        name.IsReadOnly = spec != null;
+        var endpoint = Entry(spec?.Endpoint, "https://example.org/mcp");
+        var args = Entry(string.Join("\n", spec?.Arguments ?? []), lines: 3);
+        var key = Entry(spec?.TokenVariable, "MCP_TOKEN");
+        var tools = Entry(string.Join(", ", spec?.AllowedTools ?? []), "All advertised tools");
+        var browse = ActionButton("Browse", async () =>
+        {
+            if (await PickPathAsync("Choose a trusted executable") is { } path) endpoint.Text = path;
+        });
+        if (!await WindowActions.DialogAsync(Owner, spec == null ? "Add server" : "Edit server",
+            Stack(Field("Name", name), Field("URL or absolute executable path", Pair(endpoint, browse)),
+                Field("Program arguments, one per line", args), Field("HTTP token environment variable", key),
+                Field("Allowed tool names, comma separated", tools),
+                Text("Arguments are stored in this profile. Keep secrets in environment variables.")), "Save")) return;
+        var allowed = Values(tools);
+        if (spec == null && Host.Connectors(_agentId).Any(c => c.Name == Value(name)))
+            throw new InvalidOperationException("A server with this name already exists.");
+        Host.SaveConnector(_agentId, new(Value(name), Value(endpoint),
+            Value(args).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            Optional(key), allowed.Length == 0 ? null : allowed));
+        await ReloadAsync("Server saved.");
+    }
+
+    private void Channels()
+    {
+        Add(Text("Start a listener to reply automatically to selected conversations. Channel replies have no workspace or tool access."));
+        foreach (var name in new[] { "telegram", "slack" })
+        {
+            var platform = name == "telegram" ? "Telegram" : "Slack";
+            var variables = name == "telegram" ? "TELEGRAM_BOT_TOKEN" : "SLACK_BOT_TOKEN and SLACK_APP_TOKEN";
+            var owner = Host.ListeningAgent(name);
+            var config = Host.Channel(_agentId, name);
+            var senders = Entry(string.Join(", ", config.Senders));
+            var conversations = Entry(string.Join(", ", config.Conversations));
+            var mention = Toggle("Require a mention in groups", config.RequireMention);
+            var form = Stack(Columns(Field("Allowed sender IDs", senders), Field("Conversation IDs", conversations)), mention);
+            form.IsEnabled = owner == null;
+            ChannelConfig Read() => new(name, Values(senders), Values(conversations), mention.IsChecked == true);
+            var control = ActionButton(owner == null ? "Start listener" : "Stop listener", async () =>
+            {
+                if (owner == null)
+                {
+                    var current = Read();
+                    if (!await _shell.Actions.ConfirmAsync("Start " + platform + "?",
+                        "Incoming messages will be sent to the agent’s model. Replies will be posted automatically to " +
+                        string.Join(", ", current.Conversations) + ".", "Start listener")) return;
+                    Host.SaveChannel(_agentId, current);
+                    var session = Host.StartChannel(_agentId, current);
+                    if (session.IsCompleted) await session;
+                    else _ = _shell.GuardAsync(async () =>
+                    {
+                        try { await session; }
+                        finally { if (!Token.IsCancellationRequested && _tab == "Channels") await LoadAsync(); }
+                    });
+                }
+                else await Host.StopChannelAsync(name);
+                await ReloadAsync();
+            }, owner == null ? "primary" : "danger");
+            control.IsEnabled = owner == null || owner == _agentId;
+            var save = ActionButton("Save", async () =>
+            {
+                Host.SaveChannel(_agentId, Read());
+                await ReloadAsync("Channel saved.");
+            });
+            save.IsEnabled = owner == null;
+            Add(Card(Pair(Text(platform, "section"), Text(owner == null ? "Stopped" : "Listening with " + owner)),
+                Text("Use comma-separated IDs. Set " + variables + " in your app environment."), form, Row(save, control)));
+        }
+    }
+}

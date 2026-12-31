@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using QwenPaw.Core;
 
 namespace QwenPaw.Scroll;
@@ -13,27 +12,10 @@ public sealed partial class EvictionIndex
 {
     public List<List<IndexBlock>> Tiers { get; init; } = [];
 
-    [GeneratedRegex(@"(?:^|\r?\n)[ \t]*⟦[ \t]*([^\r\n⟦⟧]{1,2000})⟧\s*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex HeadlinePattern();
+    public static string? Headline(string text) => ScrollHeadlines.Split(text).Headline;
 
-    public static string? Headline(string text)
-    {
-        var match = HeadlinePattern().Match(text);
-        return match.Success ? match.Groups[1].Value.Trim() : null;
-    }
-
-    public static string VisibleText(ChatMessage message)
-    {
-        if (message.Role != Role.Assistant) return message.Text;
-        var match = HeadlinePattern().Match(message.Text);
-        if (match.Success) return message.Text[..match.Index].TrimEnd();
-        if (message.IsPartial)
-        {
-            var start = message.Text.LastIndexOf('⟦');
-            if (start >= 0 && (start == 0 || message.Text[start - 1] == '\n')) return message.Text[..start].TrimEnd();
-        }
-        return message.Text;
-    }
+    public static string VisibleText(ChatMessage message) => message.Role == Role.Assistant
+        ? ScrollHeadlines.Split(message.Text, message.IsPartial).Text : message.Text;
 
     public void Add(IReadOnlyList<HistoryRow> rows)
     {

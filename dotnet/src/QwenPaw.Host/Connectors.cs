@@ -116,12 +116,13 @@ public sealed partial class PawHost
         }
     }
 
-    private Task<IReadOnlyList<ToolBinding>> BindToolsAsync(ChatSpec chat, CancellationToken ct)
+    private async Task<IReadOnlyList<ToolBinding>> BindToolsAsync(ChatSpec chat, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var tools = _mcp.Where(pair => pair.Key.Agent == chat.AgentId).SelectMany(pair => pair.Value.Tools).ToList();
         tools.AddRange(WebTools.Create(WebOptions(chat.AgentId)));
         if (Store.Setting("scheduling-tools:" + chat.AgentId) == "1") tools.AddRange(ScheduleTools(chat));
-        return Task.FromResult<IReadOnlyList<ToolBinding>>(tools);
+        tools.AddRange(await Plugins.BindToolsAsync(chat, ct).ConfigureAwait(false));
+        return tools;
     }
 }

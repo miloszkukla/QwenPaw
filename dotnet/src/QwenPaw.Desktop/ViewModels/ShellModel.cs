@@ -1,0 +1,298 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using QwenPaw.Core;
+using QwenPaw.Host;
+using QwenPaw.Runtime;
+using QwenPaw.Scroll;
+
+namespace QwenPaw.Desktop.ViewModels;
+
+public interface IWindowActions
+{
+    Task<bool> ConfirmAsync(string title, string message, string confirm);
+    Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false);
+    Task CopyAsync(string text);
+    Task<IReadOnlyList<Attachment>> PickFilesAsync();
+    Task<bool> SaveAsync(string name, string text);
+}
+
+public sealed partial class SidebarChat(ChatSpec spec, ShellModel shell) : ObservableObject
+{
+    public ChatSpec Spec { get; } = spec;
+    public string Name => Spec.Name;
+    public bool Pinned => Spec.Pinned;
+    public bool Running => shell.Host.Runtime.Find(Spec.Id) != null;
+    public bool Archived => Spec.Archived;
+    public bool Active => shell.InChat && shell.Chat?.Id == Spec.Id;
+    public ShellModel Shell => shell;
+}
+
+public sealed partial class ShellModel : ObservableObject, IDisposable
+{
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly Dictionary<string, (string Draft, Attachment[] Files)> _drafts = [];
+    private readonly Dictionary<string, string> _observing = [];
+    private CancellationTokenSource? _search;
+    private LiveRun? _run;
+    private bool _ready;
+
+    public PawHost Host { get; }
+    public IWindowActions Actions { get; }
+    public ContextModel Context { get; }
+    public CancellationToken Lifetime => _lifetime.Token;
+    public event Action? FocusRequested;
+    public event Action<bool>? ScrollRequested;
+
+    [ObservableProperty] public partial string Page { get; private set; } = "Chat";
+    [ObservableProperty] public partial bool SidebarOpen { get; set; } = true;
+    [ObservableProperty] public partial bool Compact { get; set; }
+    [ObservableProperty] public partial bool InspectorOpen { get; set; }
+    [ObservableProperty] public partial string Search { get; set; } = "";
+    [ObservableProperty] public partial bool ShowArchived { get; set; }
+    [ObservableProperty] public partial string? Notice { get; private set; }
+    [ObservableProperty] public partial bool Error { get; private set; }
+    [ObservableProperty] public partial bool HasPrevious { get; private set; }
+    [ObservableProperty] public partial AgentProfile Agent { get; private set; }
+    [ObservableProperty] public partial ProviderProfile Provider { get; private set; }
+    [ObservableProperty] public partial ChatSpec? Chat { get; private set; }
+    [ObservableProperty] public partial string Draft { get; set; } = "";
+    [ObservableProperty] public partial bool Busy { get; private set; }
+    [ObservableProperty] public partial bool PlainChat { get; private set; }
+    [ObservableProperty] public partial string? Status { get; private set; }
+    [ObservableProperty] public partial ToolApproval? Approval { get; private set; }
+    [ObservableProperty] public partial IReadOnlyList<SidebarChat> Recent { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<AgentProfile> Agents { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<ProviderProfile> Providers { get; private set; } = [];
+    public ObservableCollection<MessageModel> Messages { get; } = [];
+    public ObservableCollection<Attachment> Attachments { get; } = [];
+    public bool HasFiles => Attachments.Count > 0;
+    public string ToolLabel => PlainChat ? "Chat only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
+    public string ToolHint => PlainChat ? "Restore this agent’s tools and workspace context" :
+        "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
+    partial void OnPlainChatChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
+    [RelayCommand] private void ToggleTools() => PlainChat = !PlainChat;
+    public bool CanSend => !Busy && !Archived && (HasFiles || !string.IsNullOrWhiteSpace(Draft));
+    public bool ShowSetup => Provider.Id == ModelRouter.Local.Id && !Host.Models.IsReady;
+    public bool HasNotice => !string.IsNullOrEmpty(Notice);
+    public bool HasApproval => Approval != null;
+    public bool HasStatus => Busy && !HasApproval && !string.IsNullOrWhiteSpace(Status);
+    public bool HasHistory => Recent.Count > 0;
+    public string HistoryHeading => ShowArchived ? "Archived" : "Recent";
+    public string EmptyHistory => Search.Length > 0 ? "No matching chats" : ShowArchived ? "Nothing archived" : "Your chats will appear here";
+    public bool InChat => Page == "Chat";
+    public bool Welcome => Messages.Count == 0 && !Busy;
+    public bool HasChat => Chat != null;
+    public bool Archived => Chat?.Archived == true;
+    public string Header => InChat ? Chat?.Name ?? "New chat" : Page;
+    public string ModelLabel => Provider.Id == ModelRouter.Local.Id ? "QwenPaw-Flash 2B" :
+        Provider.Kind == ProviderKind.Codex ? "Codex · " + Provider.Model : Provider.Model;
+    public string Greeting => "Hi, I’m " + Agent.Name;
+    public string ContextLabel => Chat == null || Context.Budget == 0 ? "Context" : $"Context · {Context.Percent:0}%";
+    public string PinLabel => Chat?.Pinned == true ? "Unpin chat" : "Pin chat";
+    public string ArchiveLabel => Archived ? "Restore chat" : "Archive chat";
+
+    public ShellModel(PawHost host, IWindowActions actions)
+    {
+        Host = host;
+        Actions = actions;
+        Agents = host.Store.Agents();
+        Providers = host.Store.Providers();
+        Agent = host.CurrentAgent;
+        Provider = host.Provider(Agent.ProviderId);
+        Context = new(this);
+        Attachments.CollectionChanged += (_, _) => Changed(nameof(HasFiles), nameof(CanSend));
+        Messages.CollectionChanged += (_, _) => Changed(nameof(Welcome));
+        if (host.Store.Setting("last-chat:" + Agent.Id) is { } id && host.Store.GetChat(id) is { Archived: false } last
+            && last.AgentId == Agent.Id) SelectChat(last);
+        else Refresh();
+        _ready = true;
+    }
+
+    private void Changed(params string[] properties)
+    {
+        foreach (var name in properties) OnPropertyChanged(name);
+    }
+
+    partial void OnSearchChanged(string value)
+    {
+        _search?.Cancel();
+        _search?.Dispose();
+        _search = CancellationTokenSource.CreateLinkedTokenSource(Lifetime);
+        _ = SearchAsync(value, _search.Token);
+    }
+
+    private async Task SearchAsync(string query, CancellationToken token)
+    {
+        try
+        {
+            if (query.Length > 0) await Task.Delay(150, token);
+            var (owner, archive) = (Agent.Id, ShowArchived);
+            var chats = await Task.Run(() => FindChats(owner, query, archive), token);
+            if (!token.IsCancellationRequested && Agent.Id == owner && ShowArchived == archive) Recent = chats;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) { if (!token.IsCancellationRequested) Report(ex.Message); }
+    }
+
+    private SidebarChat[] FindChats(string owner, string query, bool archived)
+    {
+        var items = string.IsNullOrWhiteSpace(query)
+            ? Host.Store.Chats(owner, archived) : Host.Store.Search(owner, query.Trim(), archived, limit: 500);
+        return items.Where(c => c.Archived == archived).Select(c => new SidebarChat(c, this)).ToArray();
+    }
+
+    private void UpdateSidebar()
+    {
+        _search?.Cancel();
+        Recent = FindChats(Agent.Id, Search, ShowArchived);
+    }
+
+    partial void OnShowArchivedChanged(bool value)
+    {
+        UpdateSidebar();
+        Changed(nameof(HistoryHeading), nameof(EmptyHistory));
+    }
+
+    partial void OnRecentChanged(IReadOnlyList<SidebarChat> value) => Changed(nameof(HasHistory), nameof(EmptyHistory));
+    partial void OnDraftChanged(string value) => Changed(nameof(CanSend));
+    partial void OnNoticeChanged(string? value) => Changed(nameof(HasNotice));
+    partial void OnPageChanged(string value) => Changed(nameof(InChat), nameof(Header));
+    partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus));
+    partial void OnStatusChanged(string? value) => Changed(nameof(HasStatus));
+    partial void OnBusyChanged(bool value) => Changed(nameof(CanSend), nameof(Welcome), nameof(HasStatus));
+
+    public void Refresh()
+    {
+        Agents = Host.Store.Agents();
+        Providers = Host.Store.Providers();
+        Agent = Host.CurrentAgent;
+        if (Chat != null) Chat = Host.Store.GetChat(Chat.Id);
+        if (Chat?.AgentId != Agent.Id && Chat != null) Chat = null;
+        Provider = Host.Provider(Chat?.ProviderId ?? Agent.ProviderId);
+        UpdateSidebar();
+        Context.Reload();
+        Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(PinLabel), nameof(ArchiveLabel),
+            nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel));
+    }
+
+    public void Report(string? message, bool error = true)
+    {
+        Error = error && !string.IsNullOrEmpty(message);
+        Notice = message;
+    }
+
+    public async Task GuardAsync(Func<Task> action)
+    {
+        try { await action(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Report(ex.Message); }
+    }
+
+    public void Guard(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { Report(ex.Message); }
+    }
+
+    [RelayCommand] private void Dismiss() => Report(null);
+    [RelayCommand] private void ToggleSidebar() => SidebarOpen = !SidebarOpen;
+    [RelayCommand] private void ToggleArchived() => ShowArchived = !ShowArchived;
+
+    [RelayCommand]
+    private void ToggleContext()
+    {
+        if (!InspectorOpen) Context.Reload();
+        InspectorOpen = !InspectorOpen;
+        if (Compact) SidebarOpen = false;
+    }
+
+    [RelayCommand]
+    public void Navigate(string page)
+    {
+        if (Compact) SidebarOpen = false;
+        if (page != "Chat") InspectorOpen = false;
+        Report(null);
+        Page = page;
+        UpdateSidebar();
+        if (InChat) FocusRequested?.Invoke();
+    }
+
+    [RelayCommand]
+    private void ChooseAgent(AgentProfile profile) => SelectAgent(profile.Id);
+
+    public void SelectAgent(string id)
+    {
+        SaveDraft();
+        Host.SelectAgent(id);
+        Agent = Host.Agent(id);
+        ShowArchived = false;
+        Search = "";
+        SelectChat(null, save: false);
+    }
+
+    [RelayCommand]
+    private void ChooseProvider(ProviderProfile profile) => Guard(() =>
+    {
+        if (Chat != null) Host.Store.SaveChat(Chat with { ProviderId = profile.Id });
+        else Host.SaveAgent(Agent with { ProviderId = profile.Id, FallbackProviderId = null });
+        Refresh();
+        FocusRequested?.Invoke();
+    });
+
+    private string DraftKey => Chat?.Id ?? "new:" + Agent.Id;
+    private void SaveDraft()
+    {
+        if (Draft.Length == 0 && !HasFiles) _drafts.Remove(DraftKey);
+        else _drafts[DraftKey] = (Draft, [.. Attachments]);
+    }
+
+    [RelayCommand]
+    public void NewChat()
+    {
+        ShowArchived = false;
+        Search = "";
+        SelectChat(null);
+    }
+
+    [RelayCommand] private void OpenChat(SidebarChat item) => Guard(() => SelectChat(Host.Chat(item.Spec.Id)));
+
+    public void SelectChat(ChatSpec? chat, bool save = true)
+    {
+        if (save && _ready) SaveDraft();
+        if (chat != null && Agent.Id != chat.AgentId) Host.SelectAgent(chat.AgentId);
+        Chat = chat;
+        _run = chat == null ? null : Host.Runtime.Find(chat.Id);
+        Approval = null;
+        Busy = _run != null;
+        Status = _run?.Snapshot.Status;
+        Context.Reset();
+        Navigate("Chat");
+        Refresh();
+        Attachments.Clear();
+        Draft = "";
+        if (_drafts.TryGetValue(DraftKey, out var saved))
+        {
+            Draft = saved.Draft;
+            foreach (var file in saved.Files) Attachments.Add(file);
+        }
+        Host.Store.SetSetting("last-chat:" + Agent.Id, chat?.Id);
+        LoadMessages(reset: true);
+        if (_run != null)
+        {
+            Approval = _run.Snapshot.Approval;
+            Observe(_run);
+        }
+        else if (chat != null && Host.Store.Runs(chat.Id).OrderByDescending(r => r.StartedAt).FirstOrDefault() is
+                 { State: RunState.Failed or RunState.Interrupted } failed) Report(failed.Error);
+        ScrollRequested?.Invoke(true);
+        FocusRequested?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _search?.Dispose();
+        _lifetime.Dispose();
+    }
+}

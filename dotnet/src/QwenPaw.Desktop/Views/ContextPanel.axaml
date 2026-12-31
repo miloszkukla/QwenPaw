@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+             x:Class="QwenPaw.Desktop.Views.ContextPanel" x:DataType="vm:ContextModel">
+    <Border BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1,0,0,0" Background="{DynamicResource SubtleBrush}">
+        <Grid RowDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="18,12,12,4">
+                <LucideIcon Kind="ScrollText" Classes="accent" />
+                <TextBlock Grid.Column="1" Classes="section" Text="Scroll context" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="icon" Command="{Binding Shell.ToggleContextCommand}"
+                        AutomationProperties.Name="Close context" ToolTip.Tip="Close context">
+                    <LucideIcon Kind="X" />
+                </Button>
+            </Grid>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16" Margin="18,12,18,24">
+                    <Border Classes="card" Padding="16">
+                        <StackPanel Spacing="9">
+                            <TextBlock Text="Estimated input" Classes="label" />
+                            <TextBlock Text="{Binding Usage}" Classes="section" />
+                            <ProgressBar Value="{Binding Percent}" Height="5" Minimum="0" Maximum="100"
+                                         Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource RuleBrush}"
+                                         AutomationProperties.Name="Estimated context use" />
+                            <TextBlock Text="{Binding Rows}" Classes="muted" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Recall" Classes="section" />
+                        <TextBox Text="{Binding Search}" PlaceholderText="Words, range or tool call ID"
+                                 AutomationProperties.Name="Recall query" KeyDown="QueryKey" />
+                        <WrapPanel Orientation="Horizontal">
+                            <Button Classes="primary" Command="{Binding RecallCommand}" CommandParameter="search" Content="Search" />
+                            <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="expand" Content="Range" />
+                            <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="tool" Content="Tool" />
+                            <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="sessions" Content="Sessions" />
+                        </WrapPanel>
+                        <Border Classes="card" IsVisible="{Binding HasResults}" Padding="12">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="label" Text="{Binding ResultLabel}" />
+                                <SelectableTextBlock Text="{Binding Results}" TextWrapping="Wrap" LineHeight="21" />
+                                <Button Content="Next page" IsVisible="{Binding More}" Command="{Binding RecallCommand}"
+                                        CommandParameter="next" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Spacing="6">
+                        <Expander Header="Continuation summary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <SelectableTextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
+                        </Expander>
+                        <Expander Header="Eviction index" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <SelectableTextBlock Text="{Binding Index}" TextWrapping="Wrap" />
+                        </Expander>
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="section" Text="Compact now" />
+                        <TextBox Text="{Binding Focus}" PlaceholderText="Optional focus for the summary" TextWrapping="Wrap"
+                                 AutomationProperties.Name="Summary focus" />
+                        <Button Command="{Binding CompactCommand}" Content="Compact conversation"
+                                IsEnabled="{Binding CanCompact}" IsVisible="{Binding !Working}" HorizontalAlignment="Stretch" />
+                        <Button Command="{Binding CancelCommand}" Content="Stop compaction" IsVisible="{Binding Working}"
+                                HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <Border Classes="rule" />
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Agent settings" Classes="section" />
+                        <CheckBox Content="Enable Scroll" IsChecked="{Binding Enabled}" />
+                        <CheckBox Content="Generate summaries" IsChecked="{Binding Summaries}" />
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                            <TextBlock Classes="label" Text="Trigger %" />
+                            <TextBlock Grid.Column="1" Classes="label" Text="Reserve %" />
+                            <NumericUpDown Grid.Row="1" Minimum="1" Maximum="95" Value="{Binding Trigger}"
+                                           FormatString="0.##" AutomationProperties.Name="Trigger percent" />
+                            <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="94" Value="{Binding Reserve}"
+                                           FormatString="0.##" AutomationProperties.Name="Reserve percent" />
+                        </Grid>
+                        <TextBlock Classes="muted" Text="{Binding Status}" />
+                        <Button Content="Save settings" Command="{Binding SaveCommand}" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

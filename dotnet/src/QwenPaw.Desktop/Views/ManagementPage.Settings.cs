@@ -1,0 +1,113 @@
+using Avalonia.Controls;
+using QwenPaw.Portability;
+
+namespace QwenPaw.Desktop.Views;
+
+public sealed partial class ManagementPage
+{
+    private void Settings()
+    {
+        Add(Text("Preferences", "title"));
+        var theme = Select(["System", "Light", "Dark"], Host.Store.Setting("theme") ?? "System");
+        theme.SelectionChanged += (_, _) =>
+        {
+            if (theme.SelectedItem is not string value) return;
+            _shell.Guard(() =>
+            {
+                Host.Store.SetSetting("theme", value);
+                App.SetTheme(value);
+            });
+        };
+        var modifier = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl";
+        Add(Card(Text("Appearance", "section"), Field("Color theme", theme),
+            Text($"{modifier}+N   New chat      {modifier}+K   Search      {modifier}+B   Sidebar      {modifier}+,   Settings")),
+            Card(Pair(Stack(Text("Active agent", "section"), Text(Agent.Name + " · " + Agent.Id)),
+                ActionButton("Manage agents", () => _shell.Navigate("Agents"))),
+                Pair(Stack(Text("Default provider", "label"), Text(Host.Provider(Agent.ProviderId).Name)),
+                    ActionButton("Manage models", () => _shell.Navigate("Models")))),
+            Card(Text("Token usage · " + Agent.Name, "section"),
+                ListItems(Host.Store.Usage(_agentId), usage =>
+                    Stack(Text($"{usage.Model}  ·  {usage.Runs:N0} runs", "label"),
+                        Text($"{usage.InputTokens:N0} input    {usage.OutputTokens:N0} output    {usage.CachedTokens:N0} cached")),
+                    "No recorded runs for this agent.")),
+            Card(Text("Local profile", "section"), Selectable(Host.Root, true),
+                Text("A backup contains private conversations, documents and settings. Store it in a safe location."),
+                Row(ActionButton("Export profile", ExportProfileAsync), ActionButton("Verify backup", () => ArchiveAsync(false)),
+                    ActionButton("Restore to new profile", () => ArchiveAsync(true))),
+                ActionButton("Import a QwenPaw workspace", ImportAsync)));
+    }
+
+    private async Task ImportAsync()
+    {
+        if (await FolderAsync("Select a QwenPaw data folder or workspace") is not { } source) return;
+        var plan = await Task.Run(() => UpstreamMigration.Preview(source, Token), Token);
+        Token.ThrowIfCancellationRequested();
+        var body = Stack(Text("Review what will be copied to a new profile. Your source folder stays unchanged."),
+            ListItems(plan.Agents, agent => Card(Text(agent.Name, "section"),
+                Text($"{agent.Chats} chats · {agent.Messages} messages · {agent.Documents} documents · " +
+                    $"{agent.Skills} skills · {agent.Jobs} schedules"),
+                new Expander { Header = "Files", Content = Selectable(string.Join("\n", agent.Files), true) }),
+                "No agents to import."), Text(string.Join("\n", plan.Warnings)));
+        if (!await WindowActions.DialogAsync(Owner, "Review import", body, "Choose destination")) return;
+        if (await FreshProfileAsync("Imported-QwenPaw") is not { } target) return;
+        await Task.Run(() => UpstreamMigration.Apply(source, target, plan.Fingerprint, Token), Token);
+        await ProfileReadyAsync(target);
+    }
+
+    private static Control ReportView(ArchiveReport report)
+    {
+        var summary = Stack(Text($"{report.Agents} agents · {report.Chats} chats · {report.Jobs} schedules · " +
+            $"{report.Checkpoints} checkpoints"), Text($"{report.FileCount:N0} files · {report.Bytes:N0} bytes"),
+            Text("Archive SHA-256", "label"), Selectable(report.Sha256, true));
+        if (report.Excluded.Count != 0)
+            summary.Children.Add(Text("Excluded files and folders\n" + string.Join("\n", report.Excluded)));
+        return summary;
+    }
+
+    private async Task ExportProfileAsync()
+    {
+        var target = await SavePathAsync("Export to a new file", $"QwenPaw-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
+        if (target == null) return;
+        var report = await Task.Run(() => ProfileArchive.Export(Host.Root, target, Token), Token);
+        Token.ThrowIfCancellationRequested();
+        await WindowActions.DialogAsync(Owner, "Profile exported",
+            Stack(ReportView(report), Text("Store this checksum separately if you plan to restore trusted settings.")), "Close");
+    }
+
+    private async Task<string?> FreshProfileAsync(string name)
+    {
+        var parent = await FolderAsync("Choose a parent folder for a new profile");
+        if (parent == null) return null;
+        return Path.Combine(parent, $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}");
+    }
+
+    private async Task ArchiveAsync(bool restore)
+    {
+        if (await PickPathAsync("Select a native profile archive") is not { } path) return;
+        var report = await Task.Run(() => ProfileArchive.Verify(path, Token), Token);
+        Token.ThrowIfCancellationRequested();
+        if (!restore)
+        {
+            await WindowActions.DialogAsync(Owner, "Backup verified", ReportView(report), "Close");
+            return;
+        }
+        var target = await FreshProfileAsync("QwenPaw");
+        if (target == null) return;
+        var checksum = Entry(hint: "Optional SHA-256 from the original export");
+        var form = Stack(ReportView(report), Text("New profile", "label"), Selectable(target, true),
+            Text("By default, tools, connectors and scheduled actions are disabled. To keep them, enter an independently " +
+                "saved checksum from a trusted source."), Field("Trusted checksum", checksum));
+        if (!await WindowActions.DialogAsync(Owner, "Restore a copy", form, "Restore")) return;
+        var trusted = Optional(checksum);
+        await Task.Run(() => ProfileArchive.Restore(path, target, trusted, Token), Token);
+        await ProfileReadyAsync(target);
+    }
+
+    private async Task ProfileReadyAsync(string target)
+    {
+        Token.ThrowIfCancellationRequested();
+        await WindowActions.DialogAsync(Owner, "Profile ready",
+            Stack(Text("Your open profile is unchanged. Launch QwenPaw with this option to open the new one."),
+                Selectable($"--profile \"{target}\"", true)), "Close");
+    }
+}

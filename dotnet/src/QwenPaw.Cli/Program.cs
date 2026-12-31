@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using QwenPaw.Api;
 using QwenPaw.Core;
 using QwenPaw.Host;
+using QwenPaw.Portability;
 using QwenPaw.Scroll;
 using QwenPaw.Storage;
 
@@ -18,7 +19,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
     private static string Clean(string? value) => new((value ?? "").Where(c => !char.IsControl(c) || c is '\n' or '\t').ToArray());
     private static string? Option(List<string> args, string name)
     {
-        int i = args.IndexOf(name);
+        int end = args.IndexOf("--");
+        int i = args.IndexOf(name, 0, end < 0 ? args.Count : end);
         if (i < 0) return null;
         if (i + 1 == args.Count) throw new ArgumentException($"Supply a value for {name}.");
         var value = args[i + 1];
@@ -42,6 +44,11 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             var list = args.ToList();
             var profile = Option(list, "--profile");
             var agent = Option(list, "--agent");
+            if (list is ["profile", .. var transfer])
+            {
+                Transfer(transfer.ToArray(), profile ?? PawHost.DefaultRoot, stop.Token);
+                return 0;
+            }
             await using var app = new PawHost(profile);
             var program = new Program(app, agent ?? app.CurrentAgent.Id, stop.Token);
             await program.DispatchAsync([.. list]);
@@ -128,6 +135,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["web", .. var web]:
                 Web(web);
                 return;
+            case ["plugins", .. var plugins]:
+                Plugins(plugins);
+                return;
+            case ["acp", .. var acp]:
+                await AcpAsync(acp);
+                return;
+            case ["coding", .. var coding]:
+                await CodingAsync([.. coding]);
+                return;
             case ["import", var source]:
                 Json(Store.ImportUpstream(source, Agent.Id));
                 return;
@@ -162,8 +178,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         init | doctor                                  Show profile and model readiness
         chat [--chat <id>] [--provider <id>] [prompt]  Omit prompt to chat interactively
              [--attach <path>] [--trust-mcp <name>]     Repeat for additional files or servers
+             [--no-tools]                               Omit tools and automatic workspace context
         agents list | use <id> | add <id> <name> <provider> [instructions]
-        agents model <provider> | shell on|off | delete <id> --confirm
+        agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
         models list | catalog | install | discover <id> | use <id>
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
         chats list [all] | search <query> | show <id> | export <id> <file.md|file.json>
@@ -184,7 +201,39 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
         task list | show <id> | run <caller-chat> <target-agent> <prompt>
+        acp serve | run <working-dir> <prompt> -- <trusted-executable> [args...]
+        plugins list | show|revoke <id> | trust <id> <revision> | enable <id> on|off
+        plugins tool <id> <tool> on|off | configure <id> <settings.json>
+        coding [--chat <id>] projects | select <path> | clear | enable on|off
+        coding [--chat <id>] status | branches | history | diff [path] [--staged|--untracked]
+        coding [--chat <id>] init | stage|unstage <path...> | commit <message> | checkout <branch> [--create]
+        coding [--chat <id>] worktrees | fork [name] | show <commit>
+        profile export <file.zip> | verify <file.zip> | restore <file.zip> <new-directory> [trusted-sha256]
+        profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
         serve [port]                                   Loopback API using QWENPAW_API_TOKEN
         """;
+
+    private static void Transfer(string[] args, string root, CancellationToken token)
+    {
+        switch (args)
+        {
+            case ["export", var file]:
+                Json(ProfileArchive.Export(root, file, token));
+                return;
+            case ["verify", var file]:
+                Json(ProfileArchive.Verify(file, token));
+                return;
+            case ["restore", var file, var directory, .. var digest] when digest.Length <= 1:
+                Json(ProfileArchive.Restore(file, directory, digest.FirstOrDefault(), token));
+                return;
+            case ["preview", var source]:
+                Json(UpstreamMigration.Preview(source, token));
+                return;
+            case ["migrate", var source, var directory, var fingerprint]:
+                Json(UpstreamMigration.Apply(source, directory, fingerprint, token));
+                return;
+            default: throw new ArgumentException("See qwenpaw help for profile transfer commands.");
+        }
+    }
 }

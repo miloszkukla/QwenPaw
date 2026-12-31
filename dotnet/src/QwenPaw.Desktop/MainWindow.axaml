@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+        xmlns:views="using:QwenPaw.Desktop.Views"
+        x:Class="QwenPaw.Desktop.MainWindow" x:DataType="vm:ShellModel"
+        Title="QwenPaw" Icon="/Assets/icon.ico" Width="1240" Height="820"
+        MinWidth="660" MinHeight="540" WindowStartupLocation="CenterScreen">
+    <SplitView x:Name="Navigation" IsPaneOpen="{Binding SidebarOpen, Mode=TwoWay}"
+               DisplayMode="Inline" PaneBackground="{DynamicResource CanvasBrush}" OpenPaneLength="246">
+        <SplitView.Pane>
+            <views:Sidebar />
+        </SplitView.Pane>
+        <Grid RowDefinitions="Auto,Auto,*">
+            <Border BorderBrush="{DynamicResource RuleBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !SidebarOpen}" Margin="0,0,12,0">
+                        <Button Classes="icon" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="Show sidebar"
+                                AutomationProperties.Name="Show sidebar">
+                            <LucideIcon Kind="PanelLeftOpen" />
+                        </Button>
+                        <Button Classes="icon" Command="{Binding NewChatCommand}" ToolTip.Tip="New chat"
+                                AutomationProperties.Name="New chat">
+                            <LucideIcon Kind="SquarePen" />
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Header}" VerticalAlignment="Center"
+                               Margin="6,0,16,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Header}" FontSize="{DynamicResource ChatSize}" />
+                    <StackPanel Grid.Column="2" Spacing="8" Orientation="Horizontal" IsVisible="{Binding InChat}">
+                        <Button Classes="flat" Classes.active="{Binding InspectorOpen}" Command="{Binding ToggleContextCommand}"
+                                AutomationProperties.Name="Scroll context" ToolTip.Tip="Scroll context and recall history">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <LucideIcon Kind="Layers" Classes="small" />
+                                <TextBlock Text="{Binding ContextLabel}" FontSize="{DynamicResource CaptionSize}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="icon" IsVisible="{Binding HasChat}" AutomationProperties.Name="Chat actions"
+                                ToolTip.Tip="Chat actions">
+                            <LucideIcon Kind="Ellipsis" />
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="Rename chat" Command="{Binding RenameCommand}" />
+                                    <MenuItem Header="{Binding PinLabel}" Command="{Binding PinCommand}" />
+                                    <MenuItem Header="Export Markdown" Command="{Binding ExportCommand}" />
+                                    <MenuItem Header="{Binding ArchiveLabel}" Command="{Binding ArchiveCommand}"
+                                              IsEnabled="{Binding !Busy}" />
+                                    <Separator />
+                                    <MenuItem Header="Delete chat" Command="{Binding DeleteChatCommand}"
+                                              IsEnabled="{Binding !Busy}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                    <Button Grid.Column="2" IsVisible="{Binding !InChat}" Classes="flat" Command="{Binding NavigateCommand}"
+                            CommandParameter="Chat" AutomationProperties.Name="Back to chat">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <LucideIcon Kind="ArrowLeft" Classes="small" />
+                            <TextBlock Text="Back to chat" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+            <Border Grid.Row="1" IsVisible="{Binding HasNotice}" Padding="16,4" Background="{DynamicResource SubtleBrush}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <LucideIcon Kind="Info" />
+                    <SelectableTextBlock Grid.Column="1" Text="{Binding Notice}" Classes.error="{Binding Error}"
+                                         VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="4"
+                                         AutomationProperties.LiveSetting="Polite" />
+                    <Button Grid.Column="2" Classes="icon" Command="{Binding DismissCommand}"
+                            AutomationProperties.Name="Dismiss message" ToolTip.Tip="Dismiss">
+                        <LucideIcon Kind="X" Classes="small" />
+                    </Button>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="2" IsVisible="{Binding InChat}">
+                <SplitView x:Name="Details" PanePlacement="Right" DisplayMode="Inline"
+                           IsPaneOpen="{Binding InspectorOpen, Mode=TwoWay}" OpenPaneLength="340"
+                           PaneBackground="{DynamicResource SubtleBrush}">
+                    <SplitView.Pane>
+                        <views:ContextPanel DataContext="{Binding Context}" />
+                    </SplitView.Pane>
+                    <views:ChatPage x:Name="ChatView" />
+                </SplitView>
+            </Grid>
+            <ContentControl Grid.Row="2" x:Name="Section" IsVisible="{Binding !InChat}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+    </SplitView>
+</Window>

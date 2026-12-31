@@ -1,0 +1,173 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using QwenPaw.Core;
+using QwenPaw.Scheduling;
+using QwenPaw.Storage;
+using QwenPaw.Workspace;
+
+namespace QwenPaw.Portability;
+
+/// <summary>Builds and reviews a native profile from a read-only upstream directory.</summary>
+public static partial class UpstreamMigration
+{
+    private sealed record SourceAgent(string Id, string Relative);
+    private sealed record SourcePlan(SourceAgent[] Agents, string? Active);
+    private static readonly string[] Documents =
+        ["AGENTS.md", "SOUL.md", "PROFILE.md", "MEMORY.md", "HEARTBEAT.md", "CONTACTS.md", "BOOTSTRAP.md"];
+    private static readonly string[] SkillRoots = ["skills", "skill", "customized_skills", "active_skills"];
+    private static readonly UTF8Encoding Utf8 = new(false, true);
+    private static readonly Regex Credentials = new(
+        @"-----BEGIN [^\n]*PRIVATE KEY-----|(?:api[_-]?key|password|access[_-]?token|secret)\s*[:=]\s*\S+|Bearer\s+[a-z0-9._-]{12,}|\bsk-[a-z0-9_-]{16,}",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+
+    public static MigrationPlan Preview(string sourceRoot, CancellationToken cancellationToken = default)
+    {
+        using var stage = new Stage();
+        return Prepare(Transfer.Root(sourceRoot), stage, null, cancellationToken);
+    }
+
+    public static MigrationReport Apply(string sourceRoot, string destinationRoot, string reviewedFingerprint,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reviewedFingerprint);
+        var source = Transfer.Root(sourceRoot);
+        var destination = Transfer.Destination(destinationRoot, source);
+        using var stage = new Stage(destination);
+        var plan = Prepare(source, stage, reviewedFingerprint, cancellationToken);
+        var agents = plan.Agents;
+        cancellationToken.ThrowIfCancellationRequested();
+        stage.Publish(destination);
+        return new MigrationReport(agents.Count, agents.Sum(a => a.Documents), agents.Sum(a => a.Skills),
+            agents.Sum(a => a.Jobs), agents.Sum(a => a.Chats), agents.Sum(a => a.Messages), plan.Warnings);
+    }
+
+    private static MigrationPlan Prepare(string root, Stage stage, string? expected, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var warnings = new List<string>
+        {
+            "Imported agents use the local model with tools and shell access disabled.",
+            "Imported skills require review. Imported schedules are paused and have no external delivery.",
+            "Provider credentials, channels, MCP configuration, scripts and external project paths are omitted."
+        };
+        var snapshot = new Snapshot(root);
+        var source = Discover(root, snapshot, warnings);
+        foreach (var agent in source.Agents) Collect(root, snapshot, agent, token);
+        var captured = snapshot.Capture(stage.Scratch, token);
+        var fingerprint = Transfer.Hash(JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured }));
+        if (expected is not null) Transfer.RequireFingerprint(fingerprint, expected);
+        if (snapshot.Excluded.Count > 0)
+            warnings.Add($"Skipped {snapshot.Excluded.Count} non-document or unsupported workspace entries.");
+
+        var results = new List<MigrationAgent>();
+        using (var store = new PawStore(stage.Content))
+        using (var scheduler = new JobScheduler(Path.Combine(stage.Content, "jobs.json"),
+                   (_, _) => throw new InvalidOperationException("Schedules cannot execute during migration.")))
+        {
+            store.SaveProvider(Transfer.Local);
+            foreach (var agent in source.Agents)
+            {
+                token.ThrowIfCancellationRequested();
+                results.Add(ImportAgent(stage, agent, store, scheduler, warnings, token));
+            }
+            var active = results.FirstOrDefault(a => a.Id == source.Active) ??
+                results.FirstOrDefault(a => a.Id == "default") ?? results[0];
+            store.SetSetting("active-agent", active.Id);
+        }
+        File.Delete(Path.Combine(stage.Content, "jobs.json.lock"));
+        return new MigrationPlan(fingerprint, results, warnings);
+    }
+
+    private static MigrationAgent ImportAgent(Stage stage, SourceAgent agent, PawStore store, JobScheduler scheduler,
+        List<string> warnings, CancellationToken token)
+    {
+        var root = Path.Combine(stage.Scratch, agent.Relative);
+        var metadata = Path.Combine(root, "agent.json");
+        var name = agent.Id;
+        var description = "";
+        var included = new List<string>();
+        if (File.Exists(metadata))
+        {
+            using var config = Document(metadata);
+            var entry = config.RootElement;
+            if (Field(entry, "id") is { } id && id != agent.Id)
+                throw new InvalidDataException("Agent metadata conflicts with the selected workspace.");
+            var label = Field(entry, "name");
+            if (label is { Length: > 0 and <= 128 } && !label.Any(char.IsControl) && !Credentials.IsMatch(label))
+                name = label;
+            var text = Field(entry, "description");
+            if (text is { Length: <= 100000 } && !Credentials.IsMatch(text)) description = text;
+            if (Field(entry, "backend") is { } backend && backend != "qwenpaw")
+                warnings.Add($"Agent {agent.Id} uses an external backend. Only its local data will be migrated.");
+            included.Add("agent.json");
+        }
+        store.SaveAgent(new AgentProfile(agent.Id, name, description, Transfer.Local.Id,
+            ToolsEnabled: false, ShellEnabled: false));
+        var workspace = new WorkspaceService(Transfer.Workspace(stage.Content, agent.Id));
+        workspace.InitializeAgentFiles();
+        var documents = 0;
+        var skills = 0;
+        if (Directory.Exists(root))
+        {
+            foreach (var path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+                         .Order(StringComparer.Ordinal))
+            {
+                token.ThrowIfCancellationRequested();
+                var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
+                if (!relative.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) continue;
+                var parts = relative.Split('/');
+                var skill = parts.Length == 3 && SkillRoots.Contains(parts[0]);
+                try
+                {
+                    if (new FileInfo(path).Length > (skill ? 262144 : 8388608))
+                        throw new InvalidDataException("Document exceeds its import limit.");
+                    var content = File.ReadAllText(path, Utf8);
+                    if (Credentials.IsMatch(content)) throw new InvalidDataException("Potential credential.");
+                    if (skill)
+                    {
+                        workspace.SaveSkill(parts[1], content);
+                        skills++;
+                    }
+                    else
+                    {
+                        workspace.WriteTextAsync(relative, content, token).GetAwaiter().GetResult();
+                        documents++;
+                    }
+                    included.Add(relative);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or ArgumentException or
+                    UnauthorizedAccessException or InvalidOperationException)
+                {
+                    warnings.Add($"{agent.Id}/{relative} was skipped. Check its size, format, credentials and skill name.");
+                }
+            }
+        }
+        var jobs = ImportJobs(root, agent.Id, scheduler, warnings, included, token);
+        int chats = 0, messages = 0;
+        if (File.Exists(Path.Combine(root, "chats.json")) || File.Exists(Path.Combine(root, "history.db")))
+        {
+            ResolveChatIds(root, agent.Id, store, warnings);
+            var result = store.ImportUpstream(root, agent.Id);
+            chats = result.Chats;
+            messages = result.Messages;
+            foreach (var file in new[] { "chats.json", "history.db", "transcript_catalog.db" })
+                if (File.Exists(Path.Combine(root, file))) included.Add(file);
+            if (Directory.Exists(Path.Combine(root, "transcripts"))) included.Add("transcripts/");
+            if (result.Skipped > 0) warnings.Add($"Skipped {result.Skipped} duplicate conversations for {agent.Id}.");
+        }
+        return new MigrationAgent(agent.Id, name, documents, skills, jobs, chats, messages,
+            included.Order(StringComparer.Ordinal).ToArray());
+    }
+
+    private static JsonDocument Document(string path)
+    {
+        using var file = Transfer.Open(path);
+        if (file.Length > Transfer.MaxManifest) throw new InvalidDataException("Configuration file is too large.");
+        return JsonDocument.Parse(file, new JsonDocumentOptions { MaxDepth = 48, AllowDuplicateProperties = false });
+    }
+
+    private static string? Field(JsonElement element, string key) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var item) &&
+        item.ValueKind == JsonValueKind.String ? item.GetString() : null;
+}

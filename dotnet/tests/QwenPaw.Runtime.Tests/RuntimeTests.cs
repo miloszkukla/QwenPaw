@@ -125,6 +125,24 @@ public sealed class RuntimeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task InitialTransportHistoryDoesNotExposeTheArchivedTranscript()
+    {
+        new ScrollOptions(GenerateSummaries: false).Save(_store, "main");
+        _store.Append(_chat.Id, new(Role.User, "HISTORY-SENTINEL"));
+        _store.Append(_chat.Id, new(Role.Assistant, "recorded"));
+        _store.Append(_chat.Id, new(Role.User, "current question"));
+        _store.Append(_chat.Id, new(Role.Assistant, "answer"));
+        await _runtime.CompactAsync(_chat.Id, cancellationToken: Token);
+        var run = _runtime.Start(_chat.Id, "continue", options: new(Interactive: false));
+        Assert.Equal(RunState.Completed, (await run.Completion.WaitAsync(Token)).State);
+        Assert.DoesNotContain(_loop.FirstRequest!, m => m.Text.Contains("HISTORY-SENTINEL"));
+        Assert.Contains(_loop.FirstRequest!, m => m.Text.Contains("[context compressed]"));
+        Assert.Contains(_loop.FirstRequest!, m => m.Text == "continue");
+        Assert.DoesNotContain(_loop.SecondRequest!, m => m.Text.Contains("HISTORY-SENTINEL"));
+        Assert.Contains(_store.History(_chat.Id), m => m.Text.Contains("HISTORY-SENTINEL"));
+    }
+
+    [Fact]
     public async Task LateSubscriberReceivesOneTerminalFrame()
     {
         var run = _runtime.Start(_chat.Id, "go", options: new(Interactive: false));
@@ -158,6 +176,7 @@ public sealed class RuntimeTests : IAsyncDisposable
     private sealed class TestLoop : IAgentLoop
     {
         public bool Fail { get; set; }
+        public IReadOnlyList<ChatMessage>? FirstRequest { get; private set; }
         public IReadOnlyList<ChatMessage>? SecondRequest { get; private set; }
 
         public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken) =>
@@ -167,6 +186,7 @@ public sealed class RuntimeTests : IAsyncDisposable
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             var refresh = request.RefreshContext!;
+            FirstRequest = request.History;
             await refresh(false, cancellationToken);
             var call = new ToolCall(Guid.NewGuid().ToString("N"), "write_file",
                 """{"file_path":"output.md","content":"checked"}""");
