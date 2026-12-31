@@ -6,6 +6,10 @@
     <ProjectReference Include="..\QwenPaw.Scheduling\QwenPaw.Scheduling.csproj" />
     <ProjectReference Include="..\QwenPaw.Workspace\QwenPaw.Workspace.csproj" />
     <ProjectReference Include="..\QwenPaw.Checkpoints\QwenPaw.Checkpoints.csproj" />
+    <ProjectReference Include="..\QwenPaw.Creator\QwenPaw.Creator.csproj" />
+    <ProjectReference Include="..\QwenPaw.Data\QwenPaw.Data.csproj" />
+    <ProjectReference Include="..\QwenPaw.Loops\QwenPaw.Loops.csproj" />
+    <ProjectReference Include="..\QwenPaw.Kanban\QwenPaw.Kanban.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

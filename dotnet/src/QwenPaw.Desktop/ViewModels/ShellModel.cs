@@ -78,6 +78,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleTools()
     {
+        if (HasAdvisor)
+        {
+            Report("Turn off Advisor before changing tool access.");
+            return;
+        }
         var recall = PlainChat && Agent.ToolsEnabled && ScrollOptions.Load(Host.Store, Agent.Id).Enabled &&
             Agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true;
         PlainChat = !PlainChat && !ScrollOnly;
@@ -113,7 +118,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Agent = host.CurrentAgent;
         Provider = host.Provider(Agent.ProviderId);
         Context = new(this);
-        Attachments.CollectionChanged += (_, _) => Changed(nameof(HasFiles), nameof(CanSend));
+        Attachments.CollectionChanged += (_, _) => Changed(nameof(HasFiles), nameof(HasChatExtras), nameof(CanSend));
         Messages.CollectionChanged += (_, _) => Changed(nameof(Welcome));
         if (host.Store.Setting("last-chat:" + Agent.Id) is { } id && host.Store.GetChat(id) is { Archived: false } last
             && last.AgentId == Agent.Id) SelectChat(last);
@@ -186,7 +191,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(PinLabel), nameof(ArchiveLabel),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
-            nameof(VoiceReady));
+            nameof(VoiceReady), nameof(HasAdvisor), nameof(HasChatExtras), nameof(AdvisorLabel));
     }
 
     public void Report(string? message, bool error = true)

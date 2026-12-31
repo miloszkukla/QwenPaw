@@ -14,7 +14,7 @@ public sealed partial class PawHost
     public LiveRun StartTurn(string chatId, string input, Attachment[]? files = null, RunOptions? options = null)
     {
         if (files is { Length: > 0 } || LoopCommand.Parse(input) is not { } command)
-            return Runtime.Start(chatId, input, files, options);
+            return StartChatTurn(chatId, input, files, options ?? new());
         return StartLoop(chatId, input, command, options ?? new());
     }
 
@@ -48,6 +48,8 @@ public sealed partial class PawHost
     public LiveRun StartLoop(string chatId, string input, LoopCommand command, RunOptions options)
     {
         var chat = Chat(chatId);
+        if (ActiveAdvisor(chat) != null)
+            throw new InvalidOperationException("Use /advisor off before starting a goal or mission.");
         if (chat.Channel != "console" || chat.Source != "chat")
             throw new InvalidOperationException("Choose a local conversation to start a goal or mission.");
         if (!options.IncludeWorkspace || !options.EnableTools || !Agent(chat.AgentId).ToolsEnabled ||

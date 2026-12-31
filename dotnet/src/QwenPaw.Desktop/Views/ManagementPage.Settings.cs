@@ -32,7 +32,9 @@ public sealed partial class ManagementPage
                     "No recorded runs for this agent.")),
             Card(Text("Local profile", "section"), Selectable(Host.Root, true),
                 Text("A backup contains private conversations, documents and settings. Store it in a safe location."),
-                Row(ActionButton("Export profile", ExportProfileAsync), ActionButton("Verify backup", () => ArchiveAsync(false)),
+                Row(ActionButton("Export profile", () => ExportProfileAsync(false)),
+                    ActionButton("Export selected agents", () => ExportProfileAsync(true)),
+                    ActionButton("Verify backup", () => ArchiveAsync(false)),
                     ActionButton("Restore to new profile", () => ArchiveAsync(true))),
                 ActionButton("Import a QwenPaw workspace", ImportAsync)));
     }
@@ -70,6 +72,7 @@ public sealed partial class ManagementPage
         var plan = await Task.Run(() => UpstreamMigration.Preview(source, Token), Token);
         Token.ThrowIfCancellationRequested();
         var body = Stack(Text("Review what will be copied to a new profile. Your source folder stays unchanged."),
+            Text($"{plan.KanbanCards} cards · {plan.Missions} missions · {plan.CreatorProjects} Creator projects"),
             ListItems(plan.Agents, agent => Card(Text(agent.Name, "section"),
                 Text($"{agent.Chats} chats · {agent.Messages} messages · {agent.Documents} documents · " +
                     $"{agent.Skills} skills · {agent.Jobs} schedules"),
@@ -84,18 +87,32 @@ public sealed partial class ManagementPage
     private static Control ReportView(ArchiveReport report)
     {
         var summary = Stack(Text($"{report.Agents} agents · {report.Chats} chats · {report.Jobs} schedules · " +
-            $"{report.Checkpoints} checkpoints"), Text($"{report.FileCount:N0} files · {report.Bytes:N0} bytes"),
+            $"{report.Checkpoints} checkpoints"), Text($"{report.CreatorProjects} projects · {report.DataSets} datasets · " +
+            $"{report.AnalysisResults} saved results · {report.Loops} loops · {report.KanbanCards} cards"),
+            Text($"{report.FileCount:N0} files · {report.Bytes:N0} bytes"),
             Text("Archive SHA-256", "label"), Selectable(report.Sha256, true));
         if (report.Excluded.Count != 0)
             summary.Children.Add(Text("Excluded files and folders\n" + string.Join("\n", report.Excluded)));
         return summary;
     }
 
-    private async Task ExportProfileAsync()
+    private async Task ExportProfileAsync(bool selective)
     {
+        string[]? ids = null;
+        if (selective)
+        {
+            var agents = Host.Store.Agents();
+            var items = agents.Select(agent => Toggle(agent.Name + " · " + agent.Id, agent.Id == _agentId)).ToArray();
+            var form = Stack(Text("The export includes each selected agent’s private conversations and files. " +
+                "It omits shared inbox history and global integrations."), Stack(items));
+            if (!await WindowActions.DialogAsync(Owner, "Export selected agents", form, "Choose file")) return;
+            ids = agents.Where((_, index) => items[index].IsChecked == true).Select(a => a.Id).ToArray();
+            if (ids.Length == 0) throw new ArgumentException("Choose at least one agent.");
+        }
         var target = await SavePathAsync("Export to a new file", $"QwenPaw-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
         if (target == null) return;
-        var report = await Task.Run(() => ProfileArchive.Export(Host.Root, target, Token), Token);
+        var report = await Task.Run(() => ids == null ? ProfileArchive.Export(Host.Root, target, Token) :
+            ProfileArchive.ExportAgents(Host.Root, target, ids, Token), Token);
         Token.ThrowIfCancellationRequested();
         await WindowActions.DialogAsync(Owner, "Profile exported",
             Stack(ReportView(report), Text("Store this checksum separately if you plan to restore trusted settings.")), "Close");

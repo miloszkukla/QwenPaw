@@ -56,6 +56,19 @@ Each stage has its own archived conversation. The verifier gets read-only tools,
 
 In ordinary chat the third identical tool request is declined with a reminder and the fourth stops the run. Configure this under **Goals and missions** or use `loop repetition off`. Optional `loop rubric on 1` asks the model to review a text-only answer once, within the agent’s step limit. Optional `loop create-goal on` enables an approval-required tool that saves a proposal. Start it separately with `/goal run <id>`. See the [loop controls](src/QwenPaw.Loops/README.md).
 
+### Advisor mode
+
+In **Goals and missions → Advisor settings**, select the planning and worker models and enable Advisor. Choose **Ask with Advisor** in the composer or enter `/advisor <task>`. The banner identifies both models. `/advisor on` also enables advice for the rest of the current chat in this process. Use `/advisor status`, `/advisor transcript` and `/advisor off` to inspect or end the session.
+
+```sh
+qwenpaw advisor models codex codex
+qwenpaw advisor thinking inherit
+qwenpaw advisor on
+qwenpaw chat --provider codex "/advisor Check the totals in the inventory."
+```
+
+The [advisor](src/QwenPaw.Advisor/README.md) has no tools. The selected provider receives your task, tool descriptions, allowed workspace entry names and optional `ADVISOR.md` guidance. Reviews and worker questions can include recent chat and tool results. The worker receives a plan and actionable follow-ups as paired tool messages in its Scroll window. Each call counts towards usage. Plans and consultation limits reset when the process exits. Private plaintext transcripts under the profile’s `advisor` folder are excluded from profile exports. The ordinary chat model stays selected when you turn Advisor off.
+
 ### Model setup
 
 The default provider runs locally. Installation is explicit. The first command below downloads approximately 1.6 GB. It verifies the GGUF and the native runtime before use. Starting the app alone never installs a model.
@@ -197,6 +210,8 @@ Use **Settings → View report** to review usage per model and purpose for any l
 
 ### Data and integrations
 
+- [Team Hub](Hub.md) serves authenticated profiles over loopback. Supply a trusted local OpenAI-compatible endpoint for text inference. Users share the service's OS account. The Hub starts in offline status mode by default.
+- [Selective exports](src/QwenPaw.Portability/README.md) let you move one or more agents with `profile export-agents archive.zip default`. Review the archive report for excluded data and the restrictions on untrusted imports.
 - [Storage and migration](src/QwenPaw.Storage/README.md) covers chat import from an upstream agent directory, interrupted runs and SQLite backups. Use `import <upstream-workspace>` after selecting the destination agent. The `backup` and `restore` commands transfer the conversation database only.
 - [Profile transfer](src/QwenPaw.Portability/README.md) covers full exports, verification and restore to a fresh folder. In **Settings**, choose **Import a QwenPaw workspace** to review an upstream data directory before copying it. The CLI equivalent is `profile preview <source>` followed by `profile migrate <source> <new-directory> <reviewed-fingerprint>`.
 - [Agent Client Protocol](src/QwenPaw.Acp/README.md) runs over stdio with `acp serve`. Use `acp run` only with a trusted executable.

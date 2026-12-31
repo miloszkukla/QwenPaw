@@ -39,7 +39,12 @@ public static partial class UpstreamMigration
         cancellationToken.ThrowIfCancellationRequested();
         stage.Publish(destination);
         return new MigrationReport(agents.Count, agents.Sum(a => a.Documents), agents.Sum(a => a.Skills),
-            agents.Sum(a => a.Jobs), agents.Sum(a => a.Chats), agents.Sum(a => a.Messages), plan.Warnings);
+            agents.Sum(a => a.Jobs), agents.Sum(a => a.Chats), agents.Sum(a => a.Messages), plan.Warnings)
+        {
+            KanbanCards = plan.KanbanCards,
+            Missions = plan.Missions,
+            CreatorProjects = plan.CreatorProjects
+        };
     }
 
     private static MigrationPlan Prepare(string root, Stage stage, string? expected, CancellationToken token)
@@ -54,6 +59,7 @@ public static partial class UpstreamMigration
         var snapshot = new Snapshot(root);
         var source = Discover(root, snapshot, warnings);
         foreach (var agent in source.Agents) Collect(root, snapshot, agent, token);
+        CollectApplications(root, snapshot, source, warnings, token);
         var captured = snapshot.Capture(stage.Scratch, token);
         var fingerprint = Transfer.Hash(JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured }));
         if (expected is not null) Transfer.RequireFingerprint(fingerprint, expected);
@@ -61,6 +67,7 @@ public static partial class UpstreamMigration
             warnings.Add($"Skipped {snapshot.Excluded.Count} non-document or unsupported workspace entries.");
 
         var results = new List<MigrationAgent>();
+        int cards, missions, projects;
         using (var store = new PawStore(stage.Content))
         using (var scheduler = new JobScheduler(Path.Combine(stage.Content, "jobs.json"),
                    (_, _) => throw new InvalidOperationException("Schedules cannot execute during migration.")))
@@ -71,12 +78,20 @@ public static partial class UpstreamMigration
                 token.ThrowIfCancellationRequested();
                 results.Add(ImportAgent(stage, agent, store, scheduler, warnings, token));
             }
+            cards = ImportBoard(stage, store, warnings, token);
+            missions = ImportMissions(stage, store, source, results, warnings, token);
+            projects = ImportCreator(stage, source, warnings, token);
             var active = results.FirstOrDefault(a => a.Id == source.Active) ??
                 results.FirstOrDefault(a => a.Id == "default") ?? results[0];
             store.SetSetting("active-agent", active.Id);
         }
         File.Delete(Path.Combine(stage.Content, "jobs.json.lock"));
-        return new MigrationPlan(fingerprint, results, warnings);
+        return new MigrationPlan(fingerprint, results, warnings)
+        {
+            KanbanCards = cards,
+            Missions = missions,
+            CreatorProjects = projects
+        };
     }
 
     private static MigrationAgent ImportAgent(Stage stage, SourceAgent agent, PawStore store, JobScheduler scheduler,
@@ -109,6 +124,7 @@ public static partial class UpstreamMigration
             ToolsEnabled: false, ShellEnabled: false));
         var workspace = new WorkspaceService(Transfer.Workspace(stage.Content, agent.Id));
         workspace.InitializeAgentFiles();
+        PersonaTransfer.Apply(store, stage.Content, agent.Id, restricted: true);
         var documents = 0;
         var skills = 0;
         if (Directory.Exists(root))
@@ -118,7 +134,8 @@ public static partial class UpstreamMigration
             {
                 token.ThrowIfCancellationRequested();
                 var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-                if (!relative.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!relative.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ||
+                    relative.StartsWith(".qwenpaw/missions/", StringComparison.Ordinal)) continue;
                 var parts = relative.Split('/');
                 var skill = parts.Length == 3 && SkillRoots.Contains(parts[0]);
                 try

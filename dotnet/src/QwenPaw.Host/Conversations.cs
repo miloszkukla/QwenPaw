@@ -86,7 +86,10 @@ public sealed partial class PawHost
         {
             case "/help":
                 return "/context   /compact [focus]   /compact_str   /history [words]   /message <seq>   /usage\n" +
-                    "/goal <objective>   /goal status   /mission <objective>   /mission list";
+                    "/goal <objective>   /goal status   /mission <objective>   /mission list\n" +
+                    "/advisor <task>   /advisor on|off|status|transcript";
+            case "/advisor":
+                return AdvisorCommand(chat, argument);
             case "/context":
                 return scroll.Describe();
             case "/compact":

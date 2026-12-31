@@ -13,14 +13,14 @@ internal sealed record Manifest(
     internal CheckpointInfo Describe(string id) => new(id, Name, CreatedUtc, Files.Count, IsPreRestore);
 }
 
-internal sealed class CheckpointArchive(string workspace, string directory, string scope)
+internal sealed class CheckpointArchive(string workspace, string directory, string scope, Action verifyLocation)
 {
     private const int MaxManifestSize = 16 * 1024 * 1024;
     private const UnixFileMode Permissions = (UnixFileMode)0x1FF;
 
     internal static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
-    private static bool IsDigest(string? id) =>
+    internal static bool IsDigest(string? id) =>
         id is { Length: 64 } && id.All(c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f');
 
     internal ZipArchive Open(string id)
@@ -28,12 +28,32 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
         if (!IsDigest(id))
             throw new ArgumentException("Expected a complete checkpoint ID.", nameof(id));
 
-        WorkspaceFiles.CheckDirectory(directory);
+        verifyLocation();
         var path = Path.Combine(directory, id + ".zip");
         if (!WorkspaceFiles.CheckFile(path))
             throw new FileNotFoundException("Checkpoint not found in this workspace and session.", id);
-        return ZipFile.OpenRead(path);
+        return OpenChecked(path);
     }
+
+    internal static ZipArchive OpenChecked(string path)
+    {
+        var stream = WorkspaceFiles.OpenRead(path);
+        // Reopen the checked Linux descriptor as a seekable filesystem stream. Imported
+        // nonblocking descriptors can use sequential read semantics in FileStream.
+        if (OperatingSystem.IsLinux())
+        {
+            using (stream)
+                return ZipFile.OpenRead($"/proc/self/fd/{stream.SafeFileHandle.DangerousGetHandle()}");
+        }
+        try { return new ZipArchive(stream, ZipArchiveMode.Read); }
+        catch
+        {
+            stream.Dispose();
+            throw;
+        }
+    }
+
+    private static readonly JsonSerializerOptions ManifestJson = new() { AllowDuplicateProperties = false };
 
     internal async Task<Manifest> ReadAsync(ZipArchive archive, string id, CancellationToken token)
     {
@@ -44,11 +64,15 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
         var data = new byte[entry.Length];
         await using var stream = await entry.OpenAsync(token);
         await stream.ReadExactlyAsync(data, token);
-        if (Convert.ToHexStringLower(SHA256.HashData(data)) != id)
+        if (stream.ReadByte() != -1 || Convert.ToHexStringLower(SHA256.HashData(data)) != id)
             throw new InvalidDataException("Checkpoint manifest failed verification.");
 
-        var manifest = JsonSerializer.Deserialize<Manifest>(data);
-        if (manifest?.Scope != scope || manifest.Files is null)
+        Manifest? manifest;
+        try { manifest = JsonSerializer.Deserialize<Manifest>(data, ManifestJson); }
+        catch (JsonException ex) { throw new InvalidDataException("Malformed checkpoint manifest.", ex); }
+        if (manifest?.Scope != scope || manifest.Files is null || string.IsNullOrWhiteSpace(manifest.Name) ||
+            archive.Entries.Count != manifest.Files.Count + 1 || archive.Entries.Any(e => e.IsEncrypted ||
+                ((e.ExternalAttributes >> 16) & 0xF000) is not (0 or 0x8000)))
             throw new InvalidDataException("Invalid checkpoint or scope.");
         foreach (var (relative, state) in manifest.Files)
         {
@@ -64,6 +88,13 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
     internal async Task<CheckpointInfo> SaveAsync(
         string name, CancellationToken token, Action<Dictionary<string, FileState>>? validateRestore = null)
     {
+        return (await SaveIfChangedAsync(name, null, token, validateRestore))!;
+    }
+
+    internal async Task<CheckpointInfo?> SaveIfChangedAsync(string name, Dictionary<string, FileState>? previous,
+        CancellationToken token, Action<Dictionary<string, FileState>>? validateRestore = null)
+    {
+        verifyLocation();
         var temp = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
         var output = WorkspaceFiles.CreatePrivateFile(temp);
         try
@@ -75,6 +106,9 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
                 await using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
                 {
                     var files = await ScanAsync(zip, token);
+                    if (previous != null && previous.Count == files.Count &&
+                        files.All(f => previous.GetValueOrDefault(f.Key) == f.Value))
+                        return null;
                     validateRestore?.Invoke(files);
                     manifest = new Manifest(scope, name, DateTimeOffset.UtcNow, validateRestore != null, files);
                     data = JsonSerializer.SerializeToUtf8Bytes(manifest);
@@ -87,15 +121,13 @@ internal sealed class CheckpointArchive(string workspace, string directory, stri
             }
             token.ThrowIfCancellationRequested();
             var id = Convert.ToHexStringLower(SHA256.HashData(data));
-            WorkspaceFiles.CheckDirectory(directory);
+            verifyLocation();
             File.Move(temp, Path.Combine(directory, id + ".zip"));
             return manifest.Describe(id);
         }
-        catch
+        finally
         {
-            WorkspaceFiles.CheckDirectory(directory);
             File.Delete(temp);
-            throw;
         }
     }
 

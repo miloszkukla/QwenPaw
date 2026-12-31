@@ -3,12 +3,11 @@ using System.IO.Compression;
 namespace QwenPaw.Checkpoints;
 
 /// <summary>File checkpoints for a host-authorized workspace and session.</summary>
-public sealed class WorkspaceCheckpoints
+public sealed partial class WorkspaceCheckpoints
 {
     private readonly string workspace;
     private readonly string directory;
-    private readonly string lockPath;
-    private readonly CheckpointArchive store;
+    private readonly string scope;
     private readonly IWorkspaceGuard? guard;
 
     public WorkspaceCheckpoints(string workspace, string storageDirectory, string sessionKey, IWorkspaceGuard? guard = null)
@@ -23,10 +22,8 @@ public sealed class WorkspaceCheckpoints
 
         WorkspaceFiles.CheckDirectory(this.workspace);
         var workspaceKey = CheckpointArchive.Hash(this.workspace);
-        var scope = CheckpointArchive.Hash(workspaceKey + "/" + sessionKey);
-        lockPath = Path.Combine(storage, workspaceKey, "active.lock");
-        directory = Path.Combine(storage, workspaceKey, scope);
-        store = new CheckpointArchive(this.workspace, directory, scope);
+        scope = CheckpointArchive.Hash(workspaceKey + "/" + sessionKey);
+        directory = Path.Combine(storage, workspaceKey);
         this.guard = guard;
     }
 
@@ -37,34 +34,28 @@ public sealed class WorkspaceCheckpoints
                !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
 
-    private FileStream Acquire(CancellationToken token)
+    private CheckpointLease Acquire(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        WorkspaceFiles.CheckDirectory(directory, create: true);
-        WorkspaceFiles.CheckFile(lockPath);
-        return WorkspaceFiles.CreatePrivateFile(lockPath, FileMode.OpenOrCreate);
+        return new CheckpointLease(workspace, directory, scope);
     }
 
     public async Task<CheckpointInfo> SnapshotAsync(string name, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         await using var mutex = Acquire(cancellationToken);
+        var state = await ReadHistoryAsync(mutex, cancellationToken);
         await using var lease = guard is null ? null : await guard.QuiesceAsync(workspace, cancellationToken);
-        return await store.SaveAsync(name, cancellationToken);
+        var checkpoint = await mutex.Store.SaveAsync(name, cancellationToken);
+        if (state.Revision != null)
+            await WriteHistoryAsync(mutex, Register(state, checkpoint), CancellationToken.None);
+        return checkpoint;
     }
 
     public async Task<IReadOnlyList<CheckpointInfo>> ListAsync(CancellationToken cancellationToken = default)
     {
         await using var mutex = Acquire(cancellationToken);
-        var result = new List<CheckpointInfo>();
-        foreach (var file in Directory.EnumerateFiles(directory, "*.zip"))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var id = Path.GetFileNameWithoutExtension(file);
-            using var archive = store.Open(id);
-            result.Add((await store.ReadAsync(archive, id, cancellationToken)).Describe(id));
-        }
-        return result.OrderByDescending(item => item.CreatedUtc).ToArray();
+        return (await InventoryAsync(mutex, cancellationToken)).Select(item => item.Info).ToArray();
     }
 
     /// <summary>Preview the changes since a checkpoint without writing workspace files.</summary>
@@ -72,6 +63,7 @@ public sealed class WorkspaceCheckpoints
         string checkpointId, string? compareToId = null, CancellationToken cancellationToken = default)
     {
         await using var mutex = Acquire(cancellationToken);
+        var store = mutex.Store;
         using var target = store.Open(checkpointId);
         var before = await store.ReadAsync(target, checkpointId, cancellationToken);
         Dictionary<string, FileState> after;
@@ -107,10 +99,12 @@ public sealed class WorkspaceCheckpoints
             WorkspaceFiles.Validate(change.Path);
 
         await using var mutex = Acquire(cancellationToken);
+        var store = mutex.Store;
         using var target = store.Open(checkpointId);
         var before = await store.ReadAsync(target, checkpointId, cancellationToken);
         await using var lease = guard is null ? null : await guard.QuiesceAsync(workspace, cancellationToken);
 
+        var history = await ReadHistoryAsync(mutex, cancellationToken);
         var backup = await store.SaveAsync("pre-restore", cancellationToken, current =>
         {
             foreach (var change in changes)
@@ -130,6 +124,8 @@ public sealed class WorkspaceCheckpoints
                 await ApplyAsync(target, change.Path, change.Before, change.After);
                 applied.Push(change);
             }
+            var restored = Register(history, backup) with { HeadId = checkpointId };
+            await WriteHistoryAsync(mutex, restored, CancellationToken.None);
         }
         catch (Exception failure)
         {

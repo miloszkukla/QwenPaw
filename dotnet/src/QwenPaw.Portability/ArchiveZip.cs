@@ -23,15 +23,20 @@ public static partial class ProfileArchive
                 Transfer.ValidatePath(relative);
                 var directory = Directory.Exists(path);
                 if (!Allowed(relative, directory) || members.Count + directories.Count >= Transfer.MaxMembers)
-                    throw new InvalidDataException("Unexpected file in staged profile.");
+                    throw new InvalidDataException($"Unexpected file in staged profile at {relative}.");
                 if (directory)
                 {
                     directories.Add(relative);
                     continue;
                 }
                 using var input = Transfer.Open(path);
-                if (input.Length > Transfer.MaxFile || (total += input.Length) > Transfer.MaxTotal)
+                if (input.Length > FileLimit(relative) || (total += input.Length) > Transfer.MaxTotal)
                     throw new InvalidDataException("Profile exceeds transfer limits.");
+                if (relative.StartsWith("workspaces/", StringComparison.Ordinal))
+                {
+                    if (RuntimeImage(input)) throw new InvalidDataException("A workspace contains a runtime executable.");
+                    input.Position = 0;
+                }
                 var entry = zip.CreateEntry("data/" + relative, CompressionLevel.Fastest);
                 using var stream = entry.Open();
                 var sha = Transfer.Copy(input, stream, input.Length, token);
@@ -75,7 +80,8 @@ public static partial class ProfileArchive
         long total = 0;
         foreach (var file in manifest.Files)
         {
-            if (file is null || !Transfer.IsHash(file.Sha256) || file.Length is < 0 or > Transfer.MaxFile ||
+            if (file is null || !Transfer.IsHash(file.Sha256) || file.Length < 0 ||
+                file.Length > FileLimit(file.Path) ||
                 (total += file.Length) > Transfer.MaxTotal)
                 throw new InvalidDataException("Invalid member in profile manifest.");
             Register(file.Path, directory: false);
@@ -93,6 +99,11 @@ public static partial class ProfileArchive
             if (entry == metadata) continue;
             if (!declared.Remove(entry.FullName, out var item) || item.Length != entry.Length)
                 throw new InvalidDataException("Archive entries do not match the manifest.");
+            if (item.Path.StartsWith("workspaces/", StringComparison.Ordinal))
+            {
+                using var preview = entry.Open();
+                if (RuntimeImage(preview)) throw new InvalidDataException("A workspace contains a runtime executable.");
+            }
             using var source = entry.Open();
             using var output = Transfer.Create(Path.Combine(root, item.Path));
             var hash = Transfer.Copy(source, output, item.Length, token);

@@ -48,6 +48,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         Console.CancelKeyPress += handler;
         try
         {
+            if (args is ["hub", .. var hub]) return await Hub.RunAsync(hub, stop.Token);
             var list = args.ToList();
             var profile = Option(list, "--profile");
             var agent = Option(list, "--agent");
@@ -99,6 +100,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 return;
             case ["loop", .. var gates]:
                 ConfigureLoop(gates);
+                return;
+            case ["advisor", .. var advice]:
+                ConfigureAdvisor(advice);
                 return;
             case ["board" or "kanban", .. var board]:
                 await BoardAsync(board);
@@ -244,12 +248,19 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         goal|mission [--chat <id>] [--provider <id>] <objective> [--max-iterations <n>] [--max-tokens <n>]
         goal|mission --chat <id> status|list|pause|resume|cancel [loop-id]
         mission --chat <id> confirm <loop-id> --revision <n>
+        advisor show|on|off                  Use /advisor <task> or /advisor on|off|status|transcript in chat
+        advisor models <advisor|default> <worker|default>   Provider IDs, default follows the chat model
+        advisor thinking inherit|off|low|medium|high
+        advisor plan|followup|consult on|off
+        advisor limits <consults> <recent-messages> <timeout-seconds>
+        advisor triggers <consecutive> <window-size> <failures> <cooldown> <max-interventions>
         loop show | repetition on|off | rubric on [count] | rubric off | prompt <text> | create-goal on|off
         chat --visual low|medium|high [prompt]       Test image support and enable Visual Compact
         guard show | test | isolation on|off | apply <policy.json> | inspect <tool> '<arguments-json>'
         auth model <id> status|logout|login [--config <public-client.json>] [--device]
         auth mcp <id> status|logout|login [--client <id>|--register] [--issuer <url>] [--scope <scopes>]
         tui [--resume <chat id>]                      Open the full-screen terminal
+        hub help                                     Trusted loopback team service
         chat --browser-origin <origin> [--browser-executable <path>] [--show-browser] [prompt]
         embeddings show | check | off
         embeddings set <backend> <url> <model> <dimensions> [--key-env <name>] [--send-dimensions]
@@ -316,6 +327,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         coding [--chat <id>] init | stage|unstage <path...> | commit <message> | checkout <branch> [--create]
         coding [--chat <id>] worktrees | fork [name] | show <commit>
         profile export <file.zip> | verify <file.zip> | restore <file.zip> <new-directory> [trusted-sha256]
+        profile export-agents <file.zip> <agent-ids...>       Omit unrelated agents and shared journals
         profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
         usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
@@ -328,6 +340,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         {
             case ["export", var file]:
                 Json(ProfileArchive.Export(root, file, token));
+                return;
+            case ["export-agents", var file, .. var agents] when agents.Length > 0:
+                Json(ProfileArchive.ExportAgents(root, file, agents, token));
                 return;
             case ["verify", var file]:
                 Json(ProfileArchive.Verify(file, token));

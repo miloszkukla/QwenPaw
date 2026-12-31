@@ -8,7 +8,7 @@ using QwenPaw.Workspace;
 
 namespace QwenPaw.Portability;
 
-internal sealed record NativeState(string[] Agents, int Chats, int Jobs)
+internal sealed record NativeState(string[] Agents, int Chats, int Jobs, ApplicationInventory Inventory)
 {
     internal static void Snapshot(string source, string destination)
     {
@@ -30,7 +30,8 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs)
         input.BackupDatabase(output);
     }
 
-    internal static NativeState Validate(Stage stage, bool restrict, CancellationToken token)
+    internal static NativeState Validate(Stage stage, bool restrict, CancellationToken token,
+        HashSet<string>? selected = null, List<string>? excluded = null)
     {
         token.ThrowIfCancellationRequested();
         var primary = Path.Combine(stage.Content, "qwenpaw.db");
@@ -47,22 +48,32 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs)
         // Copy typed records into the trusted schema. Never install SQL from a submitted archive.
         store.Restore(primary);
         var agents = store.Agents();
+        if (selected != null)
+        {
+            if (!selected.IsSubsetOf(agents.Select(a => a.Id)))
+                throw new KeyNotFoundException("Selected agent does not exist in this profile.");
+            foreach (var removed in agents.Where(agent => !selected.Contains(agent.Id)))
+                store.DeleteAgent(removed.Id);
+            agents = store.Agents();
+        }
+        var inventory = new ApplicationInventory();
+        var providers = new HashSet<string>(StringComparer.Ordinal);
         var ids = agents.Select(agent => agent.Id).ToArray();
         if (ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ids.Length)
             throw new InvalidDataException("Agent names conflict on a case-insensitive system.");
         var chats = 0;
-        if (restrict)
-        {
-            store.SaveProvider(Transfer.Local);
-            foreach (var key in keys)
-                if (key != "active-agent" && !key.StartsWith("scroll:", StringComparison.Ordinal))
-                    store.SetSetting(key, null);
-        }
+        if (restrict) store.SaveProvider(Transfer.Local);
         foreach (var agent in agents)
         {
             token.ThrowIfCancellationRequested();
             var history = store.Chats(agent.Id, true);
             chats += history.Count;
+            inventory.ValidateFiles(stage, agent.Id, token);
+            PersonaTransfer.Apply(store, stage.Content, agent.Id, restrict);
+            providers.Add(agent.ProviderId);
+            if (agent.FallbackProviderId != null) providers.Add(agent.FallbackProviderId);
+            foreach (var chat in history)
+                if (chat.ProviderId != null) providers.Add(chat.ProviderId);
             if (restrict)
             {
                 store.SaveAgent(agent with
@@ -87,16 +98,25 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs)
                 if (File.Exists(projects)) File.Delete(projects);
             }
         }
+        inventory.ValidateSettings(store, keys, ids, restrict, selected != null, excluded, token);
         foreach (var provider in store.Providers())
         {
-            if (restrict && provider.Id != Transfer.Local.Id) store.DeleteProvider(provider.Id);
+            if (restrict && provider.Id != Transfer.Local.Id || selected != null && !providers.Contains(provider.Id))
+                store.DeleteProvider(provider.Id);
             else CheckProvider(provider);
         }
-        var jobs = ValidateJobs(stage.Content, ids, restrict);
+        var jobs = ValidateJobs(stage.Content, ids, restrict, selected != null);
         var clean = Path.Combine(stage.Scratch, "conversations.db");
         store.Backup(clean);
+        // Rebuild free pages after excluding private settings or other agents from this copy.
+        using (var compact = Open(clean, SqliteOpenMode.ReadWrite))
+        using (var command = compact.CreateCommand())
+        {
+            command.CommandText = "VACUUM";
+            command.ExecuteNonQuery();
+        }
         File.Move(clean, primary, overwrite: true);
-        return new NativeState(ids, chats, jobs);
+        return new NativeState(ids, chats, jobs, inventory);
     }
 
     private static void CheckProvider(ProviderProfile provider)
@@ -109,7 +129,7 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs)
             throw new InvalidDataException("Remove embedded credentials and query parameters from provider endpoints.");
     }
 
-    private static int ValidateJobs(string root, string[] agents, bool restrict)
+    private static int ValidateJobs(string root, string[] agents, bool restrict, bool subset)
     {
         var path = Path.Combine(root, "jobs.json");
         if (!File.Exists(path)) return 0;
@@ -132,12 +152,17 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs)
         {
             using var payload = JsonDocument.Parse(info.Job.Payload);
             var job = payload.RootElement;
+            if (subset && job.TryGetProperty("AgentId", out var owner) && !agents.Contains(owner.GetString()))
+            {
+                scheduler.Delete(info.Job.Id);
+                continue;
+            }
             if (!job.TryGetProperty("AgentId", out var id) || !agents.Contains(id.GetString()) ||
                 !job.TryGetProperty("Prompt", out var prompt) || string.IsNullOrWhiteSpace(prompt.GetString()))
                 throw new InvalidDataException("A scheduled job is missing its agent or prompt.");
             if (restrict && info.Job.Enabled) scheduler.Pause(info.Job.Id);
         }
-        return list.Count;
+        return scheduler.ListJobs().Count;
     }
 
     private static SqliteConnection Open(string path, SqliteOpenMode mode)

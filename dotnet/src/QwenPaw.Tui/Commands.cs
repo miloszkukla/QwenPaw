@@ -22,6 +22,7 @@ internal sealed partial class TerminalSession
         new("/message", "Expand a message by sequence number"),
         new("/usage", "Show input, output and cached tokens"),
         new("/goal", "Start or manage a verified goal"),
+        new("/advisor", "Start a guided task or inspect the advisor"),
         new("/mission", "Plan or review a multi-step mission"),
         new("/skills", "List enabled skills"),
         new("/attach", "Stage a workspace file by relative path"),
@@ -111,6 +112,15 @@ internal sealed partial class TerminalSession
                 await AddFileAsync(Path.GetFileName(arg), bytes);
                 return;
             case "/detach": _files.Clear(); return;
+            case "/advisor":
+                if (Busy || _queue.Count != 0)
+                    throw new InvalidOperationException("Finish or cancel the current work first.");
+                if (arg == "on") Chat ??= _host.CreateChat(Agent.Id, providerId: _provider);
+                var advice = _host.AdvisorCommand(Chat ?? ChatSpec.Create(Agent.Id), arg);
+                if (advice != null) { Info = advice; return; }
+                if (_files.Count > 0) throw new InvalidOperationException("Turn Advisor on before attaching files.");
+                Start(new Draft("/advisor " + arg, []), workflow: true);
+                return;
             case "/goal" or "/mission":
                 var loop = QwenPaw.Loops.LoopCommand.Parse(input)!;
                 var detail = _host.LoopControl(Chat ?? ChatSpec.Create(Agent.Id), loop);

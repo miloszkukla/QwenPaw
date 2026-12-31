@@ -199,6 +199,40 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task AdvisorFollowsOnlyItsChatAndUsesTheConfiguredWorker()
+    {
+        var loop = new MockLoop();
+        await WithWindowAsync(async (window, host) =>
+        {
+            var shell = window.Model;
+            host.SaveAdvice(shell.Agent.Id, new(true, AdvisorProviderId: "codex", WorkerProviderId: "ollama"));
+            shell.Draft = "Plan a release.";
+            shell.PrepareMode("advisor");
+            Assert.Equal("/advisor Plan a release.", shell.Draft);
+            await shell.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !shell.Busy);
+            Assert.False(shell.Error, shell.Notice);
+            Assert.True(shell.HasAdvisor);
+            Assert.Equal("ollama", loop.Last!.Provider.Id);
+            Assert.Contains(loop.Last.History, m => m.ContextTag == "advisor_plan");
+            Assert.Contains("codex", shell.AdvisorLabel);
+            Assert.Contains("ollama", shell.AdvisorLabel);
+            await DrawAsync(window, "advisor-chat");
+            var chat = shell.Chat!;
+            shell.NewChat();
+            Assert.False(shell.HasAdvisor);
+            Assert.NotNull(host.ActiveAdvisor(chat));
+            shell.Draft = "/advisor on";
+            await shell.SendCommand.ExecuteAsync(null);
+            Assert.True(shell.HasAdvisor);
+            Assert.NotEqual(chat.Id, shell.Chat!.Id);
+            shell.EndAdviceCommand.Execute(null);
+            Assert.False(shell.HasAdvisor);
+            Assert.NotNull(host.ActiveAdvisor(chat));
+        }, loop);
+    }
+
+    [AvaloniaFact]
     public async Task CreatorKeepsDraftsSeparateFromApprovedShotsAndRendersEveryTab()
     {
         await WithWindowAsync(async (window, host) =>

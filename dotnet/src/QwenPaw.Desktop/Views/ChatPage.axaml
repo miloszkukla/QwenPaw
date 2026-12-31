@@ -89,6 +89,13 @@
                     Background="{DynamicResource RaisedBrush}" CornerRadius="{DynamicResource ComposerRadius}"
                     BoxShadow="{DynamicResource ComposerShadow}" Padding="12">
                 <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                    <StackPanel Spacing="6" IsVisible="{Binding HasChatExtras}">
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasAdvisor}">
+                        <TextBlock Classes="label" VerticalAlignment="Center" Margin="8,0" Text="{Binding AdvisorLabel}"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AdvisorLabel}" />
+                        <Button Grid.Column="1" Classes="flat" IsEnabled="{Binding !Busy}" Content="Turn off"
+                                Command="{Binding EndAdviceCommand}" AutomationProperties.Name="Turn off Advisor" />
+                    </Grid>
                     <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasFiles}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -106,6 +113,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </StackPanel>
                     <TextBox Grid.Row="1" x:Name="Input" Classes="prompt" Text="{Binding Draft, Mode=TwoWay}"
                              PlaceholderText="Message your agent…" FontSize="{DynamicResource ChatSize}"
                              AutomationProperties.Name="Message" AutomationProperties.AutomationId="ComposerInput"
@@ -127,6 +135,7 @@
                                             <TextBlock Text="Task mode" Classes="label" Margin="12,4" />
                                             <Button Classes="nav" Tag="goal" Click="SelectMode" Content="Set a goal" />
                                             <Button Classes="nav" Tag="mission" Click="SelectMode" Content="Plan a mission" />
+                                            <Button Classes="nav" Tag="advisor" Click="SelectMode" Content="Ask with Advisor" />
                                             <Border Classes="rule" />
                                             <Button Classes="nav" Tag="loops" Click="SelectMode" Content="Progress and review" />
                                         </StackPanel>

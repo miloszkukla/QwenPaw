@@ -11,7 +11,7 @@ internal static class CheckpointTransfer
         Dictionary<string, FileState> Files);
 
     internal static int Validate(Stage stage, Dictionary<string, string> owners, string? destination,
-        bool restrict, CancellationToken token)
+        bool restrict, CancellationToken token, List<string>? excluded = null)
     {
         if (owners.Values.Distinct(StringComparer.Ordinal).Count() != owners.Count ||
             owners.Values.Any(key => !Transfer.IsHash(key)))
@@ -37,6 +37,7 @@ internal static class CheckpointTransfer
                 data.Files.Count + 1 != archive.Entries.Count || data.Files.Count > Transfer.MaxMembers)
                 throw new InvalidDataException("Checkpoint manifest failed verification.");
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool runtime = false;
             foreach (var file in archive.Entries)
             {
                 ProfileArchive.CheckEntry(file);
@@ -49,14 +50,25 @@ internal static class CheckpointTransfer
                     throw new InvalidDataException("Invalid checkpoint member.");
                 foreach (var segment in file.FullName[6..].Split('/'))
                 {
+                    if (!ProfileArchive.Portable(segment)) runtime = true;
                     if (!WorkspaceService.IsSafePackageSegment(segment.TrimStart('.')) ||
                         segment is ".env" or ".git" or ".ssh" or ".qwenpaw" ||
                         segment.StartsWith(".env.", StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Checkpoint contains a private path.");
                 }
+                using (var preview = file.Open())
+                    if (ProfileArchive.RuntimeImage(preview)) runtime = true;
                 using var stream = file.Open();
                 if (Transfer.Copy(stream, Stream.Null, state.Length, token) != state.Sha256)
                     throw new InvalidDataException("Checkpoint file failed verification.");
+            }
+            if (runtime)
+            {
+                if (excluded == null) throw new InvalidDataException("A checkpoint contains runtime files.");
+                excluded.Add("checkpoints/" + string.Join('/', parts));
+                archive.Dispose();
+                File.Delete(path);
+                continue;
             }
             if (destination is not null)
                 Relocate(archive, data, replacement, agent, destination, restrict, token);

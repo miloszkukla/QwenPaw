@@ -1,0 +1,143 @@
+namespace QwenPaw.Checkpoints.Tests;
+
+public sealed class AutomaticTests : CheckpointFixture
+{
+    [Fact]
+    public async Task DisabledByDefaultAndOnlyCapturesChangedNonCommandTurns()
+    {
+        Write("initial");
+        Assert.Equal(new CheckpointOptions(), await Service.GetOptionsAsync());
+        Assert.Null(await Service.TryAutoSnapshotAsync("user message"));
+        Assert.Empty(await Service.ListAsync());
+        var settings = new CheckpointOptions(Automatic: true, DebounceSeconds: 0);
+        Assert.Equal(settings, await Service.SetOptionsAsync(settings));
+        Assert.Equal(settings, await Reopen().GetOptionsAsync());
+        Assert.False((await Reopen("other").GetOptionsAsync()).Automatic);
+        Assert.Null(await Reopen().TryAutoSnapshotAsync("  /checkpoint reset"));
+        var entry = Assert.IsType<CheckpointInfo>(await Reopen().TryAutoSnapshotAsync("synthetic private question"));
+        Assert.Null(await Service.TryAutoSnapshotAsync("same workspace"));
+        var row = Assert.Single(await Service.TimelineAsync());
+        Assert.Equal(entry, row.Info);
+        Assert.Equal(CheckpointKind.Automatic, row.Kind);
+        Assert.DoesNotContain("private question", row.Name);
+        Assert.DoesNotContain("private question", File.ReadAllText(Path.Combine(SessionFolder(entry.Id), ".native-checkpoints-v1.json")));
+        Assert.Empty(Directory.GetFiles(Storage, "*.tmp", SearchOption.AllDirectories));
+        Write("updated");
+        await Service.SetOptionsAsync(settings with { Automatic = false });
+        Assert.Null(await Service.TryAutoSnapshotAsync());
+        Assert.Single(await Reopen().ListAsync());
+    }
+
+    [Fact]
+    public async Task AutomaticHardLimitAppliesPerSessionAndNeverExpiresManualSnapshots()
+    {
+        await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0, MaxAutomatic: 2));
+        var manual = await Service.SnapshotAsync("Auto checkpoint after response");
+        var first = await Capture("one");
+        var second = await Capture("two");
+        var third = await Capture("three");
+        var latest = await Reopen().TimelineAsync();
+        Assert.Equal([third.Id, second.Id, manual.Id], latest.Select(x => x.Id));
+        Assert.DoesNotContain(latest, item => item.Id == first.Id);
+        Assert.Equal(CheckpointKind.Manual, latest[^1].Kind);
+        Assert.Equal([CheckpointKind.Automatic, CheckpointKind.Automatic], latest.Take(2).Select(x => x.Kind));
+        Assert.Equal(second.Id, latest[0].ParentId);
+        Assert.Empty(await Reopen("two").ListAsync());
+    }
+
+    [Fact]
+    public async Task AutomaticRetentionProtectsRecoveryArchivesEvenAfterTheirAgeThreshold()
+    {
+        await Service.SetOptionsAsync(new(true, KeepCount: 1, KeepDays: 0, PreRestoreDays: 0, DebounceSeconds: 0));
+        var original = await Capture("first");
+        await Capture("second");
+        Assert.Single(await Service.ListAsync());
+        await Assert.ThrowsAsync<FileNotFoundException>(() => Service.DiffAsync(original.Id));
+        Write("current");
+        var plan = await Service.PreviewRestoreAsync("#1");
+        var recovery = await Service.RestoreSelectedAsync(plan, ["note.md"]);
+        var head = await Capture("third");
+        var after = await Service.TimelineAsync();
+        Assert.Equal([head.Id, recovery.Id], after.Select(item => item.Id));
+        Assert.Equal(recovery.Id, Assert.Single((await Service.PreviewCleanupAsync()).Remove).Id);
+    }
+
+    [Fact]
+    public async Task DebounceCoalescesRequestsAcrossInstancesAndReleasesTheWorkspaceLock()
+    {
+        await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0.3));
+        Write("before");
+        var pending = Service.TryAutoSnapshotAsync("first");
+        await WaitForPending();
+        Write("after");
+        var latest = Reopen().TryAutoSnapshotAsync("second");
+        var results = await Task.WhenAll(pending, latest);
+        Assert.Null(results[0]);
+        Assert.NotNull(results[1]);
+        var captured = Assert.Single(await Service.TimelineAsync());
+        Assert.Empty(await Service.DiffAsync(captured.Id));
+    }
+
+    [Fact]
+    public async Task DisablingAutomaticModeSupersedesAPendingRequest()
+    {
+        var settings = await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0.3));
+        var pending = Service.TryAutoSnapshotAsync("first");
+        await WaitForPending();
+        await Reopen().SetOptionsAsync(settings with { Automatic = false });
+        Assert.Null(await pending);
+        Assert.Empty(await Service.ListAsync());
+    }
+
+    private async Task WaitForPending()
+    {
+        // A successful lock acquisition after the pending marker has appeared means the first caller is delaying.
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (true)
+        {
+            limit.Token.ThrowIfCancellationRequested();
+            try
+            {
+                string path = Directory.EnumerateFiles(Storage, ".native-checkpoints-v1.json", SearchOption.AllDirectories).Single();
+                using var settings = System.Text.Json.JsonDocument.Parse(await File.ReadAllBytesAsync(path, limit.Token));
+                if (settings.RootElement.GetProperty("Pending").ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    await Reopen().GetOptionsAsync(limit.Token);
+                    return;
+                }
+            }
+            catch (IOException) { }
+            await Task.Delay(5, limit.Token);
+        }
+    }
+
+    [Fact]
+    public async Task CancellingDebouncedSnapshotCannotPublishAnArchive()
+    {
+        await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 5));
+        Write("before");
+        using var cancellation = new CancellationTokenSource();
+        var pending = Service.TryAutoSnapshotAsync("first", cancellation.Token);
+        await WaitForPending();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Empty(await Service.ListAsync());
+        Assert.Empty(Directory.GetFiles(Storage, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task DiscardInvalidSettingsWithoutChangingLatestStoredVersion()
+    {
+        var original = await Service.SetOptionsAsync(new(Automatic: true, KeepCount: 3));
+        CheckpointOptions[] invalid =
+        [
+            original with { MaxAutomatic = 0 }, original with { MaxAutomatic = 10_001 },
+            original with { KeepCount = -1 }, original with { KeepDays = -1 }, original with { PreRestoreDays = 36_501 },
+            original with { DebounceSeconds = -0.5 }, original with { DebounceSeconds = double.NaN },
+            original with { DebounceSeconds = double.PositiveInfinity }, original with { DebounceSeconds = 301 }
+        ];
+        foreach (var settings in invalid)
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Service.SetOptionsAsync(settings));
+        Assert.Equal(original, await Reopen().GetOptionsAsync());
+    }
+}

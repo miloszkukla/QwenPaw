@@ -20,7 +20,7 @@ internal sealed class Snapshot(string root)
         if (!file.Exists)
             throw new InvalidDataException("A profile entry disappeared or changed type.");
         var length = file is FileInfo item ? item.Length : 0;
-        if (_entries.Count >= Transfer.MaxMembers || length > Transfer.MaxFile || (_total += length) > Transfer.MaxTotal)
+        if (_entries.Count >= Transfer.MaxMembers || length > ProfileArchive.FileLimit(path) || (_total += length) > Transfer.MaxTotal)
             throw new InvalidDataException("Profile exceeds the transfer limits.");
         if (!_entries.TryAdd(path, new Source(path, directory, length, file.LastWriteTimeUtc)))
             throw new InvalidDataException("Two profile entries have the same portable name.");

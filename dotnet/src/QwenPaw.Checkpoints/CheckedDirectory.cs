@@ -15,38 +15,48 @@ internal sealed class CheckedDirectory : IDisposable
         try
         {
             foreach (var part in path[Anchor.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var current = Path.Combine(Anchor, part);
-                if (OperatingSystem.IsMacOS() && current is "/tmp" or "/var")
-                    current = "/private" + current;
-                if (create && !Directory.Exists(current))
-                {
-                    if (OperatingSystem.IsWindows())
-                        Directory.CreateDirectory(current);
-                    else
-                        Directory.CreateDirectory(current, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-                }
-                var attributes = File.GetAttributes(current);
-                if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
-                    throw new IOException($"Refusing to traverse '{path}'.");
-
-                if (OperatingSystem.IsLinux())
-                {
-                    var child = OpenLinux(current, directory: true);
-                    handle?.Dispose();
-                    handle = child;
-                    Anchor = $"/proc/self/fd/{handle.DangerousGetHandle()}";
-                }
-                else
-                {
-                    Anchor = current;
-                }
-            }
+                Descend(part, create);
         }
         catch
         {
             Dispose();
             throw;
+        }
+    }
+
+    internal CheckedDirectory(CheckedDirectory parent, string scope, bool create)
+    {
+        if (!CheckpointArchive.IsDigest(scope)) throw new ArgumentException("Invalid checkpoint scope.");
+        Anchor = parent.Anchor;
+        Descend(scope, create);
+    }
+
+    private void Descend(string part, bool create)
+    {
+        var current = Path.Combine(Anchor, part);
+        if (OperatingSystem.IsMacOS() && current is "/tmp" or "/var")
+            current = "/private" + current;
+        if (create && !Directory.Exists(current))
+        {
+            if (OperatingSystem.IsWindows())
+                Directory.CreateDirectory(current);
+            else
+                Directory.CreateDirectory(current, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var attributes = File.GetAttributes(current);
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+            throw new IOException($"Refusing to traverse '{current}'.");
+
+        if (OperatingSystem.IsLinux())
+        {
+            var child = OpenLinux(current, directory: true);
+            handle?.Dispose();
+            handle = child;
+            Anchor = $"/proc/self/fd/{handle.DangerousGetHandle()}";
+        }
+        else
+        {
+            Anchor = current;
         }
     }
 

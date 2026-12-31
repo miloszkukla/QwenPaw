@@ -176,7 +176,7 @@ public sealed partial class PawStore : IPawStore
                 'mail:' || $1, 'team-tools:' || $1, 'scheduling-tools:' || $1, 'document-tools:' || $1,
                 'embeddings:' || $1, 'voice:' || $1, 'memory-auto:' || $1, 'memory-error:' || $1,
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
-                'persona:' || $1
+                'persona:' || $1, 'advisor:' || $1
             ) OR (key = 'active-agent' AND value = $1)
               OR instr(key, 'creator-chat:' || $1 || ':') = 1
               OR instr(key, 'channel:' || $1 || ':') = 1

@@ -54,7 +54,7 @@ internal static class WorkspaceFiles
         var root = true;
         foreach (var part in relative.Split('/'))
         {
-            if (part.Length == 0 || part.EndsWith('.') || part.EndsWith(' ') ||
+            if (part is "" or "." or ".." || part.EndsWith('.') || part.EndsWith(' ') ||
                 part.IndexOfAny(['\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 ||
                 part.Any(char.IsControl) || IsExcluded(part, root))
                 throw new InvalidDataException($"Invalid or protected workspace path '{relative}'.");
@@ -164,6 +164,37 @@ internal static class WorkspaceFiles
             if (!IsRegular("", (int)handle.DangerousGetHandle()))
                 throw new IOException($"Refusing non-regular file '{path}'.");
             return new FileStream(handle, FileAccess.Read);
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    [DllImport("libc", EntryPoint = "open", SetLastError = true)]
+    private static extern int OpenLock(string path, int flags, uint permissions);
+
+    [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
+    private static extern int LockFile(int fd, int operation);
+
+    internal static FileStream AcquireLock(string path)
+    {
+        CheckFile(path);
+        if (!OperatingSystem.IsLinux()) return CreatePrivateFile(path, FileMode.OpenOrCreate);
+
+        const int writeOnly = 1, create = 0x40, nonBlocking = 0x800, closeOnExec = 0x80000;
+        const int exclusive = 2, noWait = 4;
+        bool arm = RuntimeInformation.ProcessArchitecture is Architecture.Arm or Architecture.Arm64;
+        int noFollow = arm ? 0x8000 : 0x20000;
+        int fd = OpenLock(path, writeOnly | create | nonBlocking | closeOnExec | noFollow, 0x180);
+        if (fd < 0) throw new IOException("Cannot open the checkpoint lock.", Marshal.GetLastPInvokeError());
+        var handle = new Microsoft.Win32.SafeHandles.SafeFileHandle(fd, ownsHandle: true);
+        try
+        {
+            if (!IsRegular("", fd) || LockFile(fd, exclusive | noWait) != 0)
+                throw new IOException("Another process is using this workspace's checkpoint store.");
+            return new FileStream(handle, FileAccess.Write);
         }
         catch
         {

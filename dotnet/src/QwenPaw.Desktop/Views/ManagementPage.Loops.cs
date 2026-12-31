@@ -24,6 +24,7 @@ public sealed partial class ManagementPage
                 Card(Text("Mission", "section"),
                     Text("Review a plan first. Each story gets a fresh worker and verifier. File changes need your approval."),
                     ActionButton("Plan a mission", () => _shell.PrepareMode("mission")))),
+            AdvisorSettings(),
             Card(Text("Regular chat · " + Agent.Name, "section"), repetition, propose, complete, completion,
                 Text("Each extra check uses another model request. The turn’s step limit still applies.", "muted"),
                 ActionButton("Save settings", async () =>

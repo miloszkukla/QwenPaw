@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using QwenPaw.Core;
+using QwenPaw.Host;
 using QwenPaw.Runtime;
 using QwenPaw.Visual;
 
@@ -24,6 +25,26 @@ public sealed partial class ShellModel
 
     public void DisableVisual() => _visual.Remove((Agent.Id, Provider));
 
+    public bool HasAdvisor => Host.ActiveAdvisor(Chat) != null;
+    public bool HasChatExtras => HasFiles || HasAdvisor;
+    public string AdvisorLabel
+    {
+        get
+        {
+            if (!HasAdvisor) return "";
+            var settings = Host.Advice(Agent.Id);
+            return $"Advisor · {settings.ResolveAdvisor(Provider.Id)}    Worker · {settings.ResolveWorker(Provider.Id)}";
+        }
+    }
+
+    [RelayCommand]
+    private void EndAdvice() => Guard(() =>
+    {
+        if (Chat == null || Busy) return;
+        Host.AdvisorCommand(Chat, "off");
+        Refresh();
+    });
+
     public void PrepareMode(string mode)
     {
         if (Busy || Archived || HasFiles)
@@ -33,11 +54,18 @@ public sealed partial class ShellModel
         }
         if (PlainChat || ScrollOnly || !Agent.ToolsEnabled)
         {
-            Report("Choose Tools on before starting a goal or mission.");
+            Report("Choose Tools on before starting a goal, mission or advisor.");
+            return;
+        }
+        if (mode == "advisor" && !Host.Advice(Agent.Id).Enabled)
+        {
+            Navigate("Goals and missions");
+            Report("Enable Advisor in Advisor settings before using it in a chat.", false);
             return;
         }
         var text = Draft;
-        if (text.StartsWith("/goal ") || text.StartsWith("/mission ")) text = text[(text.IndexOf(' ') + 1)..];
+        if (text.StartsWith("/goal ") || text.StartsWith("/mission ") || text.StartsWith("/advisor "))
+            text = text[(text.IndexOf(' ') + 1)..];
         Navigate("Chat");
         Prompt("/" + mode + " " + text);
     }
@@ -146,6 +174,13 @@ public sealed partial class ShellModel
             if (!HasFiles && input.StartsWith('/'))
             {
                 if (input == "/new") { Draft = ""; NewChat(); return; }
+                if (input == "/advisor on" && Chat == null && Host.Advice(Agent.Id).Enabled)
+                {
+                    if (PlainChat || ScrollOnly) throw new InvalidOperationException("Choose Tools on before starting Advisor.");
+                    _drafts.Remove(DraftKey);
+                    Chat = Host.CreateChat(Agent.Id);
+                    Host.Store.SetSetting("last-chat:" + Agent.Id, Chat.Id);
+                }
                 var answer = await Host.ChatCommandAsync(Chat ?? ChatSpec.Create(Agent.Id), input, Lifetime);
                 if (answer != null)
                 {
@@ -156,12 +191,15 @@ public sealed partial class ShellModel
                     return;
                 }
             }
-            if (ShowSetup) { Navigate("Models"); return; }
+            var advice = HasAdvisor || input.StartsWith("/advisor ", StringComparison.Ordinal) ? Host.Advice(Agent.Id) : null;
+            var worker = advice?.ResolveWorker(Provider.Id) ?? Provider.Id;
+            if (!Host.Models.IsReady && (worker == ModelRouter.Local.Id ||
+                advice?.ResolveAdvisor(Provider.Id) == ModelRouter.Local.Id)) { Navigate("Models"); return; }
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
             var options = ScrollOnly ? RunOptions.ScrollOnly() :
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
-                new RunOptions(VisualEffort: VisualMode);
+                new RunOptions(VisualEffort: worker == Provider.Id ? VisualMode : null);
             var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
             _drafts.Remove(key);
             Draft = "";

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
+using QwenPaw.Advisor;
 using QwenPaw.Core;
 using QwenPaw.Loops;
 using QwenPaw.Scroll;
@@ -18,6 +19,7 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
     VisualEffort? VisualEffort = null, int? MaxToolCalls = null)
 {
     public IReadOnlyList<ToolBinding> ScopedTools { get; init; } = [];
+    public AdvisorSelection? Advice { get; init; }
 
     public static RunOptions ScrollOnly(bool interactive = true) =>
         new(interactive, AllowDelegation: false, IncludeWorkspace: false, AllowedTools: [RecallHistory.Definition.Name]);
@@ -104,9 +106,15 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 if (chat.Archived) throw new InvalidOperationException("Restore this archived chat before sending.");
                 var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
                 var providers = _store.Providers();
-                var provider = providers.FirstOrDefault(p => p.Id == (chat.ProviderId ?? agent.ProviderId))
+                if (options?.Advice is { } advice && (chat.Channel != "console" || chat.Source != "chat" ||
+                    !options.Interactive || !options.IncludeWorkspace || !options.EnableTools || !agent.ToolsEnabled ||
+                    options.AllowedTools != null || workflow != null || !advice.Options.Enabled ||
+                    advice.Session.ChatId != chatId || advice.Session.AgentId != agent.Id))
+                    throw new InvalidOperationException("Advisor requires the selected local chat with full tools.");
+                var provider = providers.FirstOrDefault(p => p.Id == (options?.Advice?.WorkerProviderId ?? chat.ProviderId ?? agent.ProviderId))
                     ?? throw new InvalidOperationException("Choose a model for this agent.");
-                var fallback = providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id);
+                var fallback = options?.Advice == null
+                    ? providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id) : null;
                 Recover(chatId);
                 if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())
                 {
@@ -203,7 +211,6 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         "This request has no visual history.", ToolCallId: call.Id, ToolName: call.Name, IsError: true))));
             if (allowed != null)
                 foreach (var name in tools.Keys.Where(name => !allowed.Contains(name)).ToArray()) tools.Remove(name);
-            var definitions = tools.Values.Select(t => t.Definition).ToArray();
             var activeProvider = provider;
 
             void Usage(TokenUsage usage, ProviderProfile billedProvider, string purpose)
@@ -222,10 +229,19 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 run.Update(s => s with { Info = updated });
             }
 
-            async Task<IReadOnlyList<ChatMessage>> Refresh(bool recoverOverflow, CancellationToken ct)
+            var advisor = options.Advice is { } selection
+                ? await BeginAdvisingAsync(selection, run, chat, Usage, token).ConfigureAwait(false) : null;
+            if (advisor?.CanConsult == true && agent.DisabledTools?.Contains(AdvisorRun.ConsultTool.Name) != true)
+                tools.Add(AdvisorRun.ConsultTool.Name, new(AdvisorRun.ConsultTool, advisor.ConsultAsync));
+            var definitions = tools.Values.Select(t => t.Definition).ToArray();
+
+            async Task<IReadOnlyList<ChatMessage>> Prepare(bool recoverOverflow, CancellationToken ct)
             {
+                if (scroll == null)
+                    return ConversationContext.Recent(_store.Scan(chat.Id, newestFirst: true), agent.Instructions, context,
+                        activeProvider.ContextSize * 3, ct);
                 var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
-                var window = await scroll!.PrepareAsync(activeProvider, prompt, definitions,
+                var window = await scroll.PrepareAsync(activeProvider, prompt, definitions,
                     (input, stop) =>
                     {
                         run.Update(s => s with { Status = "Updating continuation summary…" });
@@ -234,9 +250,23 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
                 run.Update(s => s with { Status = window.Evicted > 0
                     ? $"Scroll archived {window.Evicted} messages" : "Waiting for model…" });
-                if (options.VisualEffort is not { } effort) return window.Messages;
+                return window.Messages;
+            }
+
+            async Task<IReadOnlyList<ChatMessage>> Refresh(bool recoverOverflow, CancellationToken ct)
+            {
+                var messages = await Prepare(recoverOverflow, ct).ConfigureAwait(false);
+                if (advisor != null && await advisor.BeforeStepAsync(messages, definitions, ct).ConfigureAwait(false)
+                    is { Inject: true } decision)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    foreach (var entry in decision.Messages) _store.Append(chat.Id, entry, info.Id);
+                    run.Update(s => s with { Messages = s.Messages + decision.Messages.Length });
+                    messages = await Prepare(false, ct).ConfigureAwait(false);
+                }
+                if (scroll == null || options.VisualEffort is not { } effort) return messages;
                 visualRecall = null;
-                var result = await Visual.PrepareAsync(activeProvider, window.Messages, new(true, effort), ct)
+                var result = await Visual.PrepareAsync(activeProvider, messages, new(true, effort), ct)
                     .ConfigureAwait(false);
                 visualRecall = result.Recall;
                 _store.SetSetting("visual-receipt:" + chat.Id, JsonSerializer.Serialize(result.Receipt));
@@ -247,22 +277,20 @@ public sealed partial class PawRuntime : IAsyncDisposable
 
             // Even a transport that inspects History before its first refresh must
             // see only the selected window, never the evicted transcript.
-            var history = scroll == null
-                ? ConversationContext.Recent(_store.Scan(chat.Id, newestFirst: true), agent.Instructions, context,
-                    provider.ContextSize * 3, token)
-                : await Refresh(false, token).ConfigureAwait(false);
+            var history = await Refresh(false, token).ConfigureAwait(false);
+            int initialMessages = run.Snapshot.Messages;
             bool initial = true;
             Task<IReadOnlyList<ChatMessage>> Window(bool recoverOverflow, CancellationToken ct)
             {
                 ct.ThrowIfCancellationRequested();
-                var cached = initial && !recoverOverflow && activeProvider == provider && run.Snapshot.Messages == 0;
+                var cached = initial && !recoverOverflow && activeProvider == provider && run.Snapshot.Messages == initialMessages;
                 initial = false;
                 return cached ? Task.FromResult(history) : Refresh(recoverOverflow, ct);
             }
             if (visualRecall == null && options.VisualEffort != null && tools.Remove(VisualRecall.Definition.Name))
                 definitions = tools.Values.Select(t => t.Definition).ToArray();
             var request = new TurnRequest(provider, history, definitions, Math.Clamp(agent.MaxSteps, 1, 100),
-                fallback, scroll == null ? null : Window, agent.Id);
+                fallback, scroll == null && advisor == null ? null : Window, agent.Id);
 
             async Task<ChatMessage> Invoke(ToolCall call, CancellationToken ct)
             {
@@ -325,7 +353,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 }
             }
 
-            var rubric = loopOptions.CompletionCheck && chat is { Channel: "console", Source: "chat" } &&
+            var rubric = advisor == null && loopOptions.CompletionCheck && chat is { Channel: "console", Source: "chat" } &&
                 options.AllowedTools == null && definitions.Length > 0
                 ? new RubricGate(loopOptions.Prompt, loopOptions.Reminders) : null;
             await foreach (var ev in RunCheckedAsync(request, Invoke, rubric, token).ConfigureAwait(false))
@@ -362,7 +390,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         run.Update(s => s with { Partial = null, Messages = s.Messages + 1 });
                         break;
                     case TurnEventKind.Usage when ev.Usage is { } usage:
-                        Usage(usage, activeProvider, chat.Source);
+                        Usage(usage, activeProvider, advisor == null ? chat.Source : "worker");
                         break;
                     case TurnEventKind.Status:
                         run.Update(s => s with { Status = ev.Text });
