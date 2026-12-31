@@ -27,6 +27,10 @@
                                Margin="6,0,16,0" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                ToolTip.Tip="{Binding Header}" FontSize="{DynamicResource ChatSize}" />
                     <StackPanel Grid.Column="2" Spacing="8" Orientation="Horizontal" IsVisible="{Binding InChat}">
+                        <Button Classes="icon" IsVisible="{Binding HasReceived}" Command="{Binding ReceivedFilesCommand}"
+                                AutomationProperties.Name="Received files" ToolTip.Tip="Received files">
+                            <LucideIcon Kind="Download" />
+                        </Button>
                         <Button Classes="flat" Classes.active="{Binding InspectorOpen}" Command="{Binding ToggleContextCommand}"
                                 AutomationProperties.Name="Scroll context" ToolTip.Tip="Scroll context and recall history">
                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -42,6 +46,8 @@
                                     <MenuItem Header="Rename chat" Command="{Binding RenameCommand}" />
                                     <MenuItem Header="{Binding PinLabel}" Command="{Binding PinCommand}" />
                                     <MenuItem Header="Export Markdown" Command="{Binding ExportCommand}" />
+                                    <MenuItem Header="Received files" Command="{Binding ReceivedFilesCommand}"
+                                              IsVisible="{Binding LocalConversation}" />
                                     <MenuItem Header="{Binding ArchiveLabel}" Command="{Binding ArchiveCommand}"
                                               IsEnabled="{Binding !Busy}" />
                                     <Separator />

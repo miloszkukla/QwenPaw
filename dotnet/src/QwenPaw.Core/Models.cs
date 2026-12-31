@@ -54,7 +54,7 @@ public sealed record ChatMessage(
     // Model-facing user messages can be continuation instructions within an active turn.
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsRequest => Role == Role.User && ContextTag is not
-        ("auto_continue" or "loop_continuation" or "rubric_evaluation" or "task_notification" or "scroll_memory" or "visual_history");
+        ("auto_continue" or "loop_continuation" or "rubric_evaluation" or "task_notification" or "scroll_memory" or "visual_history" or "tool_media");
 }
 
 public sealed record HistoryRow(long Seq, ChatMessage Message);

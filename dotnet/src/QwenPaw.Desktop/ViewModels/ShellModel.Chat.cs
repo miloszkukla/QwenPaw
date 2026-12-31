@@ -373,11 +373,21 @@ public sealed partial class ShellModel
     private Task DeleteChatAsync() => GuardAsync(async () =>
     {
         if (Chat is not { } target || !await Actions.ConfirmAsync("Delete chat?",
-                $"This permanently removes “{target.Name}” and its Scroll history.", "Delete")) return;
+                $"This permanently removes “{target.Name}”, its Scroll history and received files.", "Delete")) return;
         await Host.DeleteConversationAsync(target.Id);
         _drafts.Remove(target.Id);
         if (Chat?.Id == target.Id) SelectChat(null, save: false);
         else Refresh();
+    });
+
+    [RelayCommand]
+    private Task ReceivedFilesAsync() => GuardAsync(async () =>
+    {
+        if (!LocalConversation || Chat is not { } chat) return;
+        await Actions.ShowReceivedAsync(Host.ReceivedFiles(chat.Id),
+            file => Host.ReadReceivedAsync(chat.Id, file.Id, Lifetime),
+            file => Host.RemoveReceived(chat.Id, file.Id), Lifetime);
+        OnPropertyChanged(nameof(HasReceived));
     });
 
     [RelayCommand]

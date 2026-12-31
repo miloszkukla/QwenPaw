@@ -114,6 +114,73 @@ public sealed class WindowActions(Window owner) : IWindowActions
         return result;
     }
 
+    public async Task ShowReceivedAsync(IReadOnlyList<ReceivedFile> files, Func<ReceivedFile, Task<byte[]>> read,
+        Action<ReceivedFile> remove, CancellationToken token)
+    {
+        var body = new StackPanel { Spacing = 16 };
+        var empty = new TextBlock { Text = "No files have been delivered to this conversation.", TextWrapping = TextWrapping.Wrap };
+        if (files.Count == 0) body.Children.Add(empty);
+        foreach (var file in files)
+        {
+            var save = new Button { Content = "Save copy", Classes = { "primary" } };
+            var forget = new Button { Content = "Remove" };
+            AutomationProperties.SetName(save, "Save copy of " + file.Name);
+            AutomationProperties.SetName(forget, "Remove " + file.Name);
+            var feedback = new TextBlock { IsVisible = false, TextWrapping = TextWrapping.Wrap };
+            var row = new StackPanel
+            {
+                Spacing = 6, Children =
+                {
+                    new SelectableTextBlock { Text = file.Name, TextWrapping = TextWrapping.Wrap, Classes = { "label" } },
+                    new TextBlock { Text = $"{file.MediaType} · {file.SizeBytes:N0} bytes · {file.CreatedAt.LocalDateTime:g}",
+                        TextWrapping = TextWrapping.Wrap },
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { save, forget } },
+                    feedback
+                }
+            };
+            body.Children.Add(row);
+            async Task ActAsync(bool saving)
+            {
+                if (TopLevel.GetTopLevel(body) is not Window dialog) return;
+                row.IsEnabled = false;
+                try
+                {
+                    if (saving)
+                    {
+                        using var selection = await dialog.StorageProvider.SaveFilePickerAsync(new()
+                        {
+                            SuggestedFileName = file.Name, Title = "Save a copy", ShowOverwritePrompt = true
+                        });
+                        if (selection == null) return;
+                        var bytes = await read(file);
+                        await using var stream = await selection.OpenWriteAsync();
+                        if (stream.CanSeek) stream.SetLength(0);
+                        await stream.WriteAsync(bytes, token);
+                        feedback.Text = "Copy saved.";
+                        feedback.IsVisible = true;
+                    }
+                    else if (await new WindowActions(dialog).ConfirmAsync("Remove file?",
+                        $"Remove the received copy of “{file.Name}” from this chat? The workspace file will stay in place.", "Remove"))
+                    {
+                        remove(file);
+                        body.Children.Remove(row);
+                        if (body.Children.Count == 0) body.Children.Add(empty);
+                    }
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    feedback.Text = ex.Message;
+                    feedback.IsVisible = true;
+                }
+                finally { row.IsEnabled = true; }
+            }
+            save.Click += async (_, _) => await ActAsync(true);
+            forget.Click += async (_, _) => await ActAsync(false);
+        }
+        await DialogAsync(owner, "Received files", body, "Close", token: token);
+    }
+
     public async Task<bool> SaveAsync(string name, string text)
     {
         using var selection = await owner.StorageProvider.SaveFilePickerAsync(new()

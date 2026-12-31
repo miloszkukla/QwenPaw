@@ -486,6 +486,22 @@ public sealed partial class PawRuntime : IAsyncDisposable
                                 ? await offloads.InvokeAsync(chat, info, binding, call,
                                     pending => run.Update(s => s with { Foreground = pending }), stop).ConfigureAwait(false)
                                 : await binding.Execute(call, stop).ConfigureAwait(false);
+                            if (call.Name == RecallHistory.Definition.Name && result.Attachments is { Length: > 0 })
+                            {
+                                bool allowedMedia = options.Interactive && options.IncludeWorkspace &&
+                                    chat is { Channel: "console", Source: "chat", UserId: "local" } &&
+                                    agent.DisabledTools?.Contains("read_file") != true;
+                                if (allowedMedia)
+                                {
+                                    string notice = "Send archived media to the active model? " +
+                                        TextBounds.Clip(string.Join(", ", result.Attachments.Select(a => a.Name)), 1024);
+                                    var reviewMedia = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
+                                        agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), notice);
+                                    allowedMedia = await run.AskAsync(reviewMedia, _store.SaveRun, stop).ConfigureAwait(false);
+                                }
+                                if (!allowedMedia)
+                                    result = result with { Attachments = null, Text = result.Text + "\n[Archived media withheld.]" };
+                            }
                             return result with { Role = Role.Tool, ToolCallId = call.Id, ToolName = call.Name };
                         }
                         catch (Exception ex) when (ex is not OperationCanceledException)

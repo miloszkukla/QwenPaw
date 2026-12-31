@@ -16,6 +16,8 @@ public interface IWindowActions
     Task<IReadOnlyList<Attachment>> PickFilesAsync();
     Task<string?> PickAudioAsync();
     Task<bool> SaveAsync(string name, string text);
+    Task ShowReceivedAsync(IReadOnlyList<ReceivedFile> files, Func<ReceivedFile, Task<byte[]>> read,
+        Action<ReceivedFile> remove, CancellationToken token);
 }
 
 public sealed partial class SidebarChat(ChatSpec spec, ShellModel shell) : ObservableObject
@@ -113,6 +115,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool MobileChat => Chat?.Source == "mobile";
     public bool HasComposer => !Archived && !MobileChat;
     public bool HasChat => Chat != null;
+    public bool LocalConversation => Chat is { Channel: "console", Source: "chat", UserId: "local" };
+    public bool HasReceived => LocalConversation && Host.Store.Setting("delivery:" + Chat!.Id) != null;
     public bool VoiceReady => Host.Store.Setting("voice:" + Agent.Id) != null;
     public bool Archived => Chat?.Archived == true;
     public string Header => InChat ? Chat?.Name ?? "New chat" : Page;
@@ -208,7 +212,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Provider = Host.Provider(Chat?.ProviderId ?? Agent.ProviderId);
         UpdateSidebar();
         Context.Reload();
-        Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(PinLabel), nameof(ArchiveLabel),
+        Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(LocalConversation), nameof(HasReceived),
+            nameof(PinLabel), nameof(ArchiveLabel),
             nameof(MobileChat), nameof(HasComposer), nameof(Welcome),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
             nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));

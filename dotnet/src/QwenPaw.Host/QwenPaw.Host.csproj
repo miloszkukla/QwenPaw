@@ -23,6 +23,7 @@
     <ProjectReference Include="../QwenPaw.Mailbox/QwenPaw.Mailbox.csproj" />
     <ProjectReference Include="../QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
     <ProjectReference Include="../QwenPaw.Media/QwenPaw.Media.csproj" />
+    <ProjectReference Include="../QwenPaw.MediaTools/QwenPaw.MediaTools.csproj" />
     <ProjectReference Include="../QwenPaw.Memory/QwenPaw.Memory.csproj" />
     <ProjectReference Include="../QwenPaw.Plugins/QwenPaw.Plugins.csproj" />
     <ProjectReference Include="../QwenPaw.Providers/QwenPaw.Providers.csproj" />

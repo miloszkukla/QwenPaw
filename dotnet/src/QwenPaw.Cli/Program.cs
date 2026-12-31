@@ -164,6 +164,12 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["voice", .. var voice]:
                 await VoiceAsync([.. voice]);
                 return;
+            case ["media", "tools", "on" or "off"]:
+                host.EnableMediaTools(Agent.Id, args[2] == "on");
+                return;
+            case ["media", "tools"]:
+                Json(new { enabled = host.MediaToolsEnabled(Agent.Id) });
+                return;
             case ["files", .. var files]:
                 await FilesAsync(files);
                 return;
@@ -278,6 +284,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         embeddings show | check | off
         embeddings set <backend> <url> <model> <dimensions> [--key-env <name>] [--send-dimensions]
         voice show | off | transcribe <file>
+        media tools [on|off]                  Approve local media reads and file deliveries individually
         voice remote <url> <model> [--key-env <name>] [--language <code>]
         voice local <whisper-cli> <model file> [--ffmpeg <path>] [--language <code>]
              [--attach <path>] [--trust-mcp <name>]     Repeat for additional files or servers
@@ -293,6 +300,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats list [all] | search <query> | show <id> | export <id> <file.md|file.json>
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
         chats fork <id> <seq> [title]
+        chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
         scroll queries on|off                     Allow read-only history queries in local tool-enabled chats
         scroll cross-agent on|off                 Allow structured recall across your local agents

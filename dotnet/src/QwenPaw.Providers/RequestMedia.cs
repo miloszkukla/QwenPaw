@@ -6,13 +6,13 @@ namespace QwenPaw.Providers;
 
 internal static class RequestMedia
 {
-    private const int FileLimit = 2 * 1024 * 1024;
-    private const int RequestLimit = 8 * 1024 * 1024;
+    private const int FileLimit = ToolMedia.FileLimit;
+    private const int RequestLimit = ToolMedia.RequestLimit;
 
     // Apply QwenPaw's media budgets to a wire-only copy, preferring the newest attachments.
-    internal static ChatMessage[] Prepare(IReadOnlyList<ChatMessage> history, ProviderKind protocol)
+    internal static ChatMessage[] Prepare(IReadOnlyList<ChatMessage> history, ProviderKind protocol, bool textOnly = false)
     {
-        var result = history.ToArray();
+        var result = ToolMedia.Project(history, protocol);
         var remaining = RequestLimit;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (var i = result.Length - 1; i >= 0; i--)
@@ -35,7 +35,7 @@ internal static class RequestMedia
                     text.Append(Encoding.UTF8.GetString(Convert.FromBase64String(file.DataBase64)));
                     remaining -= length;
                 }
-                else if (message.Role != Role.User || !CanSend(mime, protocol))
+                else if (message.Role != Role.User || textOnly || !CanSend(mime, protocol))
                     text.Append($"\n[Unsupported attachment: {file.Name} ({mime})]");
                 else if (!seen.Add(file.DataBase64))
                     text.Append($"\n[Duplicate attachment: {file.Name}]");
@@ -52,12 +52,8 @@ internal static class RequestMedia
 
     private static bool CanSend(string mime, ProviderKind protocol) => mime switch
     {
-        "image/png" or "image/jpeg" or "image/gif" or "image/webp" => true,
         "application/pdf" => protocol is ProviderKind.Responses or ProviderKind.Anthropic or ProviderKind.Gemini,
-        "audio/mpeg" or "audio/mp3" or "audio/wav" or "audio/x-wav" =>
-            protocol is ProviderKind.OpenAI or ProviderKind.Gemini,
-        "video/mp4" or "video/webm" or "audio/ogg" or "audio/flac" => protocol == ProviderKind.Gemini,
-        _ => false
+        _ => ToolMedia.Supports(mime, protocol)
     };
 
     internal static object Part(Attachment file, ProviderKind protocol)

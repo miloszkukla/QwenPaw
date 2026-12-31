@@ -410,6 +410,52 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task ApprovedDeliveryAppearsInTheActiveChatAndTheOwnerCanRemoveOnlyTheCopy()
+    {
+        var loop = new MockLoop { Call = new("report", "send_file_to_user", """{"file_path":"totals.md"}""") };
+        await WithWindowAsync(async (window, host) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            var shell = window.Model;
+            Button? Find(Window owner, string content) => owner.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.IsEffectivelyVisible && b.Content?.ToString() == content);
+            async Task ClickAsync(Window owner, string label)
+            {
+                await UntilAsync(() => Find(owner, label) is { IsEnabled: true });
+                Find(owner, label)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            await host.Workspace("default").WriteTextAsync("totals.md", "Monthly report", token);
+            shell.Navigate("Workspace");
+            await ClickAsync(window, "Security");
+            await ClickAsync(window, "Enable media tools");
+            await UntilAsync(() => host.MediaToolsEnabled("default"));
+            var chat = host.CreateChat("default");
+            shell.SelectChat(chat);
+            Assert.False(shell.HasReceived);
+            var run = host.Runtime.Start(chat.Id, "Deliver totals");
+            shell.SelectChat(chat);
+            await UntilAsync(() => shell.Approval != null);
+            shell.DecideCommand.Execute("allow");
+            await UntilAsync(() => run.Completion.IsCompleted && !shell.Busy);
+            Assert.True(shell.HasReceived);
+            var opened = shell.ReceivedFilesCommand.ExecuteAsync(null);
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await UntilAsync(() => Find(dialog, "Save copy") != null);
+            Assert.Contains(dialog.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.Text == "totals.md");
+            await DrawAsync(dialog, "received");
+            await ClickAsync(dialog, "Remove");
+            await UntilAsync(() => dialog.OwnedWindows.Count > 0);
+            await ClickAsync(Assert.Single(dialog.OwnedWindows.OfType<Window>()), "Remove");
+            await UntilAsync(() => !shell.HasReceived);
+            await ClickAsync(dialog, "Close");
+            await opened;
+            Assert.Empty(host.ReceivedFiles(chat.Id));
+            Assert.Equal("Monthly report", await host.Workspace("default").ReadTextAsync("totals.md", token));
+        }, loop);
+    }
+
+    [AvaloniaFact]
     public async Task BatchToolsAreOptInForTheSelectedAgent()
     {
         await WithWindowAsync(async (window, host) =>

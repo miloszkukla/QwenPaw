@@ -34,6 +34,8 @@ public sealed class ArchiveTests : IDisposable
         store.SetSetting("remote-memory:agent", """{"BaseUrl":"https://example.net"}""");
         store.SetSetting("remote-memory-error:agent", "error");
         store.SetSetting("acp:agent", """{"executable":"/private/path"}""");
+        store.SetSetting("media-tools:agent", Guid.NewGuid().ToString("N"));
+        store.SetSetting("delivery:chat", "private-receipt");
         store.SetSetting("memory-revision:agent", Guid.NewGuid().ToString("N"));
         store.VariableScope("agent");
         var chat = ChatSpec.Create("agent", "Test chat");
@@ -93,6 +95,8 @@ public sealed class ArchiveTests : IDisposable
         Assert.Null(copy.Setting("remote-memory:agent"));
         Assert.Null(copy.Setting("remote-memory-error:agent"));
         Assert.Null(copy.Setting("acp:agent"));
+        Assert.Null(copy.Setting("media-tools:agent"));
+        Assert.Null(copy.Setting("delivery:chat"));
         Assert.Null(copy.Setting("memory-revision:agent"));
         Assert.Null(copy.Setting("variable-scope:agent"));
         Assert.False(Directory.Exists(Path.Combine(Target, "variables")));

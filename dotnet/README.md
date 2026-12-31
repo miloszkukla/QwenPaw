@@ -168,6 +168,22 @@ In **Models → Embeddings**, choose a backend and vector size. **Test connectio
 
 In **Models → Voice**, choose a local Whisper executable with a model file or an OpenAI-compatible transcription endpoint. The audio button in chat opens a recording and puts the transcript in an editable draft. A remote upload needs confirmation. The CLI writes the transcript to stdout. See the [media guide](src/QwenPaw.Media/README.md).
 
+### Workspace media and received files
+
+Enable [media tools](src/QwenPaw.MediaTools/README.md) under **Workspace → Security**. Every request shows the exact relative path for your approval. The workspace read rules still apply. The model cannot specify a recipient or a destination path.
+
+Use `view_image`, `view_audio` and `view_video` to inspect a file up to 2 MiB. The active model needs to support its format. The managed text-only model receives metadata. If you have configured local Whisper, it transcribes audio before the model sees it. A remote transcription profile is never used by this tool. Scroll keeps the original evidence with its tool call. Sending archived media again requires approval.
+
+Use `send_file_to_user` to deliver a copy up to 16 MiB to the current local conversation. Open **Received files** from the chat header to save or remove it. Only a receipt goes to the model. The copy survives changes to the workspace file. Up to 64 copies and 128 MiB are retained per chat until removed or the chat is deleted. Received copies and grants are excluded from profile exports. The chat transcript still contains tool receipts and media you approved for viewing.
+
+```sh
+qwenpaw media tools on
+qwenpaw chats files <chat-id>
+qwenpaw chats save <chat-id> <file-id> ./copy.png
+qwenpaw chats forget-file <chat-id> <file-id> --confirm
+qwenpaw media tools off
+```
+
 ### Scroll
 
 The application owns the agent loop. Before every model step it selects a window from the committed SQLite transcript and the active tool catalog. This keeps compaction, approvals, cancellation and recovery independent of the model protocol. Scroll is enabled by default for agents with tools and `recall_history` available.

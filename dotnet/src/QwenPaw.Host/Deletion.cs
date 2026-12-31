@@ -16,6 +16,7 @@ public sealed partial class PawHost
         await CloseExternalSessionsAsync(chat).ConfigureAwait(false);
         Proactive.Clear(chat.AgentId, chat.Id);
         ForgetAdvisor(chat);
+        DeleteReceived(chat.Id);
         Store.DeleteChat(chat.Id);
         lock (_channelLock)
             if (_destinations.GetValueOrDefault(chat.AgentId)?.ChatId == chat.Id)
@@ -50,6 +51,7 @@ public sealed partial class PawHost
             Proactive.Clear(agentId);
             Plugins.RevokeAllTrust(agentId);
             foreach (var chat in chats) ForgetAdvisor(chat);
+            foreach (var chat in chats) DeleteReceived(chat.Id);
             Store.DeleteAgent(agentId);
             _files.TryRemove(agentId, out _);
             lock (_channelLock) _destinations.Remove(agentId);

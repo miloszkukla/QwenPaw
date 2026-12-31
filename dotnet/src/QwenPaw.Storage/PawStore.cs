@@ -171,14 +171,14 @@ public sealed partial class PawStore : IPawStore
             DELETE FROM settings WHERE key IN (
                 SELECT prefix || id FROM chats CROSS JOIN
                     (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:'
-                     UNION ALL SELECT 'data-chat:' UNION ALL SELECT 'history-dump:')
+                     UNION ALL SELECT 'data-chat:' UNION ALL SELECT 'history-dump:' UNION ALL SELECT 'delivery:')
                 WHERE agent_id = $1
             ) OR key IN (
                 'mail:' || $1, 'team-tools:' || $1, 'scheduling-tools:' || $1, 'document-tools:' || $1,
                 'embeddings:' || $1, 'voice:' || $1, 'memory-auto:' || $1, 'memory-error:' || $1,
                 'powercontext:' || $1, 'powercontext-error:' || $1, 'tool-offload:' || $1,
                 'remote-memory:' || $1, 'remote-memory-error:' || $1, 'memory-revision:' || $1,
-                'variable-scope:' || $1, 'acp:' || $1,
+                'variable-scope:' || $1, 'acp:' || $1, 'media-tools:' || $1,
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
                 'persona:' || $1, 'advisor:' || $1, 'checkpoint-error:' || $1, 'decision-model:' || $1
             ) OR (key = 'active-agent' AND value = $1)

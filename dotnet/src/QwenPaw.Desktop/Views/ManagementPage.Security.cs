@@ -8,6 +8,7 @@ public sealed partial class ManagementPage
     private void Security()
     {
         var current = Host.Security(_agentId);
+        bool media = Host.MediaToolsEnabled(_agentId);
         var isolated = Toggle("Require an isolated shell", current.Isolation == WorkspaceIsolation.Required);
         var paths = Entry(string.Join('\n', current.ProtectedPaths ?? []), "private/\n**/*.confidential", 4);
         var denied = Entry(string.Join(", ", current.DeniedTools ?? []), "Comma-separated workspace tool IDs");
@@ -60,6 +61,15 @@ public sealed partial class ManagementPage
                 Host.SaveSecurity(_agentId, new(isolated.IsChecked == true ? WorkspaceIsolation.Required : WorkspaceIsolation.None,
                     files, Values(denied), rules));
                 await ReloadAsync("Workspace protection saved.");
-            }, "primary")));
+            }, "primary")),
+            Card(Text("Media and file delivery", "section"),
+                Text("Allow " + Agent.Name + " to request media from this workspace or send a copy to your local chat. " +
+                    "You approve each file. Media views can send content to your model. Local Whisper handles audio when configured."),
+                Text("Views accept up to 2 MiB. Deliveries accept up to 16 MiB and stay in Received files until removed.", "muted"),
+                Row(ActionButton(media ? "Disable media tools" : "Enable media tools", async () =>
+                {
+                    Host.EnableMediaTools(_agentId, !media);
+                    await ReloadAsync(media ? "Media tools disabled." : "Media tools enabled for new turns.");
+                }))));
     }
 }

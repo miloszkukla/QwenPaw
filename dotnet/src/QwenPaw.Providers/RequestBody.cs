@@ -15,7 +15,7 @@ internal static class RequestBody
         if (string.IsNullOrWhiteSpace(profile.Model) || profile.MaxTokens < 1)
             throw new ProviderException("Choose a model and a positive output token limit.");
 
-        var messages = RequestMedia.Prepare(history, endpoint.Protocol);
+        var messages = RequestMedia.Prepare(history, endpoint.Protocol, textOnly: profile.Id == "qwenpaw-local");
         var declarations = tools.Select(t => new { name = t.Name, description = t.Description, schema = WireJson.Object(t.Schema) })
             .ToArray();
         var system = string.Join("\n\n", messages.Where(m => m.Role == Role.System).Select(m => m.Text));

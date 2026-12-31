@@ -92,7 +92,7 @@ internal sealed partial class ApplicationInventory
         if (name is "login" or "oauth" or "auth" or "api-key" or "apikey" or "access-key" or "credentials" or
             "matrix-since" or "visual-receipt" or "plugin-state" or "cache" or "private-key" or "advisor" or "proactive" or
             "powercontext" or "powercontext-error" or "variable-scope" or
-            "remote-memory" or "remote-memory-error" or "memory-revision" or "acp" or
+            "remote-memory" or "remote-memory-error" or "memory-revision" or "acp" or "media-tools" or "delivery" or
             "decision-model" or "checkpoint" or "checkpoints" or "checkpoint-settings" || name.Contains("credential") ||
             name.Contains("password") || name.Contains("secret") || name.Contains("token"))
             return true;

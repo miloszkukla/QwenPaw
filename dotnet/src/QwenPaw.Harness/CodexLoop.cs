@@ -100,6 +100,7 @@ public sealed class CodexLoop : IAgentLoop
                 start.ArgumentList.Add("--service-tier");
                 start.ArgumentList.Add(provider.ServiceTier);
             }
+            history = ToolMedia.Project(history, ProviderKind.Codex);
             int current = history.Count - 1;
             while (current > 0 && !history[current].IsRequest) current--;
             foreach (var attachment in history.Where((m, i) => i >= current || m.ContextTag == "visual_history")

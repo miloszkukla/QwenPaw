@@ -229,6 +229,20 @@ public sealed partial class Program
             case ["show", var id]:
                 Print(host.ExportChat(OwnedChat(id).Id));
                 return;
+            case ["files", var id]:
+                Json(host.ReceivedFiles(OwnedChat(id).Id));
+                return;
+            case ["save", var id, var file, var destination]:
+                var bytes = await host.ReadReceivedAsync(OwnedChat(id).Id, file, token);
+                var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+                if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                await using (var stream = new FileStream(destination, options))
+                    await stream.WriteAsync(bytes, token);
+                Print(Path.GetFullPath(destination));
+                return;
+            case ["forget-file", var id, var file, "--confirm"]:
+                host.RemoveReceived(OwnedChat(id).Id, file);
+                return;
             case ["export", var id, var path]:
                 var content = host.ExportChat(OwnedChat(id).Id, path.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
                 await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
