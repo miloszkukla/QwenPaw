@@ -90,7 +90,7 @@ public sealed partial class MemoryService
         // A named mutex is thread-affine. Run that part on its own thread, never the UI or a model callback.
         return Task.Factory.StartNew(() =>
         {
-            using var gate = new Mutex(false, "QwenPaw.AutoDream." + Revision(Root));
+            using var gate = new Mutex(false, "QwenPaw.AutoDream." + Revision(Root), Core.ProfileSynchronization.Scope);
             try
             {
                 while (!gate.WaitOne(100)) token.ThrowIfCancellationRequested();

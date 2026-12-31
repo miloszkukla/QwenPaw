@@ -8,6 +8,7 @@
     <ProjectReference Include="../QwenPaw.Harness/QwenPaw.Harness.csproj" />
     <ProjectReference Include="../QwenPaw.Inbox/QwenPaw.Inbox.csproj" />
     <ProjectReference Include="../QwenPaw.Local/QwenPaw.Local.csproj" />
+    <ProjectReference Include="../QwenPaw.Loops/QwenPaw.Loops.csproj" />
     <ProjectReference Include="../QwenPaw.Mailbox/QwenPaw.Mailbox.csproj" />
     <ProjectReference Include="../QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
     <ProjectReference Include="../QwenPaw.Media/QwenPaw.Media.csproj" />

@@ -40,6 +40,22 @@ Use Enter to send, Shift+Enter for another line and Escape to stop a response. C
 
 Run `dotnet run --project src/QwenPaw.Cli -c Release -- tui` in an interactive terminal. Use `tui --resume <chat-id-prefix>` to reopen a conversation. Press Esc to interrupt generation and type `/help` for the chat and inspection commands. See the [terminal guide](src/QwenPaw.Tui/README.md).
 
+### Goals and missions
+
+The workflow button in the composer opens **Goals and missions**. Use `/goal <objective>` to start work with an independent check. Use `/mission <objective>` to plan stories first. Review each story, its dependencies and acceptance criteria before confirming the displayed plan revision. A different or stale revision cannot start it.
+
+```sh
+dotnet run --project src/QwenPaw.Cli -c Release -- goal --provider codex --max-iterations 3 "Check the totals in the inventory"
+dotnet run --project src/QwenPaw.Cli -c Release -- mission --provider codex "Prepare a report from the workspace"
+# Use the chat ID, mission ID and revision printed with your plan.
+dotnet run --project src/QwenPaw.Cli -c Release -- mission --chat CHAT_ID confirm MISSION_ID --revision 2
+dotnet run --project src/QwenPaw.Cli -c Release -- mission --chat CHAT_ID status
+```
+
+Each stage has its own archived conversation. The verifier gets read-only tools, a host log of tool names and counts, and access to the current submission. An incomplete log is marked as such. Worker changes still use the agent’s approval rules. The default limits are 20 attempts and 300,000 reported tokens. Override them with `--max-iterations`, `--max-tokens`, `--max-tool-calls` and `--timeout-seconds`. Token totals are checked between stages so the last stage can overshoot. Time spent waiting for plan review is excluded. Use `status`, `pause`, `resume`, `cancel` or `list` after the command name and chat ID. Interrupted attempts go to verification before a retry.
+
+In ordinary chat the third identical tool request is declined with a reminder and the fourth stops the run. Configure this under **Goals and missions** or use `loop repetition off`. Optional `loop rubric on 1` asks the model to review a text-only answer once, within the agent’s step limit. Optional `loop create-goal on` enables an approval-required tool that saves a proposal. Start it separately with `/goal run <id>`. See the [loop controls](src/QwenPaw.Loops/README.md).
+
 ### Model setup
 
 The default provider runs locally. Installation is explicit. The first command below downloads approximately 1.6 GB. It verifies the GGUF and the native runtime before use. Starting the app alone never installs a model.

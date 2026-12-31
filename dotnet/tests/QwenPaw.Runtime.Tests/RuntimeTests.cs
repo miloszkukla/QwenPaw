@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using QwenPaw.Core;
+using QwenPaw.Loops;
 using QwenPaw.Scroll;
 using QwenPaw.Storage;
 
@@ -31,6 +32,73 @@ public sealed class RuntimeTests : IAsyncDisposable
         await foreach (var frame in run.WatchAsync(limit.Token))
             if (frame.Approval != null) return frame.Approval;
         throw new InvalidOperationException(run.Snapshot.Info.Error ?? "Expected an approval.");
+    }
+
+    [Theory]
+    [InlineData(true, 12, 3)]
+    [InlineData(false, 12, 3)]
+    [InlineData(true, 2, 2)]
+    [InlineData(false, 1, 1)]
+    public async Task CompletionChecksRefreshOneTurnWithinTheRemainingStepBudget(bool scroll, int limit, int replies)
+    {
+        new LoopOptions(CompletionCheck: true, Reminders: 2, Prompt: "Check formatting.").Save(_store, "main");
+        new ScrollOptions(Enabled: scroll).Save(_store, "main");
+        _store.SaveAgent(_store.Agents().Single() with { MaxSteps = limit });
+        var loop = new GateLoop();
+        await using var runtime = new PawRuntime(_root.FullName, _store, loop, _ => _workspace);
+        var result = await runtime.Start(_chat.Id, "real request").Completion.WaitAsync(Token);
+        Assert.Equal(RunState.Completed, result.State);
+        Assert.Equal(replies, loop.Requests.Count);
+        for (int i = 1; i < loop.Requests.Count; i++)
+        {
+            var request = loop.Requests[i];
+            Assert.Equal(limit - i, request.MaxSteps);
+            Assert.Equal("Check formatting.", request.History.Last().Text);
+            Assert.Equal("rubric_evaluation", request.History.Last().ContextTag);
+            Assert.Equal($"answer {i}", request.History[^2].Text);
+        }
+        Assert.Single(_store.History(_chat.Id), m => m.IsRequest);
+        Assert.Equal(replies - 1, _store.History(_chat.Id).Count(m => m.ContextTag == "rubric_evaluation"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RepetitionIsPerRunAndSuppressesRepeatedSideEffectsBeforeStopping(bool enabled)
+    {
+        new LoopOptions(Repetition: enabled, CompletionCheck: true).Save(_store, "main");
+        var loop = new GateLoop { Repeat = true };
+        await using var runtime = new PawRuntime(_root.FullName, _store, loop, _ => _workspace);
+        for (int i = 1; i <= 2; i++)
+        {
+            var outcome = await runtime.Start(_chat.Id, "use the tool").Completion.WaitAsync(Token);
+            Assert.Equal(enabled ? RunState.Failed : RunState.Completed, outcome.State);
+            Assert.Equal(i * (enabled ? 2 : 5), _workspace.Invocations);
+            Assert.Equal(i, loop.Requests.Count);
+            if (enabled)
+            {
+                Assert.Contains("Stopped after 4", outcome.Error);
+                var messages = _store.History(_chat.Id).Where(m => m.Role == Role.Tool).TakeLast(2).ToList();
+                Assert.All(messages, m => Assert.True(m.IsError));
+                Assert.Contains("different approach", messages[0].Text);
+                Assert.Contains("Stopped after 4", messages[1].Text);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task RestrictedModelCallsAndAutomationCannotTriggerCompletionChecks()
+    {
+        new LoopOptions(CompletionCheck: true).Save(_store, "main");
+        var loop = new GateLoop();
+        await using var runtime = new PawRuntime(_root.FullName, _store, loop, _ => _workspace);
+        var other = ChatSpec.Create("main", source: "automation");
+        _store.SaveChat(other);
+        await runtime.Start(_chat.Id, "first", options: RunOptions.ScrollOnly()).Completion.WaitAsync(Token);
+        await runtime.Start(_chat.Id, "second", options: new(EnableTools: false)).Completion.WaitAsync(Token);
+        await runtime.Start(other.Id, "third").Completion.WaitAsync(Token);
+        Assert.Equal(3, loop.Requests.Count);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LoopOptions(Reminders: 11).Save(_store, "main"));
     }
 
     [Theory]
@@ -198,7 +266,7 @@ public sealed class RuntimeTests : IAsyncDisposable
     {
         public string Root => ".";
         public int Invocations { get; private set; }
-        public IReadOnlyList<ToolDefinition> Tools => [new("write_file", "Write", "{}", true)];
+        public IReadOnlyList<ToolDefinition> Tools => [new("write_file", "Write", "{}", true), new("check", "Check", "{}")];
         public Task<string> BuildContextAsync(string query, CancellationToken cancellationToken) => Task.FromResult("Context");
 
         public Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken)
@@ -206,6 +274,31 @@ public sealed class RuntimeTests : IAsyncDisposable
             cancellationToken.ThrowIfCancellationRequested();
             Invocations++;
             return Task.FromResult(new ChatMessage(Role.Tool, "Done"));
+        }
+    }
+
+    private sealed class GateLoop : IAgentLoop
+    {
+        public List<TurnRequest> Requests { get; } = [];
+        public bool Repeat { get; init; }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>([]);
+
+        public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            Requests.Add(request);
+            if (Repeat)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    var call = new ToolCall(Guid.NewGuid().ToString("N"), "check", i % 2 == 0 ? "{}" : "{ }");
+                    yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "", [call]));
+                    yield return new(TurnEventKind.Message, Message: await execute(call, cancellationToken));
+                }
+            }
+            yield return new(TurnEventKind.Message, Message: new(Role.Assistant, $"answer {Requests.Count}"));
         }
     }
 

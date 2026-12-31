@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using QwenPaw.Core;
+using QwenPaw.Loops;
 using QwenPaw.Scroll;
 
 namespace QwenPaw.Host;
@@ -66,13 +67,15 @@ public sealed partial class PawHost
     public async Task<string?> ChatCommandAsync(ChatSpec chat, string input, CancellationToken token = default)
     {
         if (!input.StartsWith('/')) return null;
+        if (LoopCommand.Parse(input) is { } loop) return LoopControl(chat, loop);
         var parts = input.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         string? argument = parts.ElementAtOrDefault(1);
         var scroll = new ScrollContextManager(Store, chat);
         switch (parts.FirstOrDefault())
         {
             case "/help":
-                return "/context   /compact [focus]   /compact_str   /history [words]   /message <seq>   /usage";
+                return "/context   /compact [focus]   /compact_str   /history [words]   /message <seq>   /usage\n" +
+                    "/goal <objective>   /goal status   /mission <objective>   /mission list";
             case "/context":
                 return scroll.Describe();
             case "/compact":

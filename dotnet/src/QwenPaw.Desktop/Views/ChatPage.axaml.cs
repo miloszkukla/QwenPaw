@@ -104,6 +104,14 @@ public partial class ChatPage : UserControl
         _model?.Navigate("Models");
     }
 
+    private void SelectMode(object? sender, RoutedEventArgs e)
+    {
+        ModePicker.Flyout?.Hide();
+        if (sender is not Button { Tag: string mode } || _model == null) return;
+        if (mode == "loops") _model.Navigate("Goals and missions");
+        else _model.PrepareMode(mode);
+    }
+
     private void RemoveFile(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: Attachment file }) _model?.RemoveFileCommand.Execute(file);

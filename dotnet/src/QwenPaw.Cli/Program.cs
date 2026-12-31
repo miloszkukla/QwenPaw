@@ -94,6 +94,12 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["chat", .. var chat]:
                 await ChatAsync([.. chat]);
                 return;
+            case ["goal" or "mission", ..]:
+                await LoopAsync([.. args]);
+                return;
+            case ["loop", .. var gates]:
+                ConfigureLoop(gates);
+                return;
             case ["agents", .. var agents]:
                 Agents(agents);
                 return;
@@ -214,6 +220,10 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
 
         init | doctor                                  Show profile and model readiness
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
+        goal|mission [--chat <id>] [--provider <id>] <objective> [--max-iterations <n>] [--max-tokens <n>]
+        goal|mission --chat <id> status|list|pause|resume|cancel [loop-id]
+        mission --chat <id> confirm <loop-id> --revision <n>
+        loop show | repetition on|off | rubric on [count] | rubric off | prompt <text> | create-goal on|off
         chat --visual low|medium|high [prompt]       Test image support and enable Visual Compact
         guard show | test | isolation on|off | apply <policy.json> | inspect <tool> '<arguments-json>'
         auth model <id> status|logout|login [--config <public-client.json>] [--device]

@@ -118,6 +118,21 @@
                                     AutomationProperties.Name="Attach files">
                                 <LucideIcon Kind="Paperclip" Size="19" />
                             </Button>
+                            <Button x:Name="ModePicker" Classes="icon" ToolTip.Tip="Goals and missions"
+                                    AutomationProperties.Name="Goals and missions" AutomationProperties.AutomationId="LoopMenu">
+                                <LucideIcon Kind="Workflow" Size="18" />
+                                <Button.Flyout>
+                                    <Flyout Placement="TopEdgeAlignedLeft">
+                                        <StackPanel Width="252" Spacing="6">
+                                            <TextBlock Text="Task mode" Classes="label" Margin="12,4" />
+                                            <Button Classes="nav" Tag="goal" Click="SelectMode" Content="Set a goal" />
+                                            <Button Classes="nav" Tag="mission" Click="SelectMode" Content="Plan a mission" />
+                                            <Border Classes="rule" />
+                                            <Button Classes="nav" Tag="loops" Click="SelectMode" Content="Progress and review" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                             <Button Classes="icon" IsVisible="{Binding VoiceReady}" Command="{Binding TranscribeCommand}"
                                     ToolTip.Tip="Transcribe audio to draft" AutomationProperties.Name="Transcribe audio">
                                 <LucideIcon Kind="AudioLines" Size="19" />

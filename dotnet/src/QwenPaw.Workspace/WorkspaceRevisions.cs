@@ -30,7 +30,7 @@ public sealed partial class WorkspaceService
             // A named mutex keeps their compare-and-write operations indivisible.
             string identity = OperatingSystem.IsWindows() ? Root.ToUpperInvariant() : Root;
             string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
-            using var guard = new Mutex(false, $"QwenPaw.Workspace.{key}");
+            using var guard = new Mutex(false, $"QwenPaw.Workspace.{key}", Core.ProfileSynchronization.Scope);
             try
             {
                 if (!guard.WaitOne(TimeSpan.FromSeconds(10)))

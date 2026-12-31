@@ -8,6 +8,7 @@ using QwenPaw.Checkpoints;
 using QwenPaw.Core;
 using QwenPaw.Inbox;
 using QwenPaw.Local;
+using QwenPaw.Loops;
 using QwenPaw.Plugins;
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
@@ -34,6 +35,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public InboxStore Inbox { get; }
     public BackgroundTasks Tasks { get; }
     public TeamService Teams { get; }
+    public LoopService Loops { get; }
     public ModelRouter Models { get; }
     public AccountAccess Accounts { get; }
     public PluginCatalog Plugins { get; }
@@ -68,6 +70,7 @@ public sealed partial class PawHost : IAsyncDisposable
             Inbox = new(Root);
             Tasks = new(Inbox, Store, Runtime);
             Teams = new(Store, Runtime, Tasks, Workspace);
+            Loops = new(Store);
         }
         catch
         {

@@ -148,7 +148,7 @@ public sealed partial class TeamService
         if (caller.Archived) throw new InvalidOperationException("Restore this archived chat before delegating.");
         var owner = Owner(caller);
         // Keep the capacity check, retry lookup and chat allocation together across CLI and desktop hosts.
-        using var gate = new Mutex(false, "QwenPaw.Teams." + owner);
+        using var gate = new Mutex(false, "QwenPaw.Teams." + owner, ProfileSynchronization.Scope);
         try
         {
             if (!gate.WaitOne(TimeSpan.FromSeconds(10))) throw new TimeoutException("This chat is busy submitting work.");

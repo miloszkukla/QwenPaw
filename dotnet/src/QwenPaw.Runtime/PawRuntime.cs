@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using QwenPaw.Core;
+using QwenPaw.Loops;
 using QwenPaw.Scroll;
 using QwenPaw.Visual;
 
@@ -14,8 +15,10 @@ public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
 
 public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
     bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true,
-    VisualEffort? VisualEffort = null)
+    VisualEffort? VisualEffort = null, int? MaxToolCalls = null)
 {
+    public IReadOnlyList<ToolBinding> ScopedTools { get; init; } = [];
+
     public static RunOptions ScrollOnly(bool interactive = true) =>
         new(interactive, AllowDelegation: false, IncludeWorkspace: false, AllowedTools: [RecallHistory.Definition.Name]);
 }
@@ -75,10 +78,17 @@ public sealed partial class PawRuntime : IAsyncDisposable
         Find(chatId) is { } run && run.Snapshot.Info.Id == runId && run.Resolve(approvalId, approved);
 
     public LiveRun Start(string chatId, string prompt, Attachment[]? attachments = null, RunOptions? options = null)
+        => StartCore(chatId, prompt, attachments, options, null);
+
+    public LiveRun StartWorkflow(string chatId, string prompt, RunOptions options, RunWorkflow workflow)
+        => StartCore(chatId, prompt, null, options, workflow);
+
+    private LiveRun StartCore(string chatId, string prompt, Attachment[]? attachments, RunOptions? options, RunWorkflow? workflow)
     {
         if (string.IsNullOrWhiteSpace(prompt) && attachments is not { Length: > 0 })
             throw new ArgumentException("Enter a message or attach a file.");
         if (options?.AllowedTools is { } allowed) options = options with { AllowedTools = [.. allowed] };
+        if (options?.ScopedTools.Count > 0) options = options with { ScopedTools = [.. options.ScopedTools] };
         if (prompt.Length > 1_000_000 || attachments is { Length: > 10 }
             || attachments?.Sum(a => (long)a.DataBase64.Length) > 24 * 1024 * 1024)
             throw new ArgumentException("Message or attachments exceed the upload limit.");
@@ -121,7 +131,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     throw;
                 }
                 _active[chatId] = run;
-                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new(), prompt.Trim()));
+                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new(), prompt.Trim(), workflow));
                 return run;
             }
             catch
@@ -133,7 +143,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     }
 
     private async Task ExecuteAsync(LiveRun run, FileStream lease, ChatSpec chat, AgentProfile agent,
-        ProviderProfile provider, ProviderProfile? fallback, RunOptions options, string input)
+        ProviderProfile provider, ProviderProfile? fallback, RunOptions options, string input, RunWorkflow? workflow)
     {
         var info = run.Snapshot.Info;
         var token = run.Token;
@@ -149,10 +159,20 @@ public sealed partial class PawRuntime : IAsyncDisposable
         try
         {
             using var workspaceLease = options.IncludeWorkspace ? WorkspaceLease.Acquire(_profile, agent.Id) : null;
+            if (workflow != null)
+            {
+                string response = await workflow(new(run, chat, provider), token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                _store.Append(chat.Id, new(Role.Assistant, response), info.Id);
+                run.Update(s => s with { Messages = s.Messages + 1, Status = null });
+                return;
+            }
             var workspace = options.IncludeWorkspace ? _workspace(agent) : null;
             var context = workspace == null || !options.IncludeWorkspaceContext ? "" : BoundWorkspace(
                 await workspace.BuildContextAsync(input, token).ConfigureAwait(false), provider);
             var settings = ScrollOptions.Load(_store, agent.Id);
+            var loopOptions = LoopOptions.Load(_store, agent.Id);
+            var repetition = loopOptions.Repetition ? new RepetitionGate() : null;
             var allowed = options.AllowedTools?.ToHashSet(StringComparer.Ordinal);
             var scroll = settings.Enabled && options.EnableTools && agent.ToolsEnabled &&
                 allowed?.Contains(RecallHistory.Definition.Name) != false &&
@@ -164,6 +184,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 foreach (var tool in workspace.Tools) tools.Add(tool.Name, new(tool, workspace.ExecuteAsync));
                 foreach (var binding in NativeTools(chat, agent, options))
                     tools.TryAdd(binding.Definition.Name, binding);
+                foreach (var binding in options.ScopedTools)
+                    if (!binding.Delegates || options.AllowDelegation)
+                        tools.Add(binding.Definition.Name, binding);
                 if (_extensions is not null && options.Interactive)
                     foreach (var binding in await _extensions(chat, token).ConfigureAwait(false))
                         if (!binding.Delegates || options.AllowDelegation)
@@ -244,13 +267,21 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 await toolGate.WaitAsync(stop).ConfigureAwait(false);
                 try
                 {
+                    string? halt = null;
                     ChatMessage Denied(string message) => new(Role.Tool, message,
                         ToolCallId: call.Id, ToolName: call.Name, IsError: true);
                     async Task<ChatMessage> Execute()
                     {
                         if (string.IsNullOrWhiteSpace(call.Id) || !seenCalls.Add(call.Id))
                             return Denied("Missing or repeated tool call identifier.");
+                        if (seenCalls.Count > options.MaxToolCalls)
+                            return Denied("The task’s tool budget is exhausted. Stop and report your progress.");
                         if (!tools.TryGetValue(call.Name, out var binding)) return Denied("Tool is disabled or unknown.");
+                        if (repetition?.Observe(call) is { Action: not GateAction.Bypass } warning)
+                        {
+                            if (warning.Action == GateAction.Stop) halt = warning.Reason;
+                            return Denied(warning.Reason);
+                        }
                         var review = workspace?.Tools.Any(t => t.Name == call.Name) == true
                             ? workspace.Review(call) : null;
                         if (review?.Blocked == true) return Denied(review.Message ?? "Blocked by policy.");
@@ -281,6 +312,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     _store.Append(chat.Id, message, info.Id);
                     savedTools.Add(message.Id);
                     run.Update(s => s with { Status = null, Messages = s.Messages + 1 });
+                    if (halt != null) throw new InvalidOperationException(halt);
                     return message;
                 }
                 finally
@@ -289,7 +321,10 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 }
             }
 
-            await foreach (var ev in _loop.RunAsync(request, Invoke, token).WithCancellation(token).ConfigureAwait(false))
+            var rubric = loopOptions.CompletionCheck && chat is { Channel: "console", Source: "chat" } &&
+                options.AllowedTools == null && definitions.Length > 0
+                ? new RubricGate(loopOptions.Prompt, loopOptions.Reminders) : null;
+            await foreach (var ev in RunCheckedAsync(request, Invoke, rubric, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
                 if (ev.ActiveProvider != null) activeProvider = ev.ActiveProvider;

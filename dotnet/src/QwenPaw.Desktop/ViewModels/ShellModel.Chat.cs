@@ -24,6 +24,33 @@ public sealed partial class ShellModel
 
     public void DisableVisual() => _visual.Remove((Agent.Id, Provider));
 
+    public void PrepareMode(string mode)
+    {
+        if (Busy || Archived || HasFiles)
+        {
+            Report("Choose an idle, active chat without staged files.");
+            return;
+        }
+        if (PlainChat || ScrollOnly || !Agent.ToolsEnabled)
+        {
+            Report("Choose Tools on before starting a goal or mission.");
+            return;
+        }
+        var text = Draft;
+        if (text.StartsWith("/goal ") || text.StartsWith("/mission ")) text = text[(text.IndexOf(' ') + 1)..];
+        Navigate("Chat");
+        Prompt("/" + mode + " " + text);
+    }
+
+    public async Task RunLoopActionAsync(string command)
+    {
+        if (Busy || Archived || HasFiles || !string.IsNullOrWhiteSpace(Draft))
+            throw new InvalidOperationException("Finish or save your current draft before continuing the task.");
+        Navigate("Chat");
+        Prompt(command);
+        await SendCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand]
     private void Prompt(string text)
     {
@@ -135,7 +162,7 @@ public sealed partial class ShellModel
             var options = ScrollOnly ? RunOptions.ScrollOnly() :
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
                 new RunOptions(VisualEffort: VisualMode);
-            var run = Host.Runtime.Start(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
+            var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
             _drafts.Remove(key);
             Draft = "";
             Attachments.Clear();

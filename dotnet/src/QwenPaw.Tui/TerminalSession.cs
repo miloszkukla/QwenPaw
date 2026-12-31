@@ -117,10 +117,11 @@ internal sealed partial class TerminalSession : IAsyncDisposable
         Offset = Math.Max(0, Offset + delta);
     }
 
-    private void Start(Draft draft)
+    private void Start(Draft draft, bool workflow = false)
     {
         Chat ??= _host.CreateChat(Agent.Id, providerId: _provider);
-        _live = _host.Runtime.Start(Chat.Id, draft.Prompt, draft.Files.Length == 0 ? null : draft.Files);
+        _live = workflow ? _host.StartTurn(Chat.Id, draft.Prompt) :
+            _host.Runtime.Start(Chat.Id, draft.Prompt, draft.Files.Length == 0 ? null : draft.Files);
         _ownsLive = true;
         Snapshot = null;
         Offset = 0;

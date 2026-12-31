@@ -1,6 +1,7 @@
 using System.Globalization;
 using QwenPaw.Core;
 using QwenPaw.Host;
+using QwenPaw.Loops;
 using QwenPaw.Runtime;
 using QwenPaw.Scroll;
 using QwenPaw.Visual;
@@ -9,6 +10,23 @@ namespace QwenPaw.Cli;
 
 public sealed partial class Program
 {
+    private void ConfigureLoop(string[] args)
+    {
+        var current = LoopOptions.Load(Store, agentId);
+        var next = args switch
+        {
+            [] or ["show"] => current,
+            ["repetition", "on" or "off"] => current with { Repetition = args[1] == "on" },
+            ["create-goal", "on" or "off"] => current with { CreateGoal = args[1] == "on" },
+            ["rubric", "on" or "off"] => current with { CompletionCheck = args[1] == "on" },
+            ["rubric", "on", var count] => current with { CompletionCheck = true, Reminders = int.Parse(count, CultureInfo.InvariantCulture) },
+            ["prompt", .. var text] => current with { Prompt = string.Join(' ', text) },
+            _ => throw new ArgumentException("Use loop show, repetition, create-goal, rubric or prompt.")
+        };
+        if (current != next) next.Save(Store, agentId);
+        Json(next);
+    }
+
     private async Task ChatAsync(List<string> args)
     {
         var id = Option(args, "--chat");
@@ -107,7 +125,30 @@ public sealed partial class Program
             Print(command);
             return;
         }
-        var run = host.Runtime.Start(chat.Id, prompt, files, options);
+        var run = host.StartTurn(chat.Id, prompt, files, options);
+        await WatchRunAsync(chat, run);
+    }
+
+    private async Task LoopAsync(List<string> args)
+    {
+        var id = Option(args, "--chat");
+        var provider = Option(args, "--provider");
+        var command = LoopCommand.Parse(args) ?? throw new ArgumentException("Choose a goal or mission.");
+        if (command.Action == LoopAction.Help) { Print(LoopText.Help(command.Mode)); return; }
+        if (id == null && command.Action != LoopAction.Start)
+            throw new ArgumentException("Select the original conversation with --chat.");
+        if (provider != null) host.Provider(provider);
+        var chat = id == null ? host.CreateChat(Agent.Id, providerId: provider) : OwnedChat(id);
+        if (provider != null && chat.ProviderId != provider)
+            throw new ArgumentException("Use the original conversation's provider or start a new chat.");
+        Console.Error.WriteLine($"Chat {chat.Id}");
+        if (host.LoopControl(chat, command) is { } control) { Print(control); return; }
+        var run = host.StartLoop(chat.Id, "/" + string.Join(" ", args), command, new(!Console.IsInputRedirected));
+        await WatchRunAsync(chat, run);
+    }
+
+    private async Task WatchRunAsync(ChatSpec chat, LiveRun run)
+    {
         using var cancel = token.Register(() => host.Runtime.Stop(chat.Id, run.Snapshot.Info.Id));
         int seen = 0;
         var written = new Dictionary<string, int>();

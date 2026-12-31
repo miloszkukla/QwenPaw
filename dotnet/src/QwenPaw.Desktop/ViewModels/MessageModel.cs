@@ -18,14 +18,14 @@ public sealed class MessageModel(ChatMessage message, ShellModel shell) : Observ
     public bool HasMarkdown => IsAssistant && !Raw.IsPartial && HasText;
     public string? Markdown => HasMarkdown ? Content : null;
     public bool HasReasoning => !string.IsNullOrWhiteSpace(Raw.Reasoning);
-    public bool CanFork => !Raw.IsPartial && !HasCalls && !IsTool;
+    public bool CanFork => !Raw.IsPartial && !HasCalls && !IsTool && (!IsUser || Raw.IsRequest);
     public bool Interrupted => Raw.IsPartial && !shell.Busy;
     public string Content => EvictionIndex.VisibleText(Raw);
     public string AttachmentNames => string.Join(" · ", Raw.Attachments?.Select(a => a.Name) ?? []);
     public string ToolLabel => (Raw.IsError ? "Error · " : "") + (Raw.ToolName ?? "Tool result");
     public string Calls => string.Join("\n", Raw.ToolCalls?.Select(call => call.Name + "  " + call.Arguments) ?? []);
     public string Time => Raw.CreatedAt.ToLocalTime().ToString("t");
-    public string Name => IsUser ? "You" : shell.Agent.Name;
+    public string Name => IsUser ? Raw.IsRequest ? "You" : "Continuation" : shell.Agent.Name;
 
     public void Update(ChatMessage message)
     {

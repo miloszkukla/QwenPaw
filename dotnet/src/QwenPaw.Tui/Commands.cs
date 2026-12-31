@@ -21,6 +21,8 @@ internal sealed partial class TerminalSession
         new("/history", "List recent rows or search for words"),
         new("/message", "Expand a message by sequence number"),
         new("/usage", "Show input, output and cached tokens"),
+        new("/goal", "Start or manage a verified goal"),
+        new("/mission", "Plan or review a multi-step mission"),
         new("/skills", "List enabled skills"),
         new("/attach", "Stage a workspace file by relative path"),
         new("/detach", "Remove staged attachments"),
@@ -109,6 +111,15 @@ internal sealed partial class TerminalSession
                 await AddFileAsync(Path.GetFileName(arg), bytes);
                 return;
             case "/detach": _files.Clear(); return;
+            case "/goal" or "/mission":
+                var loop = QwenPaw.Loops.LoopCommand.Parse(input)!;
+                var detail = _host.LoopControl(Chat ?? ChatSpec.Create(Agent.Id), loop);
+                if (detail != null) { Info = detail; return; }
+                if (Busy || _queue.Count != 0)
+                    throw new InvalidOperationException("Finish or cancel the current work first.");
+                if (_files.Count > 0) throw new InvalidOperationException("Detach files before starting a loop.");
+                Start(new Draft(input, []), workflow: true);
+                return;
         }
 
         if (Busy || _queue.Count != 0)

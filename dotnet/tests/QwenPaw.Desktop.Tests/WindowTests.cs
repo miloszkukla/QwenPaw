@@ -248,6 +248,7 @@ public sealed class WindowTests
 
     [AvaloniaTheory]
     [InlineData("Models")]
+    [InlineData("Goals and missions")]
     [InlineData("Creator")]
     [InlineData("Agents")]
     [InlineData("Workspace")]

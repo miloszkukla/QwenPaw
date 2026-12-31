@@ -15,6 +15,7 @@
     <Project Path="src/QwenPaw.Host/QwenPaw.Host.csproj" />
     <Project Path="src/QwenPaw.Inbox/QwenPaw.Inbox.csproj" />
     <Project Path="src/QwenPaw.Local/QwenPaw.Local.csproj" />
+    <Project Path="src/QwenPaw.Loops/QwenPaw.Loops.csproj" />
     <Project Path="src/QwenPaw.Mailbox/QwenPaw.Mailbox.csproj" />
     <Project Path="src/QwenPaw.Market/QwenPaw.Market.csproj" />
     <Project Path="src/QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
@@ -47,6 +48,7 @@
     <Project Path="tests/QwenPaw.Inbox.Tests/QwenPaw.Inbox.Tests.csproj" />
     <Project Path="tests/QwenPaw.Live/QwenPaw.Live.csproj" />
     <Project Path="tests/QwenPaw.Local.Tests/QwenPaw.Local.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Loops.Tests/QwenPaw.Loops.Tests.csproj" />
     <Project Path="tests/QwenPaw.Mailbox.Tests/QwenPaw.Mailbox.Tests.csproj" />
     <Project Path="tests/QwenPaw.Market.Tests/QwenPaw.Market.Tests.csproj" />
     <Project Path="tests/QwenPaw.Mcp.Tests/QwenPaw.Mcp.Tests.csproj" />
