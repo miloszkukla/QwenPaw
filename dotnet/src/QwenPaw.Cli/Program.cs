@@ -37,6 +37,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
 
     public static async Task<int> Main(string[] args)
     {
+        // Chrome owns stdout. Do not initialize a profile, emit a BOM or log messages on this path.
+        if (args is [var origin, ..] && origin.StartsWith("chrome-extension://", StringComparison.Ordinal))
+            return await Chrome.ChromeNativeHost.RunAsync(origin, Console.OpenStandardInput(), Console.OpenStandardOutput());
         Console.OutputEncoding = Encoding.UTF8;
         if (args is [] or ["--help"] or ["-h"] or ["help"])
         {
@@ -48,6 +51,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         Console.CancelKeyPress += handler;
         try
         {
+            if (args is ["chrome", .. var chrome]) return ExportChrome(chrome);
             if (args is ["hub", .. var hub]) return await Hub.RunAsync(hub, stop.Token);
             var list = args.ToList();
             var profile = Option(list, "--profile");
@@ -263,6 +267,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         init | doctor                                  Show profile and model readiness
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
         chat [--openui]                       Allow interactive answer blocks. The CLI shows their source.
+        chrome export <new-directory>         Write the companion extension and host manifest next to each other.
+        chat --chrome-tab <origin> <message>  Request one turn with a visible HTTPS tab. Confirm each step in Chrome.
         goal|mission [--chat <id>] [--provider <id>] <objective> [--max-iterations <n>] [--max-tokens <n>]
         goal|mission --chat <id> status|list|pause|resume|cancel [loop-id]
         mission --chat <id> confirm <loop-id> --revision <n>

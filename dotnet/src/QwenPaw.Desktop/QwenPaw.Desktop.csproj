@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../QwenPaw.Host/QwenPaw.Host.csproj" />
+    <ProjectReference Include="../QwenPaw.Chrome/QwenPaw.Chrome.csproj" />
     <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />
     <ProjectReference Include="../QwenPaw.ComputerUse/QwenPaw.ComputerUse.csproj" />
     <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />

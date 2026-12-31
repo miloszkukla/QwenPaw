@@ -206,6 +206,7 @@ public sealed partial class WindowTests
     [InlineData("Workspace", "Persona", "Save persona")]
     [InlineData("Connections", "Plugins", "Copy path")]
     [InlineData("Skills", "Catalog", "Search catalog")]
+    [InlineData("Connections", "Chrome", "Start pairing")]
     [InlineData("Inbox", "Unread", "Mark all as read")]
     public async Task SwitchesToSecondaryView(string page, string tab, string expected)
     {

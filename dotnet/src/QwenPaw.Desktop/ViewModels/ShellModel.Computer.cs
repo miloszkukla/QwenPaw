@@ -42,7 +42,7 @@ public sealed partial class ShellModel
     [RelayCommand]
     private Task ComputerTaskAsync() => GuardAsync(async () =>
     {
-        if (!CanUseComputer || !InChat || Busy || PlainChat || ScrollOnly || SkillOnly || HasAdvisor || HasFiles)
+        if (!CanUseComputer || !InChat || Busy || PlainChat || ScrollOnly || SkillOnly || HasAdvisor || HasFiles || SharingChrome)
             throw new InvalidOperationException("Choose an idle local chat with Tools on and no staged files or Advisor.");
         var computer = Computer!;
         var key = DraftKey;

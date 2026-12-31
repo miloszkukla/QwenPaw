@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "QwenPaw Visible Tab",
+  "version": "1.0.0",
+  "minimum_chrome_version": "106",
+  "description": "Share one foreground tab with a local QwenPaw chat. Confirm every request in this popup.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv6XEBvTAuoaNXtg57VB554ivzs9NMs7uJkXRxWnZhHhgCxPAouloSA4GDrIonoYlymt+K89bYtbAI+4Rez5V4XGsgfZJ8LtRmSQmmbgIRaRVSQtFkukggjXD932RehpAWWX3pp8vrg4sDO3s/ggRtVjzn0Rp7UMfxFQ5lR6KiA0udEvBtw1b4n1uyNFBjA+ebD9eS/nSf4RUcEmCmuenF9Ah+dMLBN3DQDtlg56XaCCpYpmgg6fht/u+cns1CBfWhV4+WS3B/+fZlIB9IytNEi6hIOJV/tG5r8yCIJ8I/Ubi8ngU5B+O++ClUL1mu32nNLFC7aViuZ6PPUcRK7AZZQIDAQAB",
+  "incognito": "not_allowed",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_title": "Share this tab with QwenPaw",
+    "default_popup": "popup.html"
+  }
+}

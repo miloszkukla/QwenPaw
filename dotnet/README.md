@@ -94,6 +94,14 @@ In the terminal, repeat `--trust-acp` to select multiple runners. The named [ACP
 
 Sessions are scoped to one local chat. You can start, message, check status, answer a single permission request, cancel or close. Archiving or deleting the chat closes its runners. Disconnecting or exiting shuts down the agent’s pool. The app remembers definitions locally and forgets trust on exit. Profile transfers omit both.
 
+### Visible Chrome tab
+
+For the optional [Chrome companion](src/QwenPaw.Chrome/README.md), run `qwenpaw chrome export ./qwenpaw-chrome` with the installed CLI. Register the manifest and load the unpacked extension following the platform instructions. The export only writes files in a new directory.
+
+Open **Connections → Chrome**. Enter one HTTPS origin, start pairing and send your question in chat. Switch to a page at that origin and enter the displayed code in **QwenPaw Visible Tab**. Leave its popup open to review each action. From an interactive terminal, use `qwenpaw chat --chrome-tab https://docs.example.org "How far have I scrolled?"`.
+
+Access is limited to this turn, tab and document. Closing the popup, changing chats or pressing **End sharing** revokes it. The model may request page dimensions and reading progress, one scroll step or text you deliberately select and approve. Approved results enter the chat. The separate Browser connection uses an isolated profile.
+
 ### Computer use
 
 On Windows and macOS, **Connections → Computer** can enable the optional [native desktop helper](src/QwenPaw.ComputerUse/README.md) for this app session. Supply the executable and a trusted release SHA-256, then enable the selected agent separately. The [helper source](../console/src-tauri/src/bin/qwenpaw-computer-use-helper.rs) is part of the upstream checkout. The .NET portable archives do not include this separate executable. This feature is unavailable on Linux.

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>QwenPaw Visible Tab</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true">Q</span> QwenPaw <span id="state" role="status">Ready</span></header>
+  <main>
+    <h1 id="label">Share this tab</h1>
+    <p id="origin" dir="ltr"></p>
+    <section id="pairing" hidden>
+      <label for="code">One-time desktop code</label>
+      <input id="code" type="password" maxlength="43" autocomplete="off" spellcheck="false">
+      <button id="pair" class="primary">Pair this tab</button>
+    </section>
+    <section id="request" hidden>
+      <h2>One action requested</h2>
+      <p id="action"></p>
+      <blockquote id="preview" dir="auto" hidden></blockquote>
+      <p id="warning" hidden>Only share the text above if it contains no credentials or private details.</p>
+      <div class="buttons">
+        <button id="deny">Decline</button>
+        <button id="allow" class="primary">Approve once</button>
+      </div>
+    </section>
+    <p id="notice" role="status">Checking the foreground tab…</p>
+    <button id="stop" hidden>Stop sharing</button>
+  </main>
+</body>
+</html>

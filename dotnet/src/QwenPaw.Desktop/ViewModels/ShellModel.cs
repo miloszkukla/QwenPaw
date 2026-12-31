@@ -85,7 +85,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
     partial void OnPlainChatChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
     partial void OnScrollOnlyChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
-    partial void OnSkillOnlyChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
+    partial void OnSkillOnlyChanged(bool value)
+    {
+        if (value) StopChrome();
+        Changed(nameof(ToolLabel), nameof(ToolHint));
+    }
     [RelayCommand]
     private void ToggleTools()
     {
@@ -99,6 +103,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             Report("Turn off Advisor before changing tool access.");
             return;
         }
+        StopChrome();
         var recall = PlainChat && Agent.ToolsEnabled && ScrollOptions.Load(Host.Store, Agent.Id).Enabled &&
             Agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true;
         PlainChat = !PlainChat && !ScrollOnly;
@@ -203,22 +208,27 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     partial void OnPageChanged(string value)
     {
         if (value != "Chat") Computer?.Stop();
+        if (value != "Chat") StopChrome();
         Changed(nameof(InChat), nameof(Header));
     }
 
     partial void OnChatChanged(ChatSpec? oldValue, ChatSpec? newValue)
     {
         if (oldValue?.Id != newValue?.Id || newValue?.Archived == true) Computer?.Stop();
+        if (newValue == null || _tab?.BindTools(newValue).Count == 0) StopChrome();
     }
 
     partial void OnAgentChanged(AgentProfile oldValue, AgentProfile newValue)
     {
         if (oldValue?.Id != newValue.Id) Computer?.EnableAgent(null);
+        if (oldValue?.Id != newValue.Id || !newValue.ToolsEnabled ||
+            newValue.DisabledTools?.Contains("chrome_tab") == true) StopChrome();
     }
 
     partial void OnProviderChanged(ProviderProfile oldValue, ProviderProfile newValue)
     {
         if (oldValue?.Id != newValue.Id) Computer?.Stop();
+        if (oldValue?.Id != newValue.Id) StopChrome();
     }
     partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus));
     partial void OnPendingToolChanged(ForegroundTool? value) => OnPropertyChanged(nameof(MoveTime));
@@ -361,6 +371,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _lifetime.Cancel();
+        StopChrome();
         if (Computer != null) _ = CloseComputerAsync();
         _search?.Dispose();
         _lifetime.Dispose();

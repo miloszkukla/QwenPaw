@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; width: 364px; background: #f7f8fb; color: #17243b; font: 14px/1.45 system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 9px; padding: 14px 20px; font-weight: 650; border-bottom: 1px solid #dfe4eb; }
+.mark { padding: 2px 8px; border-radius: 9px; color: #fff; background: #4848ba; font-size: 16px; }
+#state { margin-left: auto; font-size: 12px; color: #364d86; }
+main { padding: 18px 20px; }
+h1 { margin: 0; font-size: 20px; letter-spacing: -.4px; }
+h2 { margin: 0; font-size: 13px; font-weight: 650; color: #4947ab; }
+#origin { margin: 4px 0 20px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+#notice, #warning { margin: 14px 0 0; color: #48566c; font-size: 13px; }
+#warning { color: #734511; }
+#request { padding: 14px; background: #fff; border: 1px solid #d7dce8; border-radius: 12px; }
+#action { margin: 4px 0 0; }
+blockquote { border-left: 3px solid #b0b3e3; padding: 0 10px; margin: 12px 0; max-height: 110px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+label { font-weight: 600; font-size: 13px; }
+input, button { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #c8d0df; background: #fff; color: inherit; font: inherit; }
+input { margin-top: 6px; }
+button { margin-top: 12px; font-weight: 600; cursor: pointer; }
+button:hover { border-color: #4947ab; }
+button.primary { color: #fff; background: #4947ab; border-color: #4947ab; }
+button.primary:hover { background: #38358c; }
+button:disabled { opacity: .5; cursor: default; }
+.buttons { display: flex; gap: 8px; }
+.buttons button { flex: 1; }
+#stop { color: #9c2a32; }

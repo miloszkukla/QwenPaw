@@ -28,7 +28,7 @@ public sealed partial class ShellModel
     public bool HasAdvisor => Host.ActiveAdvisor(Chat) != null;
     public bool ShowSkillOnly => Draft.AsSpan().TrimStart().StartsWith("/[") && Draft.Contains(']') &&
         (SkillOnly || !PlainChat && !ScrollOnly && !HasAdvisor);
-    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly;
+    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly || SharingChrome;
     public string AdvisorLabel
     {
         get
@@ -200,6 +200,10 @@ public sealed partial class ShellModel
         {
             var input = Draft.Trim();
             Report(null);
+            if (_pairingSecret != null && input.Contains(_pairingSecret, StringComparison.Ordinal))
+                throw new InvalidOperationException("Keep the pairing code out of chat. Enter it in the extension popup.");
+            if (SharingChrome && (input.StartsWith('/') || PlainChat || ScrollOnly || SkillOnly || HasAdvisor))
+                throw new InvalidOperationException("End Chrome sharing before using commands, Advisor or restricted tool modes.");
             if (SkillOnly && (PlainChat || ScrollOnly || HasAdvisor))
                 throw new InvalidOperationException("Uncheck Skill only and restore Tools on before running this skill.");
             if (!HasFiles && input.StartsWith('/'))
@@ -258,7 +262,7 @@ public sealed partial class ShellModel
                 new RunOptions(VisualEffort: worker == Provider.Id ? VisualMode : null);
             if (InteractiveAnswers && !SkillOnly && !input.StartsWith('/'))
                 options = options with { InteractiveAnswers = true };
-            var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
+            var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, WithChrome(options));
             ShowStartedTurn(key, run);
         });
     }
@@ -306,6 +310,7 @@ public sealed partial class ShellModel
                 PendingTool = frame.Foreground;
                 if (frame.IsTerminal)
                 {
+                    StopChrome();
                     _run = null;
                     Busy = false;
                     LoadMessages();
@@ -340,6 +345,7 @@ public sealed partial class ShellModel
     [RelayCommand]
     private void Stop()
     {
+        StopChrome();
         if (_run?.Snapshot.Info is { } info) Host.Runtime.Stop(info.ChatId, info.Id);
     }
 

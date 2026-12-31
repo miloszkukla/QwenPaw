@@ -42,6 +42,10 @@ public sealed partial class Program
         if (visual != null && (plain || recall)) throw new ArgumentException("Visual Compact needs full Scroll access.");
         if (plain && recall) throw new ArgumentException("Choose either --no-tools or --scroll-only.");
         var executable = Option(args, "--browser-executable");
+        var chrome = Option(args, "--chrome-tab");
+        if (chrome != null && (plain || recall || skill || Console.IsInputRedirected || Console.IsErrorRedirected ||
+            !Agent.ToolsEnabled || Agent.DisabledTools?.Contains("chrome_tab") == true))
+            throw new ArgumentException("Sharing a Chrome tab needs tools and a private interactive terminal.");
         bool visible = Flag(args, "--show-browser");
         var origins = new List<string>();
         while (Option(args, "--browser-origin") is { } origin) origins.Add(origin);
@@ -101,6 +105,20 @@ public sealed partial class Program
             files.Add(await PawHost.AttachmentAsync(path, file, token, nativePdf));
         }
         if (args is ["--", ..]) args.RemoveAt(0);
+        if (chrome != null)
+        {
+            if (args.Count == 0 || string.Join(" ", args).TrimStart().StartsWith('/') ||
+                chat.AgentId != Agent.Id || host.ActiveAdvisor(chat) != null)
+                throw new ArgumentException("Supply an ordinary chat message without commands or Advisor for the selected agent.");
+            await using var bridge = new Chrome.ChromeBridge();
+            var pairing = bridge.Enable(chat, new(chrome));
+            Console.Error.WriteLine($"Chrome · {bridge.Status.Origin} · paste this one-use code only into QwenPaw Visible Tab.");
+            Console.Error.WriteLine(pairing.Code);
+            Console.Error.WriteLine("Keep the popup open and review each request. Approved text goes into this chat.");
+            await SendAsync(chat, string.Join(" ", args), files.Count == 0 ? null : [.. files],
+                options with { ScopedTools = bridge.BindTools(chat) });
+            return;
+        }
         if (args.Count > 0 || files.Count > 0)
         {
             await SendAsync(chat, string.Join(" ", args), files.Count == 0 ? null : [.. files], options);
