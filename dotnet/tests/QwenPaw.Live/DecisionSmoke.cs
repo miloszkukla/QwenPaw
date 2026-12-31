@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using QwenPaw.Core;
 using QwenPaw.Decisions;
+using QwenPaw.Host;
 using QwenPaw.Scroll;
 using QwenPaw.Storage;
 
@@ -8,11 +9,37 @@ internal static class DecisionSmoke
 {
     internal static async Task<int> RunAsync(string endpoint, string alias)
     {
-        // Use the full probability interval to test the preview and recovery path deterministically.
         var key = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("QWENPAW_TEST_DECISION_KEY"))
             ? null : "QWENPAW_TEST_DECISION_KEY";
         using var client = new DecisionClient(new(alias, endpoint, key, ReviewEnabled: true, CompactionEnabled: true,
-            ReviewTimeoutSeconds: 180, CompactionTimeoutSeconds: 180, DropThreshold: 1, PreviewChars: 100));
+            ReviewTimeoutSeconds: 300, CompactionTimeoutSeconds: 300, DropThreshold: 1, PreviewChars: 100));
+        return await CheckAsync(client);
+    }
+
+    internal static async Task<int> RunManagedAsync()
+    {
+        var temp = Directory.CreateTempSubdirectory("paw-managed-");
+        try
+        {
+            await using var host = new PawHost(temp.FullName);
+            host.SetLocalThreads(2);
+            host.SaveDecisionModel("default", PawHost.ManagedDecisionDefaults with
+            {
+                ReviewEnabled = true, CompactionEnabled = true, DropThreshold = 1, PreviewChars = 100
+            });
+            using var client = host.OpenDecisionClient("default")!;
+            if (host.Models.IsPiccoloRunning) return 1;
+            var result = await CheckAsync(client);
+            if (!host.Models.IsPiccoloRunning || host.Models.IsRunning) return 1;
+            await host.Models.StopPiccoloAsync();
+            return host.Models.IsPiccoloRunning ? 1 : result;
+        }
+        finally { temp.Delete(true); }
+    }
+
+    // Use the full probability interval to test the preview and recovery path deterministically.
+    private static async Task<int> CheckAsync(DecisionClient client)
+    {
         var timer = Stopwatch.StartNew();
         var review = await client.ReviewAsync(new("read", "read_file", """{"file_path":"reports/weekly.csv"}"""), true);
         Console.WriteLine($"Review {review.Status} · impact {review.Impact} · approval {review.RequiresApproval} · " +

@@ -1,15 +1,44 @@
+using System.Diagnostics;
 using System.Globalization;
 using QwenPaw.Decisions;
+using QwenPaw.Host;
 
 namespace QwenPaw.Cli;
 
 public sealed partial class Program
 {
-    private void Decisions(List<string> args)
+    private async Task DecisionsAsync(List<string> args)
     {
-        if (args is [] or ["show"]) { Json(new { options = host.DecisionModel(agentId) }); return; }
+        var models = host.Models;
+        if (args is [] or ["show"])
+        {
+            Json(new { options = host.DecisionModel(agentId), managed = new
+            {
+                supported = models.Piccolo.IsSupported, ready = models.IsPiccoloReady, custom = models.HasCustomPiccolo,
+                downloadBytes = models.Piccolo.IsSupported ? models.Piccolo.DownloadSize : (long?)null
+            } });
+            return;
+        }
+        if (args is ["install"])
+        {
+            if (models.HasCustomPiccolo)
+                throw new InvalidOperationException("Unset both QWENPAW_PICCOLO_SERVER and QWENPAW_PICCOLO_GGUF to install.");
+            await models.Piccolo.InstallAsync(new InstallProgress(), token);
+            Print("Piccolo verified. Run decision managed to select it.");
+            return;
+        }
+        if (args is ["test"])
+        {
+            var timer = Stopwatch.StartNew();
+            var result = await host.TestDecisionAsync(agentId, token);
+            Json(new { review = result, elapsedSeconds = timer.Elapsed.TotalSeconds });
+            if (result.Status != DecisionStatus.Completed || !result.RequiresApproval)
+                throw new InvalidOperationException("Decision probe failed. Check the service, files and review timeout.");
+            return;
+        }
         if (args is ["clear"]) { host.SaveDecisionModel(agentId, null); Print("Decision model disabled."); return; }
-        if (args is ["configure", ..])
+        if (args is ["managed"]) host.SaveDecisionModel(agentId, PawHost.ManagedDecisionDefaults);
+        else if (args is ["configure", ..])
         {
             var variable = Option(args, "--key-variable");
             if (args.Count != 3) throw new ArgumentException("Supply an explicit loopback service URL and a model.");
@@ -17,7 +46,7 @@ public sealed partial class Program
         }
         else
         {
-            var settings = host.DecisionModel(agentId) ?? throw new InvalidOperationException("Run decision configure first.");
+            var settings = host.DecisionModel(agentId) ?? throw new InvalidOperationException("Run decision managed or configure first.");
             var next = args switch
             {
                 ["review", var flag] => settings with { ReviewEnabled = On(flag) },

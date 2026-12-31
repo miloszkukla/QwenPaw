@@ -26,16 +26,16 @@ public sealed class LocalModelInstaller
 
     public bool IsSupported => _release is not null;
     public string? Platform => _release?.Platform;
-    public long DownloadSize => Release.Size + RuntimeRelease.Flash.Size;
+    public long DownloadSize => Release.Size + Release.Model.Size;
     public LocalModelFiles Location => new(Path.Combine(RuntimePath, Release.Executable),
-        Path.Combine(_root, RuntimeRelease.Flash.FileName)) { Release = Release, VerifyFlash = true };
+        Path.Combine(_root, Release.Model.FileName)) { Release = Release, VerifyFlash = !Release.IsPiccolo };
 
-    private string RuntimePath => Path.Combine(_root, $"llama-{RuntimeRelease.Version}-{Release.Platform}");
+    private string RuntimePath => Path.Combine(_root, $"llama-{Release.Tag}-{Release.Platform}");
 
     /// <summary>A quick presence check. Install and launch independently check file integrity.</summary>
     public bool IsInstalled => IsSupported && File.Exists(Location.ServerPath)
         && new FileInfo(Location.ModelPath) is { Exists: true, LinkTarget: null } model
-        && model.Length == RuntimeRelease.Flash.Size;
+        && model.Length == Release.Model.Size;
 
     public async Task<LocalModelFiles> InstallAsync(IProgress<LocalProgress>? progress = null,
         CancellationToken cancellationToken = default)
@@ -44,11 +44,12 @@ public sealed class LocalModelInstaller
         var files = Location;
         using var lease = BeginInstall();
         await EnsureServerAsync(progress, cancellationToken).ConfigureAwait(false);
-        var flash = RuntimeRelease.Flash;
-        progress?.Report(new("Checking QwenPaw-Flash", 0, flash.Size));
-        if (!await IsVerifiedAsync(files.ModelPath, flash, cancellationToken).ConfigureAwait(false))
+        var model = Release.Model;
+        var label = Release.IsPiccolo ? "Piccolo-4B" : "QwenPaw-Flash";
+        progress?.Report(new($"Checking {label}", 0, model.Size));
+        if (!await IsVerifiedAsync(files.ModelPath, model, cancellationToken).ConfigureAwait(false))
         {
-            var partial = await DownloadAsync(flash, "QwenPaw-Flash", progress, cancellationToken).ConfigureAwait(false);
+            var partial = await DownloadAsync(model, label, progress, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(partial, files.ModelPath, true);
         }
@@ -64,6 +65,12 @@ public sealed class LocalModelInstaller
         var files = Location with { ModelPath = Path.GetFullPath(modelPath), VerifyFlash = false };
         if (!File.Exists(files.ModelPath))
             throw new FileNotFoundException("Choose an existing GGUF model.", files.ModelPath);
+        if (Release.DecisionModel is { } model)
+        {
+            progress?.Report(new("Checking Piccolo-4B", 0, model.Size));
+            if (!await IsVerifiedAsync(files.ModelPath, model, cancellationToken).ConfigureAwait(false))
+                throw new InvalidDataException("Choose the pinned Piccolo-4B Q4_K_M model.");
+        }
         using var lease = BeginInstall();
         await EnsureServerAsync(progress, cancellationToken).ConfigureAwait(false);
         progress?.Report(new("Ready", Release.Size, Release.Size));

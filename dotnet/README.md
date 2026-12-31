@@ -157,11 +157,20 @@ By default the active model summarizes earlier turns. Select another configured 
 
 ### Optional decision model
 
-In **Models → Context → Decision model**, select a separate [local Piccolo service](src/QwenPaw.Decisions/README.md) with a `/v1/systemone` endpoint. The Flash chat server does not implement that protocol. Configure the service with `decision configure <loopback-url> <model> [--key-variable NAME]`. Both uses start disabled.
+In **Models → Context → Decision model**, expand **Piccolo settings**. You can install the [managed Piccolo 4B model](src/QwenPaw.Local/README.md) and its CPU or Metal runtime, or connect an existing [local decision service](src/QwenPaw.Decisions/README.md) with a `/v1/systemone` endpoint. Piccolo is separate from the chat provider. Both uses start disabled.
+
+```sh
+qwenpaw decision show
+qwenpaw decision install    # Optional download of about 2.74 GB
+qwenpaw decision managed    # Select for this agent
+qwenpaw decision test       # Time a synthetic request without opening a file
+```
+
+The first request verifies the files and starts a private, authenticated loopback process. The desktop reuses it until you unload Piccolo or exit. The CLI closes it on exit. To reuse downloaded assets in place, set both `QWENPAW_PICCOLO_SERVER` and `QWENPAW_PICCOLO_GGUF` to absolute file paths. The executable, its complete bundle and the weights still have to match the pinned release. For a service you manage, use `decision configure <loopback-url> <model> [--key-variable NAME]`. Selecting a service resets both switches.
 
 - `decision compaction on` lets Scroll shorten selected older tool results in the model input. The original evidence stays available for recall.
 - `decision review on` lets the service request additional approval for a tool. An existing approval requirement always takes precedence.
-- `decision timeouts 7 30` sets the review and compaction timeouts in seconds. Each accepts up to 300. CPU inference can take minutes per review.
+- `decision timeouts 7 30` sets the review and compaction timeouts in seconds. Each accepts up to 300. The managed defaults are 300 seconds each. CPU inference can take minutes per review.
 - `decision show` inspects the active agent’s settings. `decision clear` removes them.
 
 ### Chat commands and checkpoints
@@ -292,7 +301,7 @@ Use **Settings → View report** to review usage per model and purpose for any l
 dotnet test QwenPaw.slnx -c Release -m:2
 ```
 
-To test a separate local Piccolo endpoint with synthetic inputs, run `dotnet run --project tests/QwenPaw.Live -c Release -- decision http://127.0.0.1:8001 <model-alias>`. Supply the key through `QWENPAW_TEST_DECISION_KEY` if needed. The test checks mandatory approvals and forces a preview so it can verify full recovery after reopening the database.
+With both `QWENPAW_PICCOLO_*` paths set, `dotnet run --project tests/QwenPaw.Live -c Release -- managed-decision` tests the managed launcher and inference. To test a separate local Piccolo endpoint with synthetic inputs, run `dotnet run --project tests/QwenPaw.Live -c Release -- decision http://127.0.0.1:8001 <model-alias>`. Supply the key through `QWENPAW_TEST_DECISION_KEY` if needed. The test checks mandatory approvals and forces a preview so it can verify full recovery after reopening the database.
 
 Automated tests use temporary profiles, local sockets, simulated transports, and temporary Git repositories. The managed model tests skip large optional assets when absent. The following explicit smoke tests use real models. They archive a random value, reopen the chat, require a recall tool exchange and verify the exact answer.
 

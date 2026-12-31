@@ -34,6 +34,73 @@ public sealed class VerifiedAssetTests(ITestOutputHelper output)
         }
     }
 
+    [AssetsFact("QWENPAW_TEST_PICCOLO_ARCHIVES")]
+    public async Task PiccoloBundlesMatchTheCompleteInstalledTreeOnEveryCpuAndMetalTarget()
+    {
+        var assets = Environment.GetEnvironmentVariable("QWENPAW_TEST_PICCOLO_ARCHIVES")!;
+        foreach (var release in PiccoloRelease.Supported)
+        {
+            var name = release.Bundle.FileName;
+            var archive = Path.Combine(assets, name);
+            if (!File.Exists(archive) && Environment.GetEnvironmentVariable("QWENPAW_TEST_PICCOLO_ASSETS") is { } source)
+                archive = Path.Combine(source, name);
+            Assert.Equal(release.Size, new FileInfo(archive).Length);
+            Assert.Equal(release.Sha256, await RuntimeArchive.HashAsync(archive, default));
+            var temp = Directory.CreateTempSubdirectory("qwenpaw-piccolo-");
+            try
+            {
+                var bundle = Path.Combine(temp.FullName, "runtime");
+                await RuntimeArchive.ExtractAsync(release, archive, bundle, default);
+                var metadata = Path.Combine(bundle, "qwenpaw-runtime.json");
+                var manifest = System.Text.Json.JsonElement.Parse(await File.ReadAllBytesAsync(metadata));
+                Assert.Equal(PiccoloRelease.Version, manifest.GetProperty("release").GetString());
+                Assert.Contains(manifest.GetProperty("target").GetString()!, name);
+                Assert.Contains(manifest.GetProperty("capabilities").EnumerateArray(), c => c.GetString() == "piccolo");
+                await File.AppendAllTextAsync(metadata, " ");
+                Assert.False(await RuntimeArchive.VerifyAsync(release, bundle, default));
+                output.WriteLine($"Verified Piccolo {release.Platform}.");
+            }
+            finally
+            {
+                temp.Delete(true);
+            }
+        }
+    }
+
+    [AssetsFact("QWENPAW_TEST_PICCOLO_ASSETS")]
+    public async Task PiccoloUsesExistingWeightsInPlaceAndAdvertisesOnlyDecisionsWithoutInference()
+    {
+        var assets = Path.GetFullPath(Environment.GetEnvironmentVariable("QWENPAW_TEST_PICCOLO_ASSETS")!);
+        var model = Path.Combine(assets, PiccoloRelease.Model.FileName);
+        if (!File.Exists(model))
+            model = Path.Combine(assets, "Piccolo-4B.gguf");
+        var temp = Directory.CreateTempSubdirectory("qwenpaw-piccolo-");
+        try
+        {
+            var handler = new FileHandler(assets);
+            using var client = new HttpClient(handler);
+            var installer = new PiccoloInstaller(temp.FullName, client);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+            var files = await installer.InstallRuntimeAsync(model, cancellationToken: timeout.Token);
+            Assert.Equal(1, handler.Requests);
+            Assert.Equal(model, files.ModelPath);
+            Assert.False(File.Exists(installer.Location.ModelPath));
+            var server = await PiccoloServer.StartAsync(files, 2, timeout.Token);
+            await using (server)
+            {
+                Assert.True(server.IsRunning);
+                Assert.Equal(2, server.Threads);
+                Assert.True(server.ProcessId > 0);
+            }
+            Assert.False(server.IsRunning);
+            Assert.Equal(1, handler.Requests);
+        }
+        finally
+        {
+            temp.Delete(true);
+        }
+    }
+
     [AssetsFact("QWENPAW_TEST_RUNTIME_ARCHIVES")]
     public async Task VerifiedBundlesExtractAndDetectLocalTampering()
     {

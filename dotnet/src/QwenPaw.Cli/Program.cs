@@ -141,7 +141,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 Print(await host.ChatCommandAsync(OwnedChat(id), "/compact " + string.Join(' ', focus), token));
                 return;
             case ["decision", .. var decision]:
-                Decisions([.. decision]);
+                await DecisionsAsync([.. decision]);
                 return;
             case ["proactive", .. var proactive]:
                 await ProactiveAsync(proactive);
@@ -289,6 +289,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         scroll cross-agent on|off                 Allow structured recall across your local agents
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
         decision show | clear | configure <loopback-url> <model> [--key-variable NAME]
+        decision install | managed | test                       Download Piccolo, select it or run a synthetic review
         decision review on|off | compaction on|off | limits <drop-probability> <preserve-recent> <preview-characters>
         decision timeouts <review-seconds> <compaction-seconds>     Up to 300 seconds each
         proactive <chat-id> [status|on|off|1-1440|check]   Suggestions go to the local inbox

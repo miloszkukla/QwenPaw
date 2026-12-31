@@ -8,7 +8,42 @@ namespace QwenPaw.Desktop.Views;
 
 public sealed partial class ManagementPage
 {
-    private CancellationTokenSource? _download;
+    private Control ModelDownload(string title, long downloadBytes,
+        Func<IProgress<LocalProgress>, CancellationToken, Task<LocalModelFiles>> installAsync)
+    {
+        CancellationTokenSource? active = null;
+        var progress = new ProgressBar { IsVisible = false, Minimum = 0, Maximum = 1 };
+        var indicator = Text($"{downloadBytes / 1e9:0.00} GB · Runs on this computer. The download includes llama.cpp.");
+        var stop = ActionButton("Cancel download", () => active?.Cancel());
+        stop.IsVisible = false;
+        var install = ActionButton("Download model", async () =>
+        {
+            using var source = CancellationTokenSource.CreateLinkedTokenSource(Token);
+            active = source;
+            progress.IsVisible = stop.IsVisible = true;
+            try
+            {
+                var updates = new Progress<LocalProgress>(value =>
+                {
+                    if (active != source) return;
+                    indicator.Text = $"{value.Stage} · {value.Fraction:P0}";
+                    progress.Value = value.Fraction;
+                });
+                await installAsync(updates, source.Token);
+                source.Token.ThrowIfCancellationRequested();
+            }
+            finally
+            {
+                active = null;
+                progress.IsVisible = stop.IsVisible = false;
+                if (source.IsCancellationRequested) indicator.Text = "Download stopped. You can resume it here.";
+            }
+            await ReloadAsync($"{title} installed.");
+        }, "primary");
+        var panel = Stack(Text(title, "section"), indicator, progress, Row(install, stop));
+        panel.DetachedFromVisualTree += (_, _) => active?.Cancel();
+        return panel;
+    }
 
     private void Models()
     {
@@ -24,38 +59,9 @@ public sealed partial class ManagementPage
         var installer = local.Installer;
         Add(Pair(Text("Model providers", "title"), ActionButton("Add provider", () => EditProviderAsync(null), "primary")));
         if (!local.IsReady)
-        {
-            var progress = new ProgressBar { IsVisible = false, Minimum = 0, Maximum = 1 };
-            var indicator = Text(installer.IsSupported
-                ? $"{installer.DownloadSize / 1e9:0.00} GB · Runs on this computer. The download includes llama.cpp."
-                : "This platform needs a custom llama-server executable and GGUF model.");
-            var stop = ActionButton("Cancel download", () => _download?.Cancel());
-            stop.IsVisible = false;
-            var install = ActionButton("Download model", async () =>
-            {
-                using var source = CancellationTokenSource.CreateLinkedTokenSource(Token);
-                _download = source;
-                progress.IsVisible = stop.IsVisible = true;
-                try
-                {
-                    var updates = new Progress<LocalProgress>(value =>
-                    {
-                        indicator.Text = $"{value.Stage} · {value.Fraction:P0}";
-                        progress.Value = value.Fraction;
-                    });
-                    await installer.InstallAsync(updates, source.Token);
-                    await ReloadAsync("Local model installed.");
-                }
-                finally
-                {
-                    _download = null;
-                    progress.IsVisible = stop.IsVisible = false;
-                    if (source.IsCancellationRequested) indicator.Text = "Download stopped. You can resume it here.";
-                }
-            }, "primary");
-            install.IsEnabled = installer.IsSupported && !local.HasCustomFiles;
-            Add(Card(Text("QwenPaw-Flash 2B", "section"), indicator, progress, Row(install, stop)));
-        }
+            Add(Card(installer.IsSupported && !local.HasCustomFiles
+                ? ModelDownload("QwenPaw-Flash 2B", installer.DownloadSize, installer.InstallAsync)
+                : Text("Choose an existing llama-server executable and GGUF model for this platform.")));
 
         foreach (var p in Host.Store.Providers())
         {

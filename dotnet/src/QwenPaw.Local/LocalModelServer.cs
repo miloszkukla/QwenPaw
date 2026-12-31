@@ -18,6 +18,7 @@ public sealed class LocalModelServer : IAsyncDisposable
     private readonly TaskCompletionSource<int> _port = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly object _gate = new();
     private LoopbackCredential? _credential;
+    private PiccoloTransport? _decision;
     private Task? _shutdown;
     private ProviderProfile? _profile;
     private bool _started;
@@ -32,9 +33,11 @@ public sealed class LocalModelServer : IAsyncDisposable
             _exited.TrySetResult();
             _port.TrySetResult(0);
             _credential?.Dispose();
+            _decision?.Dispose();
         };
     }
 
+    internal PiccoloTransport Decision => _decision ?? throw new InvalidOperationException("The decision service is starting.");
     public ProviderProfile Profile => _profile ?? throw new InvalidOperationException("The local model is starting.");
     public bool IsRunning => _started && _shutdown == null && !_process.HasExited;
     public int ProcessId => _process.Id;
@@ -56,11 +59,20 @@ public sealed class LocalModelServer : IAsyncDisposable
         return normal;
     }
 
-    public static async Task<LocalModelServer> StartAsync(LocalModelFiles files, LocalModelOptions? options = null,
+    public static Task<LocalModelServer> StartAsync(LocalModelFiles files, LocalModelOptions? options = null,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(files);
+        if (files.Release?.IsPiccolo == true)
+            throw new ArgumentException("Use PiccoloServer for a decision model.", nameof(files));
+        return StartCoreAsync(files, options ?? new(), cancellationToken);
+    }
+
+    internal static async Task<LocalModelServer> StartCoreAsync(LocalModelFiles files, LocalModelOptions options,
+        CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= new();
+        bool decision = files.Release?.IsPiccolo == true;
         if (string.IsNullOrWhiteSpace(options.Model) || options.Model[0] == '-'
             || options.Model.Any(c => c == ',' || char.IsControl(c)))
             throw new ArgumentException("Choose a single model alias.", nameof(options));
@@ -78,9 +90,9 @@ public sealed class LocalModelServer : IAsyncDisposable
         if (files.Release is { } release && (Path.GetFileName(executable) != release.Executable
             || !await RuntimeArchive.VerifyAsync(release, Path.GetDirectoryName(executable)!, cancellationToken).ConfigureAwait(false)))
             throw new InvalidDataException("Local runtime verification failed. Reinstall llama.cpp.");
-        if (files.VerifyFlash
-            && !await LocalModelInstaller.IsVerifiedAsync(model, RuntimeRelease.Flash, cancellationToken).ConfigureAwait(false))
-            throw new InvalidDataException("Local model verification failed. Reinstall QwenPaw-Flash.");
+        var pinned = files.Release?.DecisionModel ?? (files.VerifyFlash ? RuntimeRelease.Flash : null);
+        if (pinned != null && !await LocalModelInstaller.IsVerifiedAsync(model, pinned, cancellationToken).ConfigureAwait(false))
+            throw new InvalidDataException("Local model verification failed. Reinstall the pinned model.");
 
         await using (var stream = File.OpenRead(model))
         {
@@ -94,7 +106,7 @@ public sealed class LocalModelServer : IAsyncDisposable
 
         var key = RandomNumberGenerator.GetHexString(64);
         if (options.Threads == 0) options = options with { Threads = RecommendedThreads() };
-        var start = CreateStartInfo(executable, model, options);
+        var start = CreateStartInfo(executable, model, options, decision);
         var server = new LocalModelServer(start) { Threads = options.Threads };
         try
         {
@@ -105,7 +117,7 @@ public sealed class LocalModelServer : IAsyncDisposable
             AppDomain.CurrentDomain.ProcessExit += server.OnHostExit;
             server._process.BeginOutputReadLine();
             server._process.BeginErrorReadLine();
-            await server.WaitForModelAsync(options, key, cancellationToken).ConfigureAwait(false);
+            await server.WaitForModelAsync(options, key, decision, cancellationToken).ConfigureAwait(false);
             return server;
         }
         catch
@@ -154,7 +166,7 @@ public sealed class LocalModelServer : IAsyncDisposable
         return started.Task;
     }
 
-    private static ProcessStartInfo CreateStartInfo(string executable, string model, LocalModelOptions options)
+    private static ProcessStartInfo CreateStartInfo(string executable, string model, LocalModelOptions options, bool decision)
     {
         // setpriv arms Linux's parent-death signal before exec. Other platforms still
         // get explicit process-tree cleanup on normal host exit and disposal.
@@ -187,10 +199,25 @@ public sealed class LocalModelServer : IAsyncDisposable
             "--ctx-size", options.ContextSize.ToString(CultureInfo.InvariantCulture),
             "--threads", threads, "--threads-batch", threads, "--parallel", "1",
             "--poll", "0", "--poll-batch", "0",
-            "--reasoning", options.Thinking ? "on" : "off", "--jinja", "--offline",
+            "--offline",
             "--no-webui", "--no-agent", "--no-slots", "--no-webui-mcp-proxy", "--no-warmup"
         })
             start.ArgumentList.Add(argument);
+        if (decision)
+        {
+            // Piccolo needs one full, bidirectional attention pass with no truncation or prompt reuse.
+            var context = options.ContextSize.ToString(CultureInfo.InvariantCulture);
+            foreach (var argument in new[]
+            {
+                "--batch-size", context, "--ubatch-size", context, "--no-cache-prompt", "--cache-ram", "0",
+                "--no-context-shift", "--gpu-layers", OperatingSystem.IsMacOS() ? "auto" : "0"
+            })
+                start.ArgumentList.Add(argument);
+            return start;
+        }
+        start.ArgumentList.Add("--reasoning");
+        start.ArgumentList.Add(options.Thinking ? "on" : "off");
+        start.ArgumentList.Add("--jinja");
         if (options.ReasoningBudget is { } budget)
         {
             start.ArgumentList.Add("--reasoning-format");
@@ -214,7 +241,7 @@ public sealed class LocalModelServer : IAsyncDisposable
             _port.TrySetResult(address.Port);
     }
 
-    private async Task WaitForModelAsync(LocalModelOptions options, string key, CancellationToken token)
+    private async Task WaitForModelAsync(LocalModelOptions options, string key, bool decision, CancellationToken token)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(3));
@@ -224,7 +251,10 @@ public sealed class LocalModelServer : IAsyncDisposable
             if (port == 0 || _process.HasExited)
                 throw new InvalidOperationException("llama-server stopped during startup. Check the runtime, GGUF and available memory.");
             var url = $"http://127.0.0.1:{port}/v1";
-            using var anonymous = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
+            using var anonymous = new HttpClient(new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false, UseProxy = false, UseCookies = false, MaxResponseHeadersLength = 16
+            }) { MaxResponseContentBufferSize = 65536 };
             while (true)
             {
                 if (_process.HasExited)
@@ -239,6 +269,16 @@ public sealed class LocalModelServer : IAsyncDisposable
             using var denied = await anonymous.GetAsync(url + "/models", timeout.Token).ConfigureAwait(false);
             if (denied.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
                 throw new InvalidOperationException("llama-server did not require authentication. The server was stopped.");
+
+            if (decision)
+            {
+                _decision = new PiccoloTransport(port, key);
+                await _decision.VerifyAsync(timeout.Token).ConfigureAwait(false);
+                timeout.Token.ThrowIfCancellationRequested();
+                if (_process.HasExited)
+                    throw new InvalidOperationException("The local decision runtime stopped during startup.");
+                return;
+            }
 
             _credential = new LoopbackCredential(port, key);
             using var authorized = await _credential.Client.GetAsync(url + "/models", timeout.Token).ConfigureAwait(false);
@@ -279,6 +319,7 @@ public sealed class LocalModelServer : IAsyncDisposable
     {
         AppDomain.CurrentDomain.ProcessExit -= OnHostExit;
         _credential?.Dispose();
+        _decision?.Dispose();
         try
         {
             Kill();

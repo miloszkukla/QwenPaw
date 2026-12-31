@@ -409,6 +409,48 @@ public sealed class WindowTests
         });
     }
 
+    [AvaloniaFact]
+    public async Task DecisionModelNeedsExplicitOptInAndCanSwitchBackToALoopbackService()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            host.Store.SetSetting("decision-model:default", System.Text.Json.JsonSerializer.Serialize(
+                PawHost.ManagedDecisionDefaults, PawHost.Json));
+            window.Width = 1050;
+            window.Height = 830;
+            window.Model.Navigate("Models");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text && b.IsEffectivelyVisible);
+            await UntilAsync(() => Find("Context") != null);
+            Find("Context")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Expander? Panel() => window.GetVisualDescendants().OfType<Expander>()
+                .FirstOrDefault(x => x.Header?.ToString() == "Piccolo settings");
+            await UntilAsync(() => Panel() != null);
+            var panel = Panel()!;
+            panel.IsExpanded = true;
+            await UntilAsync(() => Find("Test saved model") != null);
+            var toggle = panel.GetVisualDescendants().OfType<CheckBox>().Single(c =>
+                c.Content?.ToString() == "Use the managed Piccolo 4B model");
+            Assert.True(toggle.IsChecked);
+            toggle.IsChecked = false;
+            TextBox Field(string text) => panel.GetVisualDescendants().OfType<TextBox>()
+                .Single(c => AutomationProperties.GetName(c) == text);
+            Field("Loopback service").Text = "http://127.0.0.1:8001";
+            Field("Model alias").Text = "piccolo";
+            Assert.Equal("7", Field("Review timeout (s)").Text);
+            Assert.Equal("30", Field("Compaction timeout (s)").Text);
+            Field("Loopback service").BringIntoView();
+            await DrawAsync(window, "decision");
+            Find("Save decision model")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => host.DecisionModel("default")?.BaseUrl != null || window.Model.Error);
+            Assert.False(window.Model.Error, window.Model.Notice);
+            Assert.False(host.Models.IsPiccoloRunning);
+            Assert.Equal("http://127.0.0.1:8001", host.DecisionModel("default")!.BaseUrl);
+            Assert.False(host.DecisionModel("default")!.ReviewEnabled);
+            Assert.False(host.DecisionModel("default")!.CompactionEnabled);
+        });
+    }
+
     private static T Element<T>(Window window, string name) where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(c => AutomationProperties.GetAutomationId(c) == name);
 

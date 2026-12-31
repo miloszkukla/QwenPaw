@@ -22,7 +22,8 @@ public sealed record LocalProgress(string Stage, long Bytes, long TotalBytes)
 
 internal sealed record Artifact(string FileName, Uri Source, long Size, string Sha256);
 
-internal sealed record RuntimeRelease(string Platform, string Archive, long Size, string Sha256, string InstalledHash)
+internal sealed record RuntimeRelease(string Platform, string Archive, long Size, string Sha256, string InstalledHash,
+    Artifact? DecisionModel = null)
 {
     internal const string Version = "b13866";
     private const string ModelRevision = "18f17bf4a9f1be3897bc18758be512983206f89c";
@@ -32,12 +33,17 @@ internal sealed record RuntimeRelease(string Platform, string Archive, long Size
         new($"https://huggingface.co/agentscope-ai/QwenPaw-Flash-2B-Q4_K_M/resolve/{ModelRevision}/{ModelName}"),
         1560460928, "fb733894f63e3b17bf539f1a1760e754d68138a18e432fb20bafbde800795ac0");
 
+    internal bool IsPiccolo => DecisionModel is not null;
+    internal string Tag => IsPiccolo ? PiccoloRelease.Version : Version;
+    internal Artifact Model => DecisionModel ?? Flash;
     internal string Executable => Platform.StartsWith("win-", StringComparison.Ordinal) ? "llama-server.exe" : "llama-server";
     internal Artifact Bundle
     {
         get
         {
-            var name = $"llama-{Version}-bin-{Archive}";
+            var name = $"llama-{Tag}-bin-{Archive}";
+            if (IsPiccolo)
+                return new(name, new($"{PiccoloRelease.Source}/{Tag}/{name}"), Size, Sha256);
             return new(name, new($"https://github.com/ggml-org/llama.cpp/releases/download/{Version}/{name}"), Size, Sha256);
         }
     }
@@ -63,13 +69,12 @@ internal sealed record RuntimeRelease(string Platform, string Archive, long Size
             "80b7d20f5e491ae470d6fa6a88e08233b956ad0e58ed3226d09dab03fc8057da")
     ];
 
-    internal static RuntimeRelease? Current
+    internal static RuntimeRelease? Current => ForPlatform(Supported);
+
+    internal static RuntimeRelease? ForPlatform(RuntimeRelease[] supported)
     {
-        get
-        {
-            var os = OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsWindows() ? "win" : "";
-            var platform = os + "-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
-            return Array.Find(Supported, release => release.Platform == platform);
-        }
+        var os = OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsWindows() ? "win" : "";
+        var platform = os + "-" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        return Array.Find(supported, release => release.Platform == platform);
     }
 }

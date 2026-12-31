@@ -14,34 +14,38 @@ internal static class RuntimeArchive
         Directory.CreateDirectory(directory);
         await using var file = File.OpenRead(archive);
         if (release.Archive.EndsWith(".zip", StringComparison.Ordinal))
-            await ExtractZipAsync(file, directory, token).ConfigureAwait(false);
+            await ExtractZipAsync(file, directory, release.IsPiccolo, token).ConfigureAwait(false);
         else
-            await ExtractTarAsync(file, directory, token).ConfigureAwait(false);
+            await ExtractTarAsync(file, directory, release.IsPiccolo, token).ConfigureAwait(false);
         if (!await VerifyAsync(release, directory, token).ConfigureAwait(false))
             throw new InvalidDataException("The installed llama.cpp bundle does not match the pinned release.");
     }
 
-    private static async Task ExtractZipAsync(Stream stream, string directory, CancellationToken token)
+    private static async Task ExtractZipAsync(Stream stream, string directory, bool piccolo, CancellationToken token)
     {
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
         foreach (var entry in archive.Entries)
         {
             token.ThrowIfCancellationRequested();
             var name = FileName(entry.FullName);
-            if (!Wanted(name))
+            if (!Wanted(name, piccolo))
+            {
+                if (piccolo)
+                    throw new InvalidDataException("Unexpected file in the Piccolo runtime.");
                 continue;
+            }
             // Windows archives are flat. Write a new regular file, ignoring all stored attributes.
             await using var input = await entry.OpenAsync(token).ConfigureAwait(false);
             await WriteAsync(input, directory, name, token).ConfigureAwait(false);
         }
     }
 
-    private static async Task ExtractTarAsync(Stream stream, string directory, CancellationToken token)
+    private static async Task ExtractTarAsync(Stream stream, string directory, bool piccolo, CancellationToken token)
     {
         using var compressed = new GZipStream(stream, CompressionMode.Decompress);
         await using var reader = new TarReader(compressed);
         var links = new Dictionary<string, string>(StringComparer.Ordinal);
-        var prefix = $"llama-{RuntimeRelease.Version}/";
+        var prefix = piccolo ? "" : $"llama-{RuntimeRelease.Version}/";
         while (await reader.GetNextEntryAsync(cancellationToken: token).ConfigureAwait(false) is { } entry)
         {
             if (entry.EntryType == TarEntryType.Directory && entry.Name.TrimEnd('/') + "/" == prefix)
@@ -49,9 +53,13 @@ internal static class RuntimeArchive
             if (!entry.Name.StartsWith(prefix, StringComparison.Ordinal))
                 throw new InvalidDataException("Unexpected llama.cpp archive root.");
             var name = FileName(entry.Name[prefix.Length..]);
-            if (!Wanted(name))
+            if (!Wanted(name, piccolo))
+            {
+                if (piccolo)
+                    throw new InvalidDataException("Unexpected file in the Piccolo runtime.");
                 continue;
-            if (entry.EntryType == TarEntryType.SymbolicLink)
+            }
+            if (!piccolo && entry.EntryType == TarEntryType.SymbolicLink)
             {
                 links.Add(name, FileName(entry.LinkName));
                 continue;
@@ -90,10 +98,12 @@ internal static class RuntimeArchive
         return name;
     }
 
-    private static bool Wanted(string name) =>
+    private static bool Wanted(string name, bool piccolo) =>
         name is "llama-server" or "llama-server.exe" || name.StartsWith("lib", StringComparison.Ordinal)
         || name.StartsWith("LICENSE", StringComparison.Ordinal) || name.EndsWith(".dll", StringComparison.Ordinal)
-        || name.EndsWith(".metallib", StringComparison.Ordinal);
+        || name.EndsWith(".metallib", StringComparison.Ordinal)
+        || piccolo && name is "qwenpaw-runtime.json" or "llama-quantize" or "llama-quantize.exe"
+            or "test-piccolo-layout" or "test-piccolo-layout.exe";
 
     private static async Task WriteAsync(Stream input, string directory, string name, CancellationToken token)
     {
@@ -111,7 +121,7 @@ internal static class RuntimeArchive
         foreach (var file in folder.EnumerateFileSystemInfos().OrderBy(f => f.Name, StringComparer.Ordinal))
         {
             token.ThrowIfCancellationRequested();
-            if (file is not FileInfo || !Wanted(file.Name))
+            if (file is not FileInfo || !Wanted(file.Name, release.IsPiccolo))
                 return false;
             var hash = file.LinkTarget is { } alias ? "link:" + FileName(alias)
                 : await HashAsync(file.FullName, token).ConfigureAwait(false);

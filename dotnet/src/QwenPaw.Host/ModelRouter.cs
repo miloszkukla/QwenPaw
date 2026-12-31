@@ -6,7 +6,7 @@ using QwenPaw.Providers;
 
 namespace QwenPaw.Host;
 
-public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
+public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
 {
     private readonly CodexLoop _codex = new();
     private readonly SemaphoreSlim _start = new(1, 1);
@@ -23,7 +23,7 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
     private readonly LocalModelFiles? _custom;
     private readonly Func<int>? _localThreads;
     private LocalModelServer? _server;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     public static ProviderProfile Local { get; } = new("qwenpaw-local", "QwenPaw Local", ProviderKind.OpenAI,
         "local://qwenpaw", "QwenPaw-Flash-2B", MaxTokens: 1024, ContextSize: 8192);
@@ -47,6 +47,7 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
         _localThreads = localThreads;
         _remote = new(_http);
         Installer = new(Path.Combine(root, "models"), _downloads);
+        Piccolo = new(Path.Combine(root, "models", "piccolo"), _downloads);
         _custom = custom;
         if (_custom is null && Environment.GetEnvironmentVariable("QWENPAW_LLAMA_SERVER") is { Length: > 0 } server &&
             Environment.GetEnvironmentVariable("QWENPAW_GGUF") is { Length: > 0 } model)
@@ -121,6 +122,8 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
         try
         {
             _disposed = true;
+            await _decisionsClosed.CancelAsync().ConfigureAwait(false);
+            await StopPiccoloAsync().ConfigureAwait(false);
             if (_server != null) await _server.DisposeAsync().ConfigureAwait(false);
             _downloads.Dispose();
             _http.Dispose();
