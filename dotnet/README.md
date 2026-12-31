@@ -335,6 +335,16 @@ In **Agents**, enable [team tools](src/QwenPaw.Teams/README.md) to let an agent 
 
 In [Creator](src/QwenPaw.Creator/README.md), import source files, write a script, assemble a timeline and link the project to one of your chats. Check the asset selection before authorizing a read. Review proposed edits before keeping them. Export a project bundle to retain a separate copy. Video export requires FFmpeg and FFprobe.
 
+Use **Creator → Assets → Generate media** for [GPT Image 2, Qwen-Image and Wan 2.7](src/QwenPaw.Creative/README.md). Select individual images in upload order to edit or animate them. This choice is independent of the files selected for a linked chat. Review the exact server, model, input images and prompt before you submit. A request can incur provider charges. Canceling the local wait may leave a remote job running. Wan requires a trusted local FFmpeg executable and saves silent video. The provider may still process and bill for an audio-bearing source.
+
+```sh
+qwenpaw creator generate <project> gpt --key-variable OPENAI_API_KEY --prompt "A mountain observatory at dusk"
+qwenpaw creator generate <project> qwen --key-variable DASHSCOPE_API_KEY --images <asset-id> --prompt "Change the sky to dawn"
+qwenpaw creator generate <project> wan-frames --key-variable DASHSCOPE_API_KEY --images <first-id>,<last-id> --prompt "A slow sunrise" --ffmpeg <absolute-path>
+```
+
+These commands validate a preview offline. After checking it, repeat the same command with `--confirm <sha256>` using the returned digest. Choose `wan-text` for text alone or `wan-reference` for one to five images. Results are imported together. New assets stay private until selected. A provider key stays in the named environment variable. Codex login cannot supply an image or video provider key.
+
 In **Connections → Mailbox**, configure a [personal mailbox](src/QwenPaw.Mailbox/README.md) with an address and the name of an environment variable that holds the app password. Saving settings never connects. **Check inbox** records a starting point on first use, then checks for new messages. Use `mailbox watch` to monitor continuously while the CLI is running. Review held senders in Connections. Approved previews appear in Inbox without changing mail read flags. Mail tools are opt-in and each request requires approval.
 
 ### Native apps

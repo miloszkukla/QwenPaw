@@ -350,6 +350,27 @@ public sealed class WindowTests
             }
             await ClickAsync("Open project", "Edit project");
             await ClickAsync("Assets", "Import asset");
+            Find("Generate media")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var request = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await DrawAsync(request, "creator-generate");
+            var form = request.GetVisualDescendants().ToList();
+            form.OfType<TextBox>().Single(b => AutomationProperties.GetName(b) == "Prompt").Text = "Preview only";
+            form.OfType<CheckBox>().Single(c => c.Content?.ToString()?.Contains("garden.png") == true).IsChecked = true;
+            form.OfType<Button>().Single(b => b.Content?.ToString() == "Review request")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.OfType<Window>().Any(w => w.Title == "Review generation") || window.Model.Error);
+            Assert.False(window.Model.Error, window.Model.Notice);
+            var review = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await DrawAsync(review, "creator-confirm");
+            var rendered = review.GetVisualDescendants().OfType<SelectableTextBlock>().Select(t => t.Text).ToArray();
+            Assert.Contains("Preview only", rendered);
+            Assert.Contains("https://api.openai.com/v1/images/edits", rendered);
+            Assert.Contains(rendered, t => t?.Contains("garden.png") == true);
+            review.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Cancel")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count == 0);
+            Assert.Single((await creator.GetAsync(p.Id, token)).Assets);
             await ClickAsync("Timeline", "Add shot");
             await ClickAsync("Review", "Review changes");
             await ClickAsync("Versions", "Review and restore");

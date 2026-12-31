@@ -104,7 +104,7 @@ public sealed partial class ManagementPage
     private void Assets(CreatorService creator, CreatorProject p)
     {
         Add(Pair(Text("Only selected sources are available to the linked agent. Each import is limited to 32 MiB."),
-            ActionButton("Import asset", async () =>
+            Row(GenerateControls(p), ActionButton("Import asset", async () =>
             {
                 if (await PickPathAsync("Add a source file") is not { } path) return;
                 await using var file = File.OpenRead(path);
@@ -113,7 +113,7 @@ public sealed partial class ManagementPage
                 await file.ReadExactlyAsync(data, Token);
                 await creator.AddAssetAsync(p.Id, Path.GetFileName(path), data, Token);
                 await ReloadAsync("Source imported and selected.");
-            }, "primary")));
+            }, "primary"))));
         Add(ListItems(p.Assets, asset =>
         {
             var selected = p.SelectedAssetIds.Contains(asset.Id);

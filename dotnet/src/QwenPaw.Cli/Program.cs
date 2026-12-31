@@ -355,6 +355,10 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         creator select <project> [asset-id...] | link <chat> <project> | unlink <chat>
         creator review <project> <proposal> | keep|reject <project> <proposal> | restore <project> <version>
         creator export <project> <bundle|timeline|subtitles|video> <file> [--ffmpeg <path>]
+        creator generate <project> gpt|qwen|wan-text|wan-frames|wan-reference --prompt <text> --key-variable NAME
+                         [--images <ordered-asset-ids>] [--endpoint <url>] [--timeout <seconds>] [--confirm <sha256>]
+                         [--size <size>] [--quality <quality>] [--model <id>] [--count N] [--negative <text>] [--no-extend]
+                         [--resolution 720P|1080P] [--ratio 16:9] [--seconds 2..15] [--ffmpeg <path>]
         heartbeat show | on | off | run | history
         heartbeat set <interval-or-cron> [--target main|inbox|last] [--timezone <zone>]
                       [--start HH:mm --end HH:mm] [--timeout <seconds>] [--enable]

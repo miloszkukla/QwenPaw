@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace QwenPaw.Web;
 
-internal static class PublicNetwork
+public static class PublicNetwork
 {
     internal const int MaxBodyBytes = 2 * 1024 * 1024;
     internal static readonly HttpClient Client = new(CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
@@ -27,7 +27,7 @@ internal static class PublicNetwork
         IPNetwork.Parse("2620:4f:8000::/48"), IPNetwork.Parse("3fff::/20")
     ];
 
-    internal static SocketsHttpHandler CreateHandler() => new()
+    public static SocketsHttpHandler CreateHandler() => new()
     {
         AllowAutoRedirect = false,
         UseProxy = false,
@@ -42,7 +42,7 @@ internal static class PublicNetwork
         ConnectCallback = ConnectAsync
     };
 
-    internal static bool IsPublic(Uri uri)
+    public static bool IsPublic(Uri uri)
     {
         if (!uri.IsAbsoluteUri || uri.Scheme is not ("http" or "https") || !uri.IsDefaultPort ||
             !string.IsNullOrEmpty(uri.UserInfo) || uri.AbsoluteUri.Length > 4096 ||

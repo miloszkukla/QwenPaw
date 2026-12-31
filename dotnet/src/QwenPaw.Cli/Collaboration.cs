@@ -58,6 +58,11 @@ public sealed partial class Program
     private async Task CreatorAsync(List<string> args)
     {
         var ffmpeg = Option(args, "--ffmpeg");
+        if (args is ["generate", .. var creation])
+        {
+            await GenerateAsync(creation, ffmpeg);
+            return;
+        }
         var creator = host.Creator(Agent.Id, ffmpeg == null ? null : Path.GetFullPath(ffmpeg));
         switch (args)
         {

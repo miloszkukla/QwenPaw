@@ -26,12 +26,17 @@ public sealed partial class CreatorService
         return StoreAssetAsync(projectId, name, data.ToArray(), null, cancellationToken);
     }
 
-    private async Task<CreatorProject> StoreAssetAsync(string id, string name, byte[] bytes, string? source,
-        CancellationToken token)
+    private static void CheckAssetName(string name)
     {
         CheckText(name, 180, "asset name");
         if (name[0] is '.' or '~' || name.Any(char.IsControl) || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
             throw new ArgumentException("Choose a plain file name without path components.");
+    }
+
+    private async Task<CreatorProject> StoreAssetAsync(string id, string name, byte[] bytes, string? source,
+        CancellationToken token)
+    {
+        CheckAssetName(name);
         var (kind, mediaType) = Detect(name, bytes);
         string digest = Digest(bytes);
         var loaded = await LoadAsync(id, token).ConfigureAwait(false);
