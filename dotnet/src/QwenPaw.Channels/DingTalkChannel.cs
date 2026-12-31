@@ -39,7 +39,7 @@ public sealed class DingTalkChannel : ITextChannel
         _shareSessionInGroup = shareSessionInGroup;
         _clientId = ChannelTransport.Credential(clientIdVariable);
         _clientSecret = ChannelTransport.Credential(clientSecretVariable);
-        _robotCode = string.IsNullOrEmpty(Environment.GetEnvironmentVariable(robotCodeVariable))
+        _robotCode = string.IsNullOrEmpty(Core.ConnectorEnvironment.Read(robotCodeVariable))
             ? _clientId : ChannelTransport.Credential(robotCodeVariable);
         _transport = new ChannelTransport(http);
         _connect = connect;

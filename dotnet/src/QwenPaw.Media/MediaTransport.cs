@@ -20,7 +20,7 @@ internal sealed class MediaTransport(HttpClient http, Func<string, string?> envi
         MaxResponseDrainSize = 0,
         PooledConnectionLifetime = TimeSpan.FromMinutes(5),
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
-    }) { Timeout = Timeout.InfiniteTimeSpan }, Environment.GetEnvironmentVariable);
+    }) { Timeout = Timeout.InfiniteTimeSpan }, Core.ConnectorEnvironment.Read);
 
     internal static string Base(string baseUrl)
     {

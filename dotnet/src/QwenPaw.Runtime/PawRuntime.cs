@@ -18,6 +18,8 @@ public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
 
 public sealed record SkillInvocation(string Name, string Language = "en");
 
+public sealed record ShellPreparation(string Warning, ExecuteTool Execute);
+
 public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
     bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true,
     VisualEffort? VisualEffort = null, int? MaxToolCalls = null)
@@ -63,6 +65,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     public Func<ChatSpec, Decisions.DecisionClient?>? CreateDecisionClient { get; init; }
     public Func<RecallHistory, int, ToolBinding>? CreateHistoryQuery { get; init; }
     public IToolOffload? Offloads { get; init; }
+    public Func<ChatSpec, CancellationToken, Task<ShellPreparation?>>? PrepareShell { get; init; }
     public IReadOnlyList<LiveRun> Active => _active.Values.ToArray();
 
     public PawRuntime(string profile, IPawStore store, IAgentLoop loop, Func<AgentProfile, IWorkspace> workspace,
@@ -444,6 +447,12 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         if (requiresApproval)
                         {
                             if (!options.Interactive) return Denied("This tool requires interactive approval.");
+                            if (review != null && call.Name == "execute_shell_command" && PrepareShell != null &&
+                                await PrepareShell(chat, stop).ConfigureAwait(false) is { } prepared)
+                            {
+                                binding = binding with { Execute = prepared.Execute };
+                                caution = (caution == null ? "" : caution + "\n") + prepared.Warning;
+                            }
                             var approval = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
                                 agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), caution);
                             if (!await run.AskAsync(approval, _store.SaveRun, stop).ConfigureAwait(false))

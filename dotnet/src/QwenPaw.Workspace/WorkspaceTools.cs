@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using QwenPaw.Core;
+using QwenPaw.Variables;
 
 namespace QwenPaw.Workspace;
 
@@ -68,7 +69,11 @@ public sealed partial class WorkspaceService
     }
 
     /// <summary>Execute after the host has verified the tool name, arguments and any required approval.</summary>
-    public async Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default)
+    public Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default) =>
+        ExecuteWithVariablesAsync(call, null, cancellationToken);
+
+    public async Task<ChatMessage> ExecuteWithVariablesAsync(ToolCall call, ShellVariables? variables,
+        CancellationToken cancellationToken)
     {
         ChatMessage Result(string text, bool error = false) => new(Role.Tool, Clip(text, MaxToolChars),
             ToolCallId: call.Id, ToolName: call.Name, IsError: error);
@@ -147,7 +152,7 @@ public sealed partial class WorkspaceService
                     return Result($"{TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone):O} ({zone.Id})");
                 case "execute_shell_command":
                     var result = await ShellAsync(Required("command"), Optional("cwd") ?? ".", Number("timeout", 60),
-                        cancellationToken).ConfigureAwait(false);
+                        variables, cancellationToken).ConfigureAwait(false);
                     return Result(result.Text, result.Error);
                 default:
                     return Result("Unknown workspace tool.", true);

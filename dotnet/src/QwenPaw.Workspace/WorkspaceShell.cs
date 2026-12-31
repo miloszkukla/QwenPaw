@@ -1,12 +1,13 @@
 using System.Diagnostics;
 using System.Text;
+using QwenPaw.Variables;
 
 namespace QwenPaw.Workspace;
 
 public sealed partial class WorkspaceService
 {
     private async Task<(string Text, bool Error)> ShellAsync(string command, string cwd,
-        double timeout, CancellationToken token)
+        double timeout, ShellVariables? variables, CancellationToken token)
     {
         if (!allowShell)
             throw new UnauthorizedAccessException("Shell commands are disabled.");
@@ -28,7 +29,14 @@ public sealed partial class WorkspaceService
             var info = input == null
                 ? HostCommand(command, directory.Relative)
                 : IsolatedCommand(input.Path, directory.Relative, command);
-            return await RunProcessAsync(info, deadline.Token).ConfigureAwait(false);
+            if (variables is { Count: > 0 })
+            {
+                // Bubblewrap inherits only this prepared, empty environment plus selected
+                // names. Never place private values in --setenv or other process arguments.
+                if (input != null) info.ArgumentList.Remove("--clearenv");
+                variables.ApplyTo(info);
+            }
+            return await RunProcessAsync(info, deadline.Token, variables).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
@@ -70,7 +78,8 @@ public sealed partial class WorkspaceService
         return info;
     }
 
-    private static async Task<(string Text, bool Error)> RunProcessAsync(ProcessStartInfo info, CancellationToken token)
+    private static async Task<(string Text, bool Error)> RunProcessAsync(ProcessStartInfo info, CancellationToken token,
+        ShellVariables? variables = null)
     {
         token.ThrowIfCancellationRequested();
         using var process = Process.Start(info) ?? throw new IOException("The host shell did not start.");
@@ -80,8 +89,14 @@ public sealed partial class WorkspaceService
         try
         {
             await Task.WhenAll(process.WaitForExitAsync(token), stdout, stderr).ConfigureAwait(false);
-            string output = $"Exit code {process.ExitCode}\n{await stdout.ConfigureAwait(false)}";
+            string text = await stdout.ConfigureAwait(false);
             string errors = await stderr.ConfigureAwait(false);
+            if (variables != null)
+            {
+                text = variables.Redact(text);
+                errors = variables.Redact(errors);
+            }
+            string output = $"Exit code {process.ExitCode}\n{text}";
             if (errors.Length != 0)
                 output += "\nStandard error\n" + errors;
             if (WorkspaceText.ContainsCredentials(output))

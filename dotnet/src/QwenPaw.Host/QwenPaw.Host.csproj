@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="QwenPaw.Host.Tests" />
+    <InternalsVisibleTo Include="QwenPaw.Desktop.Tests" />
     <InternalsVisibleTo Include="QwenPaw.RemoteAccess.Tests" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
     <ProjectReference Include="../QwenPaw.Authorization/QwenPaw.Authorization.csproj" />

@@ -31,6 +31,7 @@ public sealed class ArchiveTests : IDisposable
         store.SetSetting("channel:agent:imessage", """{"MessageSender":"/local/imsg"}""");
         store.SetSetting("channel:agent:sip", """{"Speech":{"Executable":"/local/ffmpeg"}}""");
         store.SetSetting("powercontext:agent", """{"BaseUrl":"https://example.org"}""");
+        store.VariableScope("agent");
         var chat = ChatSpec.Create("agent", "Test chat");
         store.SaveChat(chat);
         store.Append(chat.Id, new ChatMessage(Role.User, "Read this"));
@@ -63,6 +64,8 @@ public sealed class ArchiveTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(files.Root, ".env"), "password=private-value", token);
         Directory.CreateDirectory(Path.Combine(Source, "models"));
         await File.WriteAllTextAsync(Path.Combine(Source, "models", "program"), "executable", token);
+        Directory.CreateDirectory(Path.Combine(Source, "variables"));
+        await File.WriteAllTextAsync(Path.Combine(Source, "variables", "agent.qpv"), "vault", token);
 
         var snapshot = ProfileArchive.Export(Source, Archive, token);
         Assert.Equal(1, snapshot.Agents);
@@ -83,6 +86,8 @@ public sealed class ArchiveTests : IDisposable
         Assert.Null(copy.Setting("channel:agent:imessage"));
         Assert.Null(copy.Setting("channel:agent:sip"));
         Assert.Null(copy.Setting("powercontext:agent"));
+        Assert.Null(copy.Setting("variable-scope:agent"));
+        Assert.False(Directory.Exists(Path.Combine(Target, "variables")));
         var chat = Assert.Single(copy.Chats("agent"));
         Assert.Equal(store.Rows(chat.Id), copy.Rows(chat.Id));
         Assert.Equal("Done", Assert.Single(restoredInbox.Query("agent").Events).Body);

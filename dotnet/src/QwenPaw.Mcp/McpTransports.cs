@@ -105,7 +105,7 @@ internal static class McpTransports
     private static string Resolve(string variable)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(variable);
-        var value = Environment.GetEnvironmentVariable(variable);
+        var value = Core.ConnectorEnvironment.Read(variable);
         if (string.IsNullOrEmpty(value))
             throw new InvalidOperationException($"Missing MCP environment variable '{variable}'.");
         return value;

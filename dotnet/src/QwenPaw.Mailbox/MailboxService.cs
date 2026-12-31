@@ -19,7 +19,7 @@ public sealed partial class MailboxService
     public MailAccessControl Access { get; }
 
     public MailboxService(MailboxOptions options, WorkspaceService? workspace = null)
-        : this(options, workspace, Environment.GetEnvironmentVariable, null) { }
+        : this(options, workspace, Core.ConnectorEnvironment.Read, null) { }
 
     internal MailboxService(MailboxOptions options, WorkspaceService? workspace, Func<string, string?> environment,
         Func<bool, CancellationToken, Task<Stream>>? fixture)

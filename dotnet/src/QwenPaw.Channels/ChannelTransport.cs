@@ -30,7 +30,7 @@ internal sealed class ChannelTransport(HttpMessageHandler? handler) : IDisposabl
 
     public static string Credential(string variable)
     {
-        string? value = Environment.GetEnvironmentVariable(variable);
+        string? value = Core.ConnectorEnvironment.Read(variable);
         if (string.IsNullOrWhiteSpace(value) || value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
             throw new InvalidOperationException($"Missing or invalid credential in {variable}.");
         return value;

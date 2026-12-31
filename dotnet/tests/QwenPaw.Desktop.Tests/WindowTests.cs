@@ -749,12 +749,68 @@ public sealed class WindowTests
         }, loop);
     }
 
-    private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, MockLoop? loop = null)
+    [AvaloniaFact]
+    public async Task PrivateValueStaysMaskedAndShellSelectionRequiresASeparateAction()
+    {
+        var key = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        await WithWindowAsync(async (window, host) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            static Button? Find(Window owner, string text) => owner.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text);
+            async Task ClickAsync(Window owner, string label)
+            {
+                await UntilAsync(() => Find(owner, label) is { IsEffectivelyVisible: true, IsEnabled: true });
+                Find(owner, label)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            window.Width = 800;
+            window.Model.Navigate("Workspace");
+            await ClickAsync(window, "Variables");
+            await ClickAsync(window, "Add variable");
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
+            TextBox Field(string name) => dialog.GetVisualDescendants().OfType<TextBox>()
+                .Single(box => AutomationProperties.GetName(box) == name);
+            Field("Name").Text = "PATH";
+            var secret = Field("Private value");
+            Assert.NotEqual('\0', secret.PasswordChar);
+            Assert.False(secret.IsUndoEnabled);
+            secret.Text = "synthetic-pine-762";
+            await ClickAsync(dialog, "Save");
+            Assert.True(dialog.IsVisible);
+            Field("Name").Text = "TEST_ACCESS";
+            await ClickAsync(dialog, "Save");
+            await UntilAsync(() => Find(window, "Replace value") != null && secret.Text == "");
+            await DrawAsync(window, "variables");
+            using var store = host.OpenVariables("default");
+            Assert.Equal("synthetic-pine-762", await store.ReadAsync("TEST_ACCESS", token));
+            Assert.False(Assert.Single((await store.ListAsync(token)).Variables).AllowShell);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), b => b.Text?.Contains("synthetic-pine-762") == true);
+            await ClickAsync(window, "Shell access");
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var selection = Assert.Single(window.OwnedWindows.OfType<Window>());
+            var variable = selection.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content?.ToString() == "TEST_ACCESS");
+            variable.IsChecked = true;
+            await DrawAsync(selection, "variable-shell");
+            await ClickAsync(selection, "Apply");
+            await UntilAsync(() => window.GetVisualDescendants().OfType<TextBlock>().Any(b => b.Text == "Available to approved commands"));
+            Assert.True(Assert.Single((await store.ListAsync(token)).Variables).AllowShell);
+            await ClickAsync(window, "Replace value");
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var edit = Assert.Single(window.OwnedWindows.OfType<Window>());
+            var value = edit.GetVisualDescendants().OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == "Private value");
+            Assert.True(string.IsNullOrEmpty(value.Text));
+            await ClickAsync(edit, "Cancel");
+        }, variablesKey: () => key);
+    }
+
+    private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, MockLoop? loop = null,
+        Func<string?>? variablesKey = null)
     {
         var root = Directory.CreateTempSubdirectory("paw-ui-test-");
         try
         {
-            await using var host = new PawHost(root.FullName, loop ?? new MockLoop());
+            await using var host = new PawHost(root.FullName, loop ?? new MockLoop()) { VariablesKey = variablesKey ?? (() => null) };
             var window = new MainWindow(host);
             try
             {

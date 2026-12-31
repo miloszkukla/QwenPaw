@@ -15,10 +15,14 @@ public sealed partial class Program
             ["search", var enabled, .. var names] when names.Length <= 1 => current with
             {
                 SearchEnabled = On(enabled),
-                Provider = names.Length == 0 ? current.Provider : Enum.Parse<SearchProvider>(names[0], true)
+                Provider = names.Length == 0 ? current.Provider : Enum.Parse<SearchProvider>(names[0], true),
+                PrivateSearchKey = current.PrivateSearchKey &&
+                    (names.Length == 0 || current.Provider.ToString().Equals(names[0], StringComparison.OrdinalIgnoreCase))
             },
             ["fetch", var enabled] => current with { FetchEnabled = On(enabled) },
-            _ => throw new ArgumentException("Choose web search or fetch and specify on or off.")
+            ["key", "profile"] => current with { PrivateSearchKey = true },
+            ["key", "environment"] => current with { PrivateSearchKey = false },
+            _ => throw new ArgumentException("Choose web search or fetch with on or off, or web key profile|environment.")
         };
         if (args.Length != 0) host.SaveWebOptions(Agent.Id, options);
         Json(options);

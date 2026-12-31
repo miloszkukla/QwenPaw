@@ -83,7 +83,7 @@ internal sealed record Endpoint(ProviderProfile Profile, ProviderKind Protocol, 
             var name = Profile.KeyVariable;
             if (name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
                 throw new ProviderException("Enter an environment variable name for the API key.");
-            var key = Environment.GetEnvironmentVariable(name)?.Trim();
+            var key = Core.ConnectorEnvironment.Read(name)?.Trim();
             if (string.IsNullOrWhiteSpace(key))
                 throw new ProviderException("The configured API key environment variable is empty or missing.");
             if (key.Any(c => c is < '!' or > '~'))

@@ -12,7 +12,8 @@ public sealed record PowerContextProfile(PowerContextOptions Options, string? Ke
     {
         ArgumentNullException.ThrowIfNull(Options);
         Options.Validate();
-        if (KeyVariable != null && !Regex.IsMatch(KeyVariable, @"\A[A-Za-z_][A-Za-z0-9_]{0,127}\z"))
+        if (KeyVariable != null && (ConnectorEnvironment.IsReserved(KeyVariable) ||
+            !Regex.IsMatch(KeyVariable, @"\A[A-Za-z_][A-Za-z0-9_]{0,127}\z")))
             throw new ArgumentException("Supply an environment variable name for the PowerContext token.");
         return this;
     }

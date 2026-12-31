@@ -200,6 +200,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["task", .. var tasks]:
                 await TasksAsync(tasks);
                 return;
+            case ["env", .. var variables]:
+                await VariablesAsync(variables);
+                return;
             case ["team", .. var team]:
                 await TeamAsync([.. team]);
                 return;
@@ -356,7 +359,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                            [--port <port>] [--no-mention] [--follow-threads] [--lark]
             [--tenant <azure-tenant>] [--messages-db <file> --imsg <trusted-binary>]
             [--espeak-ng <executable>|--flite <ffmpeg-executable> [--speech-voice <voice>]]
-        web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
+        web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off|key profile|environment]
+        env status | list | set NAME [--stdin] | delete NAME… | shell allow NAME… | shell clear
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
         task list | show <id> | run <caller-chat> <target-agent> <prompt>
         task offload [on|off] | output <tool-task-id> | cancel <id>

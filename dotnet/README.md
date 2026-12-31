@@ -294,6 +294,23 @@ dotnet run --project src/QwenPaw.Cli -- guard show
 
 Use `guard apply <policy.json>` to replace the agent’s policy with a reviewed file in the format printed by `guard show`. Inspect the current [tool and path rules](src/QwenPaw.Workspace/README.md) before granting shell access.
 
+### Private tool variables
+
+In **Workspace → Variables**, add a value for the selected agent. Set `QWENPAW_VARIABLES_KEY` to 32 random bytes in Base64 from an external secret store before launching the app. Keep a separate backup of this key. Losing it makes the encrypted [variable store](src/QwenPaw.Variables/README.md) unreadable. Profile transfers omit both the vault and the agent’s vault identity.
+
+```sh
+qwenpaw env status
+qwenpaw env set PAW_SAMPLE
+qwenpaw env list
+qwenpaw env shell allow PAW_SAMPLE
+qwenpaw env shell clear
+qwenpaw env delete PAW_SAMPLE
+```
+
+Enter the value at the masked prompt or pipe one line from a secret manager with `env set NAME --stdin`. The list shows names only. **Shell access** replaces the selection for future approved commands in local chat. Each approval lists all selected names. If a value or the selection changes during review, the command must be reviewed again. Only grant access to trusted code. Children can read the values and output filtering cannot prevent intentional disclosure.
+
+To supply a private search key, select the provider under **Connections → Web tools** and enable **Use this agent’s private search key**. For example, save `TAVILY_API_KEY`, then use `web search on Tavily` and `web key profile`. Return to the regular environment with `web key environment`. Changing providers clears the private selection. Search needs no shell access.
+
 ### Teams, Creator and mailbox
 
 In **Agents**, enable [team tools](src/QwenPaw.Teams/README.md) to let an agent request a teammate or a short-lived worker. Use **Inbox** to inspect and cancel work. A worker’s tool list only limits the permissions it inherits. The CLI accepts `team <chat> ask <agent> <prompt>` and `team <chat> spawn --tools get_token_usage <prompt>`.

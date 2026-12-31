@@ -12,7 +12,8 @@ public enum SearchProvider { AnySearch, Tavily, Firecrawl }
 public sealed record WebOptions(
     bool SearchEnabled = false,
     bool FetchEnabled = false,
-    SearchProvider Provider = SearchProvider.AnySearch);
+    SearchProvider Provider = SearchProvider.AnySearch,
+    bool PrivateSearchKey = false);
 
 /// <summary>Opt-in web tools for interactive runs. The runtime handles approval before invoking either callback.</summary>
 public static class WebTools
@@ -24,13 +25,20 @@ public static class WebTools
         {"type":"object","properties":{"url":{"type":"string","minLength":1,"maxLength":4096}},"required":["url"],"additionalProperties":false}
         """;
 
-    public static IReadOnlyList<ToolBinding> Create(WebOptions? options = null) =>
-        Create(options ?? new(), PublicNetwork.Client, Environment.GetEnvironmentVariable);
+    public static IReadOnlyList<ToolBinding> Create(WebOptions? options = null,
+        Func<string, CancellationToken, Task<string?>>? readPrivate = null) =>
+        Bind(options ?? new(), PublicNetwork.Client, options?.PrivateSearchKey == true
+            ? readPrivate ?? ((_, _) => throw new WebFailure("Configure the selected private search key."))
+            : (name, _) => Task.FromResult(Environment.GetEnvironmentVariable(name)));
 
     /// <summary>For public HTTPS integrations. Callers must also restrict request URLs and bound response sizes.</summary>
     public static SocketsHttpHandler CreatePublicHandler() => PublicNetwork.CreateHandler();
 
-    internal static IReadOnlyList<ToolBinding> Create(WebOptions options, HttpClient client, Func<string, string?> environment)
+    internal static IReadOnlyList<ToolBinding> Create(WebOptions options, HttpClient client, Func<string, string?> environment) =>
+        Bind(options, client, (name, _) => Task.FromResult(environment(name)));
+
+    internal static IReadOnlyList<ToolBinding> Bind(WebOptions options, HttpClient client,
+        Func<string, CancellationToken, Task<string?>> environment)
     {
         if (!Enum.IsDefined(options.Provider))
             throw new ArgumentOutOfRangeException(nameof(options), "Choose AnySearch, Tavily or Firecrawl.");

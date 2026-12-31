@@ -71,6 +71,7 @@ public sealed partial class PawHost : IAsyncDisposable
             {
                 AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
                 Offloads = Offloads,
+                PrepareShell = PrepareShellAsync,
                 OpenTurnMemory = OpenTurnMemory,
                 CreateDecisionClient = chat => OpenDecisionClient(chat.AgentId),
                 CreateHistoryQuery = (recall, bytes) => new Data.HistoryAnalysis(recall, bytes).Bind()
@@ -146,7 +147,8 @@ public sealed partial class PawHost : IAsyncDisposable
             p.ContextSize is < 512 or > 32_000_000 || p.MaxTokens < 1 || p.MaxTokens >= p.ContextSize ||
             p.Temperature is < 0 or > 2 || p.Temperature is { } t && !double.IsFinite(t))
             throw new ArgumentException("Check the model name, temperature and token budgets.");
-        if (p.KeyVariable != null && !Regex.IsMatch(p.KeyVariable, @"\A[A-Za-z_][A-Za-z0-9_]*\z"))
+        if (p.KeyVariable != null && (ConnectorEnvironment.IsReserved(p.KeyVariable) ||
+            !Regex.IsMatch(p.KeyVariable, @"\A[A-Za-z_][A-Za-z0-9_]*\z")))
             throw new ArgumentException("Use an environment variable name for the API key.");
         if (p.Kind == ProviderKind.Codex)
         {

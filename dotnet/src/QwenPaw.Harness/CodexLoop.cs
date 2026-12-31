@@ -75,6 +75,10 @@ public sealed class CodexLoop : IAgentLoop
                 StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
                 UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = workingDirectory.FullName
             };
+            start.Environment.Remove("QWENPAW_VARIABLES_KEY");
+            start.Environment.Remove("QWENPAW_MOBILE_KEY");
+            start.Environment.Remove("QWENPAW_OAUTH_KEY");
+            start.Environment.Remove("QWENPAW_API_TOKEN");
             var schemaPath = Path.Combine(workingDirectory.FullName, "response.schema.json");
             await File.WriteAllTextAsync(schemaPath, Schema, token).ConfigureAwait(false);
             foreach (var arg in new[] { "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules",

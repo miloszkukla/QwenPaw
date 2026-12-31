@@ -28,7 +28,7 @@ internal static class TelephonySecrets
     internal static string Get(string variable)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(variable);
-        string? value = Environment.GetEnvironmentVariable(variable);
+        string? value = Core.ConnectorEnvironment.Read(variable);
         if (string.IsNullOrWhiteSpace(value) || value.Any(char.IsControl))
             throw new InvalidOperationException("Missing or invalid telephony credential.");
         return value;

@@ -135,7 +135,13 @@ internal static class Hub
         return result;
     }
 
-    private static string ReadPassword(string label, bool stdin, CancellationToken cancellationToken)
+    private static string ReadPassword(string label, bool stdin, CancellationToken cancellationToken) =>
+        SecretInput.Read(label, stdin, cancellationToken);
+}
+
+internal static class SecretInput
+{
+    internal static string Read(string label, bool stdin, CancellationToken cancellationToken, bool variable = false)
     {
         if (!stdin) Console.Error.Write($"{label} > ");
         var secret = new StringBuilder();
@@ -148,6 +154,8 @@ internal static class Hub
                 if (stdin)
                 {
                     int input = Console.In.Read();
+                    if (input < 0 && secret.Length == 0 && variable)
+                        throw new ArgumentException("Supply the value on standard input.");
                     if (input < 0 && secret.Length == 0)
                         throw new ArgumentException("Supply the password and confirmation on separate lines.");
                     if (input < 0 || input == '\n') break;
@@ -171,10 +179,11 @@ internal static class Hub
                     if (char.IsControl(key.KeyChar)) continue;
                     c = key.KeyChar;
                 }
-                if (secret.Length >= 1024) throw new ArgumentException("The password is too long.");
+                if (secret.Length >= (variable ? 8192 : 1024))
+                    throw new ArgumentException(variable ? "The value is too long." : "The password is too long.");
                 secret.Append(c);
             }
-            if (secret.Length < 8) throw new ArgumentException("Use a password of at least eight characters.");
+            if (!variable && secret.Length < 8) throw new ArgumentException("Use a password of at least eight characters.");
             return secret.ToString();
         }
         finally

@@ -122,7 +122,7 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs, Applica
     private static void CheckProvider(ProviderProfile provider)
     {
         if (provider.KeyVariable is { Length: > 0 } key &&
-            (key.Length > 256 || key.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_')))
+            (key.Length > 256 || ConnectorEnvironment.IsReserved(key) || key.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_')))
             throw new InvalidDataException("Store provider credentials in environment variables.");
         if (Uri.TryCreate(provider.BaseUrl, UriKind.Absolute, out var address) &&
             (address.UserInfo.Length > 0 || address.Query.Length > 0 || address.Fragment.Length > 0))

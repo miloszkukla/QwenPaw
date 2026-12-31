@@ -38,7 +38,7 @@ public sealed partial class DecisionClient : IDisposable
 
     private async Task<byte[]> SendHttpAsync(ReadOnlyMemory<byte> request, CancellationToken token)
     {
-        string? credential = Options.KeyVariable == null ? "local" : Environment.GetEnvironmentVariable(Options.KeyVariable);
+        string? credential = Options.KeyVariable == null ? "local" : Core.ConnectorEnvironment.Read(Options.KeyVariable);
         if (string.IsNullOrWhiteSpace(credential) || credential.Length > 4096 ||
             credential.Any(c => c is <= ' ' or > '~'))
             throw new InvalidOperationException();

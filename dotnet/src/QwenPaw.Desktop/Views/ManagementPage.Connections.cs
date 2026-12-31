@@ -32,20 +32,28 @@ public sealed partial class ManagementPage
         var search = Toggle("Enable web search", current.SearchEnabled);
         var fetch = Toggle("Enable reading public web pages", current.FetchEnabled);
         var provider = Select(Enum.GetNames<SearchProvider>(), current.Provider.ToString());
+        var usePrivate = Toggle("Use this agent’s private search key", current.PrivateSearchKey);
         var key = Text("");
         void ShowKey()
         {
-            var name = provider.SelectedItem!.ToString()!.ToUpperInvariant() + "_API_KEY";
-            key.Text = $"Set {name} in the app environment. " +
+            var name = PawHost.SearchKeyName(Enum.Parse<SearchProvider>((string)provider.SelectedItem!));
+            key.Text = usePrivate.IsChecked == true
+                ? $"Set {name} in Workspace → Variables. Shell access is unnecessary."
+                : $"Set {name} in the app environment. " +
                 (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name)) ? "No key detected." : "Key detected.");
         }
-        provider.SelectionChanged += (_, _) => ShowKey();
+        provider.SelectionChanged += (_, _) =>
+        {
+            usePrivate.IsChecked = false;
+            ShowKey();
+        };
+        usePrivate.IsCheckedChanged += (_, _) => ShowKey();
         ShowKey();
         Add(Card(Text("Web access", "section"), Text("Each search or page request needs approval."),
-            search, Field("Search provider", provider), key, fetch, ActionButton("Save web settings", async () =>
+            search, Field("Search provider", provider), usePrivate, key, fetch, ActionButton("Save web settings", async () =>
             {
                 Host.SaveWebOptions(_agentId, new(search.IsChecked == true, fetch.IsChecked == true,
-                    Enum.Parse<SearchProvider>((string)provider.SelectedItem!)));
+                    Enum.Parse<SearchProvider>((string)provider.SelectedItem!), usePrivate.IsChecked == true));
                 await ReloadAsync("Web settings saved.");
             }, "primary")));
     }

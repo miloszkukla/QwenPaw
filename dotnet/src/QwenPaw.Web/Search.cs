@@ -7,7 +7,7 @@ namespace QwenPaw.Web;
 internal static class Search
 {
     internal static async Task<string> SearchAsync(HttpClient client, SearchProvider provider,
-        Func<string, string?> environment, string query, CancellationToken token)
+        Func<string, CancellationToken, Task<string?>> environment, string query, CancellationToken token)
     {
         var (url, variable) = provider switch
         {
@@ -16,7 +16,7 @@ internal static class Search
             SearchProvider.Firecrawl => ("https://api.firecrawl.dev/v2/search", "FIRECRAWL_API_KEY"),
             _ => throw new ArgumentOutOfRangeException(nameof(provider))
         };
-        var secret = environment(variable)?.Trim();
+        var secret = (await environment(variable, token).ConfigureAwait(false))?.Trim();
         if (secret?.Length > 4096 || secret?.Any(c => c is < '!' or > '~') == true)
             throw new WebFailure($"Check the format of {variable}.");
 
