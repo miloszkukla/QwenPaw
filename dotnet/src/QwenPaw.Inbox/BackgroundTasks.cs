@@ -166,6 +166,8 @@ public sealed class BackgroundTasks : IAsyncDisposable
     {
         var result = Inbox.Cancel(agentId, callerSessionId, taskId, policy);
         var waiting = new List<Task>();
+        if (_runtime.Offloads is ToolOffloads tools && result.Task.State == TaskState.Cancelled && ToolOffloads.IsTool(result.Task))
+            waiting.Add(tools.StopAsync(taskId));
         lock (_gate)
         {
             foreach (var task in result.Descendants.Prepend(result.Task))

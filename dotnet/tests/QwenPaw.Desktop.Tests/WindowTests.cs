@@ -14,6 +14,7 @@ using QwenPaw.Core;
 using QwenPaw.Desktop.Views;
 using QwenPaw.Host;
 using QwenPaw.Kanban;
+using QwenPaw.Runtime;
 using QwenPaw.Scroll;
 
 [assembly: AvaloniaTestApplication(typeof(QwenPaw.Desktop.Tests.TestApplication))]
@@ -692,6 +693,62 @@ public sealed class WindowTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task MoveApprovedToolToInboxAndOpenItsOutput()
+    {
+        var loop = new MockLoop { Call = new("test-id", "check_totals", "{}") };
+        await WithWindowAsync(async (window, host) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            var pending = new TaskCompletionSource<ChatMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var binding = new ToolBinding(new("check_totals", "Verify totals", "{}", true),
+                (_, ct) => pending.Task.WaitAsync(ct)) { OffloadTimeout = TimeSpan.FromMinutes(1) };
+            window.Model.Navigate("Settings");
+            CheckBox? Automatic() => window.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault(box =>
+                box.Content?.ToString() == "Move slow tools to the background automatically");
+            await UntilAsync(() => Automatic() != null);
+            Assert.False(Automatic()!.IsChecked);
+            Automatic()!.IsChecked = true;
+            Assert.True(host.Offloads.Automatic("default"));
+            var chat = host.CreateChat("default");
+            var run = host.Runtime.Start(chat.Id, "Verify the totals", options: new() { ScopedTools = [binding] });
+            window.Model.SelectChat(chat);
+            await UntilAsync(() => window.Model.Approval != null);
+            Assert.Null(window.Model.PendingTool);
+            window.Model.DecideCommand.Execute("allow");
+            await UntilAsync(() => window.Model.MoveTime != null);
+            window.Width = 800;
+            await DrawAsync(window, "tool-running");
+            window.Model.OffloadCommand.Execute("keep");
+            await UntilAsync(() => window.Model.MoveTime == null);
+            var move = Element<Button>(window, "MoveTool");
+            Assert.True(move.IsEffectivelyVisible);
+            window.UpdateLayout();
+            var point = move.TranslatePoint(new Point(move.Bounds.Width / 2, move.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            await UntilAsync(() => run.Completion.IsCompleted && !window.Model.Busy);
+            Assert.Equal(RunState.Completed, (await run.Completion).State);
+            Assert.Null(window.Model.PendingTool);
+            pending.SetResult(new(Role.Tool, "Confirmed 36 units across the three warehouses."));
+            await host.Offloads.WaitAsync(chat.Id, token);
+            window.Model.Navigate("Inbox");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text);
+            await UntilAsync(() => Find("Tasks") != null);
+            Find("Tasks")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("View output") != null);
+            await DrawAsync(window, "tool-task");
+            Find("View output")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var output = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await DrawAsync(output, "tool-output");
+            Assert.Contains(output.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                b => b.Text?.StartsWith("Confirmed 36 units") == true);
+            output.Close();
+        }, loop);
+    }
+
     private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, MockLoop? loop = null)
     {
         var root = Directory.CreateTempSubdirectory("paw-ui-test-");
@@ -712,6 +769,7 @@ public sealed class WindowTests
     private sealed class MockLoop : IAgentLoop
     {
         public TurnRequest? Last { get; private set; }
+        public ToolCall? Call { get; init; }
         public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>([provider.Model]);
 
@@ -720,6 +778,11 @@ public sealed class WindowTests
         {
             Last = request;
             if (request.RefreshContext != null) await request.RefreshContext(false, cancellationToken);
+            if (Call != null)
+            {
+                yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "", [Call]));
+                yield return new(TurnEventKind.Message, Message: await execute(Call, cancellationToken));
+            }
             const string response = "## Ready for review\n\nThe release checklist has three items.\n\n" +
                 "- Verify the local model\n- Review the workspace changes\n- Test history recall after restart\n\n" +
                 "Use **Scroll** to inspect what was archived.\n⟦ project milestones | release checklist ⟧";

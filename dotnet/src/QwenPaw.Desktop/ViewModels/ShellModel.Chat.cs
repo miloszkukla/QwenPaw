@@ -284,6 +284,7 @@ public sealed partial class ShellModel
                 }
                 Approval = frame.Approval;
                 Status = frame.Status;
+                PendingTool = frame.Foreground;
                 if (frame.IsTerminal)
                 {
                     _run = null;
@@ -321,6 +322,14 @@ public sealed partial class ShellModel
     private void Stop()
     {
         if (_run?.Snapshot.Info is { } info) Host.Runtime.Stop(info.ChatId, info.Id);
+    }
+
+    [RelayCommand]
+    private void Offload(string action)
+    {
+        if (PendingTool is not { } pending) return;
+        if (!Host.Offloads.Decide(pending.RunId, pending.Id, action == "move"))
+            Report("The tool is no longer waiting for that change.");
     }
 
     [RelayCommand]

@@ -9,6 +9,8 @@ public sealed partial class PawHost
     {
         using var lease = Runtime.ReserveIdle(chatId);
         var chat = Chat(chatId);
+        if (Inbox.HasToolTask(chat, runningOnly: true))
+            throw new InvalidOperationException("Finish or cancel the background tool before deleting this chat.");
         using var workspace = WorkspaceLease.Acquire(Root, chat.AgentId);
         await Browser.CloseAsync(chat.AgentId, chat.Id).ConfigureAwait(false);
         Proactive.Clear(chat.AgentId, chat.Id);

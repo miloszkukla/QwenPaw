@@ -197,6 +197,10 @@ public sealed partial class Program
         }
         token.ThrowIfCancellationRequested();
         var result = await run.Completion;
+        var background = host.Offloads.WaitAsync(chat.Id, token);
+        if (!background.IsCompleted)
+            Console.Error.WriteLine("Finishing background tools. Use task list to check progress or Ctrl+C to stop.");
+        await background;
         if (result.State != RunState.Completed)
             throw new InvalidOperationException(result.Error ?? result.State.ToString());
     }

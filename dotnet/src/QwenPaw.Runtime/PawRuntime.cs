@@ -12,6 +12,8 @@ namespace QwenPaw.Runtime;
 public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
 {
     public bool Delegates { get; init; }
+    // Only independent operations with their own enforced deadline can outlive a turn.
+    public TimeSpan? OffloadTimeout { get; init; }
 }
 
 public sealed record SkillInvocation(string Name, string Language = "en");
@@ -60,6 +62,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     public Action<ChatSpec, RunInfo>? Committed { get; init; }
     public Func<ChatSpec, Decisions.DecisionClient?>? CreateDecisionClient { get; init; }
     public Func<RecallHistory, int, ToolBinding>? CreateHistoryQuery { get; init; }
+    public IToolOffload? Offloads { get; init; }
     public IReadOnlyList<LiveRun> Active => _active.Values.ToArray();
 
     public PawRuntime(string profile, IPawStore store, IAgentLoop loop, Func<AgentProfile, IWorkspace> workspace,
@@ -254,11 +257,18 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true
                 ? new ScrollContextManager(_store, chat, settings) { DecisionModel = decisions } : null;
             var tools = new Dictionary<string, ToolBinding>(StringComparer.Ordinal);
+            var offloads = options.Interactive && options.AllowDelegation && !options.DirectSkillOnly &&
+                options.IncludeWorkspaceContext && allowed == null && chat is { Channel: "console", Source: "chat", UserId: "local" } &&
+                agent.DisabledTools?.Contains("background_tool_result") != true ? Offloads : null;
             if (options.DirectSkillOnly && workspace?.Tools.FirstOrDefault(t => t.Name == "read_skill") is { } reader)
                 tools.Add(reader.Name, new(reader, workspace.ExecuteAsync));
             else if (!options.DirectSkillOnly && agent.ToolsEnabled && options.EnableTools && workspace != null)
             {
-                foreach (var tool in workspace.Tools) tools.Add(tool.Name, new(tool, workspace.ExecuteAsync));
+                foreach (var tool in workspace.Tools)
+                    tools.Add(tool.Name, new(tool, workspace.ExecuteAsync)
+                    {
+                        OffloadTimeout = tool.Name == "execute_shell_command" ? TimeSpan.FromSeconds(60) : null
+                    });
                 foreach (var binding in NativeTools(chat, agent, options))
                     tools.TryAdd(binding.Definition.Name, binding);
                 foreach (var binding in options.ScopedTools)
@@ -270,6 +280,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                             tools.Add(binding.Definition.Name, binding);
                 if (!agent.ShellEnabled) tools.Remove("execute_shell_command");
                 foreach (var name in agent.DisabledTools ?? []) tools.Remove(name);
+                if (offloads?.ResultTool(chat, tools.Values.Any(t => t.OffloadTimeout != null)) is { } resultTool)
+                    tools.Add(resultTool.Definition.Name, resultTool);
             }
             if (scroll != null) tools.Add(RecallHistory.Definition.Name, new(RecallHistory.Definition, scroll.Recall.ExecuteAsync));
             if (scroll != null && settings.EnableHistoryQueries && options.Interactive && options.IncludeWorkspace &&
@@ -441,7 +453,10 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         run.Update(s => s with { Status = $"Running {call.Name}" });
                         try
                         {
-                            var result = await binding.Execute(call, stop).ConfigureAwait(false);
+                            var result = offloads != null && binding.OffloadTimeout != null && !binding.Delegates
+                                ? await offloads.InvokeAsync(chat, info, binding, call,
+                                    pending => run.Update(s => s with { Foreground = pending }), stop).ConfigureAwait(false)
+                                : await binding.Execute(call, stop).ConfigureAwait(false);
                             return result with { Role = Role.Tool, ToolCallId = call.Id, ToolName = call.Name };
                         }
                         catch (Exception ex) when (ex is not OperationCanceledException)

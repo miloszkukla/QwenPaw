@@ -17,4 +17,18 @@ Open `InboxStore(profileRoot)` alongside the conversation store, then construct 
 
 Terminal results, notices and traces are recorded transactionally. Results over 32 KiB become an owned `result.json` artifact. `ReadArtifact` requires the caller's agent and session. The journal keeps running tasks and up to 2,000 recent records. `PurgeExpired` removes terminal records older than seven days by default and cascades to their artifacts. Startup reconciles abandoned workers against durable run outcomes and marks unrecoverable work failed. Recovery never replays tools.
 
+## Tool offload
+
+Approved shell, web and MCP calls in a full local chat stay in the foreground by default. Choose **Move to background** while one is running, or turn on automatic offload for the active agent under **Settings**. Automatic mode moves the call halfway through its timeout. **Keep in chat** cancels the automatic move for that call. You can still move it manually. With eight background tools already active for this agent in this host, the next call stays in chat.
+
+The original call keeps its execution timeout, cancellation handle and workspace protection. The agent gets a task ID and can continue independent work. Its `background_tool_result` tool can read that chat's output in pages or wait up to 15 seconds. The owner can view or save output under **Inbox → Tasks**. Notifications omit the output text. Stop the task there to cancel it. A different host sees the durable cancellation and the worker checks every quarter second. Closing the worker host cancels unfinished work. A one-shot CLI chat waits for its remaining tools before exiting.
+
+```sh
+qwenpaw task offload on
+qwenpaw task list
+qwenpaw task output TASK_ID
+qwenpaw task cancel TASK_ID
+qwenpaw task offload off
+```
+
 Run `dotnet test tests/QwenPaw.Inbox.Tests -c Release` from the dotnet directory. Multi-host runtime checks also run in `QwenPaw.Api.Tests`.

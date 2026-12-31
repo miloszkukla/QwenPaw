@@ -105,7 +105,18 @@ public sealed partial class ManagementPage
     {
         var actions = Row();
         if (Host.Store.GetChat(task.TargetChatId) is { } target && target.AgentId == task.TargetAgentId)
+        {
             actions.Children.Add(ActionButton("Open chat", () => _shell.SelectChat(target)));
+            if (task.State != TaskState.Running && ToolOffloads.IsTool(task))
+                actions.Children.Add(ActionButton("View output", async () =>
+                {
+                    var result = Host.Offloads.ReadResult(target, task.TaskId);
+                    var preview = TextBounds.Clip(result, 32_000);
+                    await WindowActions.DialogAsync(Owner, task.Title, Stack(
+                        Selectable(preview.Length < result.Length ? preview + "\n… Preview shortened." : preview, true),
+                        ActionButton("Save full output", () => _shell.Actions.SaveAsync("tool-output.md", result))), "Close");
+                }));
+        }
         if (task.State == TaskState.Running) actions.Children.Add(ActionButton("Cancel task", async () =>
         {
             await Host.Tasks.CancelAsync(_agentId, task.CallerSessionId, task.TaskId, cancellationToken: Token);

@@ -10,6 +10,7 @@ public sealed record ToolApproval(string Id, string RunId, string ChatId, string
 public sealed record RunSnapshot(RunInfo Info, long Revision = 0, int Messages = 0,
     ChatMessage? Partial = null, ToolApproval? Approval = null, string? Status = null)
 {
+    public ForegroundTool? Foreground { get; init; }
     public bool IsTerminal => Info.State is not (RunState.Running or RunState.WaitingForApproval);
 }
 
@@ -125,7 +126,7 @@ public sealed class LiveRun
 
     internal void Finish(RunInfo info)
     {
-        Update(s => s with { Info = info, Partial = null, Approval = null, Status = null });
+        Update(s => s with { Info = info, Partial = null, Approval = null, Foreground = null, Status = null });
         _completion.TrySetResult(info);
         _stop.Dispose();
     }

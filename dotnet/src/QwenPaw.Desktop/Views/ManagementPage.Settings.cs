@@ -19,12 +19,17 @@ public sealed partial class ManagementPage
             });
         };
         var modifier = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl";
+        var offload = Toggle("Move slow tools to the background automatically", Host.Offloads.Automatic(_agentId));
+        offload.IsCheckedChanged += (_, _) => _shell.Guard(() => Host.Offloads.SetAutomatic(_agentId, offload.IsChecked == true));
         Add(Card(Text("Appearance", "section"), Field("Color theme", theme),
             Text($"{modifier}+N   New chat      {modifier}+K   Search      {modifier}+B   Sidebar      {modifier}+,   Settings")),
             Card(Pair(Stack(Text("Active agent", "section"), Text(Agent.Name + " · " + Agent.Id)),
                 ActionButton("Manage agents", () => _shell.Navigate("Agents"))),
                 Pair(Stack(Text("Default provider", "label"), Text(Host.Provider(Agent.ProviderId).Name)),
                     ActionButton("Manage models", () => _shell.Navigate("Models")))),
+            Card(Text("Tool offload · " + Agent.Name, "section"), offload,
+                Text("After half the timeout, approved shell, web and MCP calls can continue in Inbox → Tasks. " +
+                    "You can also move one yourself during chat. Closing this app stops its unfinished tasks.")),
             Card(Pair(Text("Token usage · " + Agent.Name, "section"), ActionButton("View report", UsageReportAsync)),
                 ListItems(Host.Store.Usage(_agentId), usage =>
                     Stack(Text($"{usage.ProviderId} · {usage.Model}  ·  {usage.Runs:N0} runs", "label"),

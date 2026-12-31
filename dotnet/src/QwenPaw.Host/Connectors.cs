@@ -96,7 +96,7 @@ public sealed partial class PawHost
                     var text = string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
                     if (text.Length == 0) text = result.StructuredContent?.GetRawText() ?? "(No text returned.)";
                     return new(Role.Tool, TextBounds.Clip(text, 1_000_000), IsError: result.IsError == true);
-                }));
+                }) { OffloadTimeout = server.RequestTimeout });
             }
             if (!_mcp.TryAdd((agentId, server.Name), new(client, bindings)))
                 throw new InvalidOperationException("This server is already connected.");
@@ -140,7 +140,8 @@ public sealed partial class PawHost
         var tools = _mcp.Where(pair => pair.Key.Agent == chat.AgentId).SelectMany(pair => pair.Value.Tools).ToList();
         if (chat is { Channel: "console", Source: "chat" } && QwenPaw.Loops.LoopOptions.Load(Store, chat.AgentId).CreateGoal)
             tools.Add(ProposeGoal(chat));
-        tools.AddRange(WebTools.Create(WebOptions(chat.AgentId)));
+        tools.AddRange(WebTools.Create(WebOptions(chat.AgentId))
+            .Select(tool => tool with { OffloadTimeout = TimeSpan.FromSeconds(30) }));
         tools.AddRange(await Browser.BindToolsAsync(chat, ct).ConfigureAwait(false));
         if (TeamTools(chat.AgentId) && chat.Channel == "console")
             tools.AddRange(Teams.Bind(chat).Select(binding => binding with { Delegates = true }));

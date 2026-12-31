@@ -50,6 +50,14 @@
                     <TextBlock Text="{Binding Status}" Classes="muted" VerticalAlignment="Center"
                                AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
+                <WrapPanel IsVisible="{Binding !!PendingTool}">
+                    <TextBlock Text="{Binding MoveTime}" IsVisible="{Binding !!MoveTime}" Classes="muted"
+                               VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Content="Keep in chat" IsVisible="{Binding !!MoveTime}" Command="{Binding OffloadCommand}"
+                            CommandParameter="keep" Margin="0,0,8,0" />
+                    <Button Content="Move to background" Command="{Binding OffloadCommand}" CommandParameter="move"
+                            AutomationProperties.AutomationId="MoveTool" ToolTip.Tip="Keep working and send the tool result to Inbox" />
+                </WrapPanel>
                 <Border Classes="card" IsVisible="{Binding HasApproval}" BorderBrush="{DynamicResource AccentLineBrush}">
                     <StackPanel Spacing="10">
                         <StackPanel Orientation="Horizontal" Spacing="8">

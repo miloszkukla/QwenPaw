@@ -58,6 +58,22 @@ public sealed partial class Program
             case ["show", var id]:
                 Json(host.Inbox.GetTask(Agent.Id, id) ?? throw new ArgumentException("Unknown task."));
                 return;
+            case ["offload"]:
+                Json(new { automatic = host.Offloads.Automatic(Agent.Id) });
+                return;
+            case ["offload", var enabled]:
+                host.Offloads.SetAutomatic(Agent.Id, On(enabled));
+                Json(new { automatic = host.Offloads.Automatic(Agent.Id) });
+                return;
+            case ["output", var taskId]:
+                var tool = host.Inbox.GetTask(Agent.Id, taskId) ?? throw new ArgumentException("Unknown task.");
+                if (!ToolOffloads.IsTool(tool)) throw new ArgumentException("Select a background tool task.");
+                Print(host.Offloads.ReadResult(OwnedChat(tool.TargetChatId), taskId));
+                return;
+            case ["cancel", var taskId]:
+                var task = host.Inbox.GetTask(Agent.Id, taskId) ?? throw new ArgumentException("Unknown task.");
+                Json(await host.Tasks.CancelAsync(Agent.Id, task.CallerSessionId, taskId, cancellationToken: token));
+                return;
             case ["run", var callerId, var targetAgent, .. var words] when words.Length > 0:
                 var caller = host.Chat(callerId);
                 if (caller.AgentId != Agent.Id) throw new ArgumentException("Use the caller's agent.");

@@ -32,6 +32,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public string Root { get; }
     public PawStore Store { get; }
     public PawRuntime Runtime { get; }
+    public ToolOffloads Offloads { get; }
     public InboxStore Inbox { get; }
     public BackgroundTasks Tasks { get; }
     public TeamService Teams { get; }
@@ -64,14 +65,16 @@ public sealed partial class PawHost : IAsyncDisposable
             if (Store.Agents().Count == 0)
                 Store.SaveAgent(new("default", "QwenPaw", DefaultInstructions, Store.Providers().First().Id));
             _scheduler = new(() => new(Path.Combine(Root, "jobs.json"), ExecuteJobAsync));
+            Inbox = new(Root);
+            Offloads = new(Root, Inbox, Store);
             Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
             {
                 AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
+                Offloads = Offloads,
                 OpenTurnMemory = OpenTurnMemory,
                 CreateDecisionClient = chat => OpenDecisionClient(chat.AgentId),
                 CreateHistoryQuery = (recall, bytes) => new Data.HistoryAnalysis(recall, bytes).Bind()
             };
-            Inbox = new(Root);
             Proactive = new(Store, GenerateSuggestionAsync, PublishSuggestionAsync, suggestionClock);
             Tasks = new(Inbox, Store, Runtime);
             Board = new(Store, Runtime, Tasks);
@@ -80,6 +83,7 @@ public sealed partial class PawHost : IAsyncDisposable
         }
         catch
         {
+            Offloads?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             Inbox?.Dispose();
             Store.Dispose();
             Models?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -258,6 +262,7 @@ public sealed partial class PawHost : IAsyncDisposable
             if (_scheduler.IsValueCreated) Scheduler.Dispose();
             await Tasks.DisposeAsync().ConfigureAwait(false);
             await Runtime.DisposeAsync().ConfigureAwait(false);
+            await Offloads.DisposeAsync().ConfigureAwait(false);
             await FinishCheckpointsAsync().ConfigureAwait(false);
             await Browser.DisposeAsync().ConfigureAwait(false);
             foreach (var key in _mcp.Keys)

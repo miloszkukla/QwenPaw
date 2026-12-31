@@ -359,6 +359,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
         task list | show <id> | run <caller-chat> <target-agent> <prompt>
+        task offload [on|off] | output <tool-task-id> | cancel <id>
         acp serve | run <working-dir> <prompt> -- <trusted-executable> [args...]
         plugins list | show|revoke <id> | trust <id> <revision> | enable <id> on|off
         plugins tool <id> <tool> on|off | configure <id> <settings.json>

@@ -64,6 +64,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool SkillOnly { get; set; }
     [ObservableProperty] public partial string? Status { get; private set; }
     [ObservableProperty] public partial ToolApproval? Approval { get; private set; }
+    [ObservableProperty] public partial ForegroundTool? PendingTool { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<SidebarChat> Recent { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<AgentProfile> Agents { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<ProviderProfile> Providers { get; private set; } = [];
@@ -102,6 +103,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool ShowSetup => Provider.Id == ModelRouter.Local.Id && !Host.Models.IsReady;
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
     public bool HasApproval => Approval != null;
+    public string? MoveTime => PendingTool?.MoveAt is { } time ? $"Moves to Inbox at {time.LocalDateTime:T}" : null;
     public bool HasStatus => Busy && !HasApproval && !string.IsNullOrWhiteSpace(Status);
     public bool HasHistory => Recent.Count > 0;
     public string HistoryHeading => ShowArchived ? "Archived" : "Recent";
@@ -192,6 +194,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     partial void OnNoticeChanged(string? value) => Changed(nameof(HasNotice));
     partial void OnPageChanged(string value) => Changed(nameof(InChat), nameof(Header));
     partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus));
+    partial void OnPendingToolChanged(ForegroundTool? value) => OnPropertyChanged(nameof(MoveTime));
     partial void OnStatusChanged(string? value) => Changed(nameof(HasStatus));
     partial void OnBusyChanged(bool value) => Changed(nameof(CanSend), nameof(Welcome), nameof(HasStatus));
 
@@ -301,6 +304,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Approval = null;
         Busy = _run != null;
         Status = _run?.Snapshot.Status;
+        PendingTool = _run?.Snapshot.Foreground;
         Context.Reset();
         Navigate("Chat");
         Refresh();
