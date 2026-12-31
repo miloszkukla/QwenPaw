@@ -18,9 +18,9 @@ internal sealed class RecallRenderer : IDisposable
 
     public int Length { get; private set; }
 
-    public RecallRenderer(string chatId, RecallQuery query, int pageBytes, bool display)
+    public RecallRenderer(string chatId, RecallQuery query, int pageBytes, bool display, bool includeCurrentTurn)
     {
-        var scope = display ? "display:" + chatId : chatId;
+        var scope = display ? (includeCurrentTurn ? "display:all:" : "display:past:") + chatId : chatId;
         var input = scope + JsonSerializer.Serialize(query with { Cursor = null });
         _request = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(input)))[..24];
         _remaining = pageBytes - 120;

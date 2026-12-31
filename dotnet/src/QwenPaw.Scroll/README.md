@@ -8,11 +8,13 @@ Scroll controls what each request sends to the model. The saved conversation is 
 2. Before every model step, the runtime estimates the cost of the system instructions, selected tools, continuity information and live rows. It projects only the suffix after the last archived sequence. A model change resets the overflow margin.
 3. At exactly 80% of the context budget the default policy does nothing. Above that threshold, optional Piccolo can shorten eligible older tool output. Scroll can also replace oversized results with previews and exact recovery pointers.
 4. If pressure remains, Scroll keeps a suffix of complete user turns. It always retains the active request. The default tail budget is 10% of the context, subject to the upstream floor and 40,000-token cap. Manual compaction skips the optional decision model and can archive earlier turns even below the threshold.
-5. The continuation summary and eviction index share one synthetic context message. Summary generation can use a separate model. The summary is bounded and checked against evidence. A failed or timed-out update leaves the original rows recoverable. An older summary may be marked stale.
-6. If more space is needed, Scroll folds eligible older tool results and acknowledged reasoning. It can fold older results in the active turn only after the provider has received them. The five newest tool results are protected from folding. The remaining context must fit below a safety margin of 5%, capped at 4,096 tokens. A failure reports `CONTEXT_UNFIT` instead of silently cutting the current request.
-7. A provider overflow triggers one recovery attempt with a larger margin. Provider-specific usage and summary calls are recorded separately.
+5. The continuation summary and eviction index share one synthetic context message. Summary generation reserves output and safety space on the selected summary model. A failed or timed-out update leaves the original rows recoverable. An older summary may be marked stale.
+6. If more space is needed, Scroll folds eligible older tool results and acknowledged reasoning. Only text results longer than 200 Unicode characters qualify. Inline media and results in the active turn require a provider acknowledgement for that exact row. The five newest tool results are protected from folding. The remaining context must fit below a safety margin of 5%, capped at 4,096 tokens. A failure reports `CONTEXT_UNFIT` instead of silently cutting the current request.
+7. After a provider overflow, Scroll raises the estimate to at least the configured trigger. A retry requires a smaller request at or below that trigger. The correction survives restarts for the same model and context size. Provider-specific usage and summary calls are recorded separately.
 
 Each chat stores its continuation state in the SQLite profile under `scroll:<chat-id>`. The original sequence numbers are durable. A model headline on the final line, such as `⟦ project constraints | agreed ⟧`, feeds the index and is hidden from the normal transcript. At ten blocks in one index tier, the nine oldest become one block of endpoint spans in the next tier.
+
+The model sees a bounded directory. When it exceeds its budget, Scroll shows the first and last milestone of each block, then a single recoverable sequence range if needed. Switching to a smaller model can also hide a large summary from the current request. The stored index and summary remain available for inspection.
 
 ## Recover the original evidence
 
@@ -33,13 +35,15 @@ The structured model tool is `recall_history`. It supports the following operati
 | --- | --- | --- |
 | `expand` | `lo`, `hi` or `seq` | Read a sequence range. The default is this chat. |
 | `recall_tool` | `tool_call_id`, optional `seq` | Recover the tool request and result. Use the result sequence to distinguish repeated provider IDs. |
-| `search` | `query`, `k`, optional kind and date filters | Return matched sequences with the surrounding turn. Terms within a group are ANDed. Separate groups with OR. |
+| `search` | `query`, `k`, optional kind and date filters | Return matching sequences with the surrounding turn. Separate alternatives with uppercase `OR`. Terms within a group must all match. |
 | `sessions` | `k`, optional `session_id` | List recent conversations within the authorized scope. |
 | `days_between` | `start`, `end`, optional `inclusive` | Calculate signed calendar days using the written ISO dates. |
 
 Search skips the active model turn, incomplete responses and the recall tools’ own calls and results. Exact tool replay and expansion intentionally read original rows. Use the returned `next_cursor` with the same arguments. Cursors are bound to the operation, reader, parameters and snapshot. If the underlying history changes, restart the query. A repeated model page in the same turn is rejected.
 
-By default, local search stays with the current agent’s local console chats. A local operator can enable wider structured reads in **Models → Context → Recall access** or with `scroll cross-agent on`. A model must then request an `agent_id` or set `all_agents`. A remote channel participant cannot widen scope.
+For word searches, `blue AND hat` is equivalent to `blue hat`. Use `blue NOT red` to exclude a term. Chinese, Japanese and Korean queries use literal whitespace-separated substrings and uppercase `OR`, preserving punctuation within terms. Matched turns share a budget of 1,000 rows and 4 MiB of text and tool arguments. A partial result includes the affected sequence range for `expand`.
+
+By default, local search stays with the current agent’s owner-initiated local console chats. A local operator can enable wider structured reads in **Models → Context → Recall access** or with `scroll cross-agent on`. A model must then request an `agent_id` or set `all_agents`. Scheduled, background and channel sessions stay isolated in both directions.
 
 ## Analyze history without a Python runtime
 
@@ -58,7 +62,7 @@ Each query runs on a private in-memory projection. The profile database is never
 
 ## Verification
 
-The [Scroll tests](../../tests/QwenPaw.Runtime.Tests/ScrollTests.cs) cover compaction boundaries, tier rollover, headline parsing, overflow, interrupted tool groups, cursor safety, scoped recall and recovery. The [analysis tests](../../tests/QwenPaw.Host.Tests/HistoryAnalysisTests.cs) cover access, cancellation, bounded Unicode previews and scratch lifetime.
+The [Scroll tests](../../tests/QwenPaw.Runtime.Tests/ScrollTests.cs) cover compaction boundaries, tier rollover and headline parsing. [Recovery tests](../../tests/QwenPaw.Runtime.Tests/ScrollRecoveryTests.cs) cover overflows, interrupted tool groups, restarts and model changes. [Recall tests](../../tests/QwenPaw.Runtime.Tests/ScrollRecallParityTests.cs) cover cursor safety, scoped reads, search budgets and token counts from the bundled tokenizer. The [analysis tests](../../tests/QwenPaw.Host.Tests/HistoryAnalysisTests.cs) cover access, cancellation, bounded Unicode previews and scratch lifetime.
 
 The following explicit smoke tests use a signed-in Codex CLI and its account allowance. They use isolated, disposable QwenPaw profiles with synthetic history.
 

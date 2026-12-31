@@ -19,7 +19,7 @@ public sealed partial class ScrollContextManager
             var (seq, raw) = rows[i];
             if (raw is not { Role: Role.Tool, ToolCallId: { Length: > 0 } id, ContextTag: null } ||
                 raw.Text != tail[i].Text || protectedResults.Contains(seq) ||
-                i >= active && seq > State.AcknowledgedThrough || State.DecisionLimits.ContainsKey(seq)) continue;
+                i >= active && !State.Seen(seq) || State.DecisionLimits.ContainsKey(seq)) continue;
             references[id] = Pointer(raw, seq);
             indexes[id] = i;
         }

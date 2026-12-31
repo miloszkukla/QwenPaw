@@ -15,10 +15,14 @@ public sealed partial class PawRuntime
         _store.Setting("visual-receipt:" + chatId) is { } value
             ? System.Text.Json.JsonSerializer.Deserialize<VisualCompactReceipt>(value) : null;
 
-    private ProviderProfile SummaryProvider(ScrollOptions settings, ProviderProfile active) =>
-        settings.SummaryProviderId is not { } id ? active :
+    private ProviderProfile SummaryProvider(ScrollOptions settings, ProviderProfile active)
+    {
+        var provider = settings.SummaryProviderId is not { } id ? active :
             _store.Providers().FirstOrDefault(p => p.Id == id)
                 ?? throw new InvalidOperationException("The selected summary provider is unavailable.");
+        // Match the reserve used to fit Scroll's evidence against the selected summary model.
+        return provider with { MaxTokens = Math.Min(provider.MaxTokens, Math.Clamp(provider.ContextSize / 4, 256, 4000)) };
+    }
 
     // Keep room for the tool catalog and current user request on small CPU models.
     // Full notes and skills remain accessible through guarded workspace tools.

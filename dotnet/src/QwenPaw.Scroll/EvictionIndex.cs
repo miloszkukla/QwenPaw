@@ -44,27 +44,78 @@ public sealed partial class EvictionIndex
         }
     }
 
+    internal bool Covers(long through)
+    {
+        if (Tiers == null || through < 0 || through == long.MaxValue) return false;
+        long last = 0;
+        for (int tier = Tiers.Count - 1; tier >= 0; tier--)
+        {
+            if (Tiers[tier] is not { Count: > 0 and < 10 } blocks) return false;
+            foreach (var block in blocks)
+            {
+                if (block?.Lines is not { Count: > 0 } || block.Lo <= last || block.Hi < block.Lo || block.Hi > through)
+                    return false;
+                last = block.Lo - 1;
+                foreach (var line in block.Lines)
+                {
+                    if (line == null || line.Lo <= last || line.Hi < line.Lo || line.Hi > block.Hi ||
+                        string.IsNullOrEmpty(line.First) || string.IsNullOrEmpty(line.Last)) return false;
+                    last = line.Hi;
+                }
+                if (tier > 0 && (block.Lines.Count != 9 || block.Lines[0].Lo != block.Lo || last != block.Hi))
+                    return false;
+                last = block.Hi;
+            }
+        }
+        return last == through;
+    }
+
+    private const string Preamble = "[context compressed] Archived evidence. Expand a sequence range with " +
+        "recall_history(op=\"expand\", lo, hi), or use op=\"search\" with keywords.";
+
+    // Directory pressure changes the model view only. Keep both endpoints of a carried
+    // span visible, then reduce whole blocks, then retain one exact global pointer.
     public string Describe(int detailBudget = 12_000)
     {
         if (Tiers.Count == 0) return "";
-        var text = new StringBuilder("[context compressed] Archived evidence. Expand a sequence range with ")
-            .AppendLine("recall_history(op=\"expand\", lo, hi), or use op=\"search\" with keywords.");
-        var remaining = detailBudget;
+        var directory = Directory(detailBudget, false) ?? Directory(detailBudget, true) ?? GlobalSpan();
+        return Preamble + "\n" + directory;
+    }
+
+    internal string FullDirectory() => Directory(null, false) ?? "";
+
+    internal string GlobalSpan()
+    {
+        var lo = Tiers[^1][0].Lo;
+        var hi = Tiers[0][^1].Hi;
+        return $"[seq {lo}-{hi}] Details folded. Use recall_history(op=\"expand\", lo={lo}, hi={hi})";
+    }
+
+    private string? Directory(int? budget, bool endpoints)
+    {
+        var text = new StringBuilder();
+        bool Append(long lo, long hi, string first, string last)
+        {
+            string Label(string value) => (budget == null ? value : TextBounds.Clip(value, first == last ? 400 : 200))
+                .Replace("<", "‹").Replace(">", "›");
+            string label = first == last ? Label(first) : $"{Label(first)} – {Label(last)}";
+            string span = lo == hi ? $"{lo}" : $"{lo}-{hi}";
+            text.AppendLine($"    · seq {span}  ⟦ {label} ⟧");
+            return text.Length - Environment.NewLine.Length > budget;
+        }
         for (int tier = Tiers.Count - 1; tier >= 0; tier--)
         {
-            text.AppendLine($"===== Tier {tier} =====");
+            text.AppendLine(endpoints ? $"===== Tier {tier} (details folded) =====" : $"===== Tier {tier} =====");
             foreach (var block in Tiers[tier])
             {
+                if (endpoints)
+                {
+                    if (Append(block.Lo, block.Hi, block.Lines[0].First, block.Lines[^1].Last)) return null;
+                    continue;
+                }
                 text.AppendLine($"  [seq {block.Lo}-{block.Hi}]");
                 foreach (var line in block.Lines)
-                {
-                    if (remaining <= 0) break;
-                    string label = line.First == line.Last ? line.First : $"{line.First} – {line.Last}";
-                    label = TextBounds.Clip(label, Math.Min(400, remaining)).Replace("<", "‹").Replace(">", "›");
-                    string span = line.Lo == line.Hi ? $"{line.Lo}" : $"{line.Lo}-{line.Hi}";
-                    text.AppendLine($"    · seq {span}  ⟦ {label} ⟧");
-                    remaining -= label.Length + span.Length + 16;
-                }
+                    if (Append(line.Lo, line.Hi, line.First, line.Last)) return null;
             }
         }
         return text.ToString().TrimEnd();

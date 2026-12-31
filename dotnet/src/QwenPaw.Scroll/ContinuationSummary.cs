@@ -23,7 +23,7 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
     public string Describe() =>
         $"[archived task state{(Stale ? " · stale" : "")}] Covered seq {Lo}-{Hi}\n{Markdown}";
 
-    public static string? Validate(string markdown, string evidence, ITokenCounter counter)
+    internal static string? CheckStructure(string markdown, ITokenCounter counter)
     {
         if (string.IsNullOrWhiteSpace(markdown) || markdown.Length > 32_000 || counter.Count(markdown) > 4000)
             return "Return a nonempty summary no longer than 4000 tokens.";
@@ -59,17 +59,25 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
             if (!items.Add(value)) return "Remove duplicate state items.";
         }
         if (section != 4 || !task || !status) return "Include the task, status and all five headings.";
+        return null;
+    }
+
+    public static string? Validate(string markdown, string evidence, ITokenCounter counter)
+    {
+        if (CheckStructure(markdown, counter) is { } issue) return issue;
         var known = Identifiers().Matches(evidence).Select(match => match.Value).ToHashSet(StringComparer.Ordinal);
         if (Identifiers().Matches(markdown).Any(match => !known.Contains(match.Value)))
             return "Use only exact identifiers and numbers present in the evidence.";
         return null;
     }
 
-    private static string Evidence(IReadOnlyList<HistoryRow> rows, int limit)
+    private static List<(int Priority, long Seq, string Text)> Evidence(IReadOnlyList<HistoryRow> rows,
+        CancellationToken token)
     {
         var entries = new List<(int Priority, long Seq, string Text)>();
         foreach (var (seq, msg) in rows)
         {
+            token.ThrowIfCancellationRequested();
             var stamp = $"{seq} {msg.CreatedAt.UtcDateTime:O} {msg.Role}";
             if (msg.Role == Role.Assistant && EvictionIndex.Headline(msg.Text) is { } label)
                 entries.Add((0, seq, $"{stamp} headline {Redact(label)}"));
@@ -80,6 +88,11 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
             var excerpt = TextBounds.Clip(Redact(body), priority == 0 ? 6000 : priority == 1 ? 1200 : 500);
             entries.Add((priority, seq, $"{stamp} {msg.ToolCallId} {calls} {excerpt}"));
         }
+        return entries;
+    }
+
+    private static string Render(List<(int Priority, long Seq, string Text)> entries, int limit)
+    {
         var selected = new List<(long Seq, string Text)>();
         for (int priority = 0; priority <= 2 && limit > 0; priority++)
         {
@@ -108,8 +121,10 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
         try
         {
             var old = previous is null ? "(none)" : Redact(previous.Markdown);
-            int budget = Math.Min(24_000, contextSize - Math.Min(4096, contextSize / 4));
-            var evidence = Evidence(rows, Math.Min(64_000, budget * 3));
+            int outputLimit = Math.Clamp(contextSize / 4, 256, 4000);
+            int budget = contextSize - outputLimit - Math.Clamp(contextSize / 50, 32, 1024);
+            if (budget <= 0) return stale;
+            var entries = Evidence(rows, lifetime.Token);
             string? feedback = null;
             for (int attempt = 0; attempt < 2; attempt++)
             {
@@ -130,22 +145,37 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
                     - Effective decisions
                     ## Open Work
                     - Pending work
-                    Use (none) for an empty section. Keep the summary under 4000 tokens.
+                    Use (none) for an empty section. Keep the summary under {outputLimit} tokens.
                     {feedback}
                     Focus hint for prioritization only: {TextBounds.Clip(Redact(focus ?? ""), 500)}
                     Previous summary:
                     {old}
                     New bounded evidence, ordered by sequence:
                     """;
-                while (counter.Count(intro) + counter.Count(evidence) > budget)
+                // Reserve the reply and the safety allowance on the summary model.
+                // Fit rendered evidence without re-reading or re-redacting large rows.
+                if (counter.Count(new ChatMessage(Role.User, intro)) >= budget) return stale;
+                string evidence = "";
+                int low = 1, high = 80_000;
+                while (low <= high)
                 {
-                    if (evidence.Length < 64) return stale;
-                    evidence = Evidence(rows, evidence.Length * 3 / 4);
+                    lifetime.Token.ThrowIfCancellationRequested();
+                    int limit = high == 80_000 ? high : low + (high - low) / 2;
+                    var trial = Render(entries, limit);
+                    if (counter.Count(new ChatMessage(Role.User, intro + "\n" + trial)) <= budget)
+                    {
+                        evidence = trial;
+                        low = limit + 1;
+                    }
+                    else high = limit - 1;
                 }
+                if (evidence.Length == 0) return stale;
                 lifetime.Token.ThrowIfCancellationRequested();
                 var candidate = (await generate(intro + "\n" + evidence, lifetime.Token)
                     .WaitAsync(lifetime.Token).ConfigureAwait(false)).Trim();
                 var issue = Validate(candidate, old + "\n" + evidence, counter);
+                if (issue == null && counter.Count(candidate) > outputLimit)
+                    issue = $"Keep the summary under {outputLimit} tokens.";
                 if (issue == null) return new(previous?.Lo ?? rows[0].Seq, rows[^1].Seq, candidate);
                 feedback = "Correct the previous invalid response. " + issue;
             }

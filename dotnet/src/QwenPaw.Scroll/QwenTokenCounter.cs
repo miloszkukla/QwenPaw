@@ -45,14 +45,49 @@ public sealed partial class QwenTokenCounter : ITokenCounter
         return ranks.ToFrozenDictionary();
     }
 
+    // The 22 added tokens in tokenizer.json are isolated before the ordinary
+    // word splitter. In particular, literal Qwen tool envelopes are single tokens.
+    [GeneratedRegex(@"</?tool_call>|<\|(?:endoftext|(?:im|object_ref|box|quad|vision)_(?:start|end)|(?:vision|image|video)_pad|fim_(?:prefix|middle|suffix|pad)|repo_name|file_sep)\|>")]
+    private static partial Regex AddedTokens();
+
     public int Count(string text)
     {
         if (string.IsNullOrEmpty(text)) return 0;
         var normalized = text.Normalize(NormalizationForm.FormC);
-        var count = 0;
-        foreach (var match in Words().EnumerateMatches(normalized))
+        int count = 0, start = 0;
+        foreach (var marker in AddedTokens().EnumerateMatches(normalized))
         {
-            var word = normalized.AsSpan(match.Index, match.Length);
+            count += CountText(normalized.AsSpan(start, marker.Index - start)) + 1;
+            start = marker.Index + marker.Length;
+        }
+        return count + CountText(normalized.AsSpan(start));
+    }
+
+    private static int CountText(ReadOnlySpan<char> text)
+    {
+        // Qwen splits Unicode scalars. The .NET regex engine classifies UTF-16
+        // code units, so supplementary letters and numbers need a scalar view.
+        var input = text;
+        int[]? offsets = null;
+        if (text.IndexOfAnyInRange('\ud800', '\udfff') >= 0)
+        {
+            var classes = new char[text.Length];
+            offsets = new int[text.Length + 1];
+            int i = 0, pos = 0;
+            foreach (var rune in text.EnumerateRunes())
+            {
+                offsets[i] = pos;
+                classes[i++] = rune.IsBmp ? (char)rune.Value : Rune.IsLetter(rune) ? 'x' : Rune.IsNumber(rune) ? '0' : '.';
+                pos += rune.Utf16SequenceLength;
+            }
+            offsets[i] = pos;
+            input = classes.AsSpan(0, i);
+        }
+        int count = 0;
+        foreach (var match in Words().EnumerateMatches(input))
+        {
+            var word = offsets == null ? text.Slice(match.Index, match.Length)
+                : text[offsets[match.Index]..offsets[match.Index + match.Length]];
             count += word.Length == 1 && word[0] < 128 ? 1 : CountWord(word);
         }
         return count;
@@ -120,7 +155,8 @@ public sealed partial class QwenTokenCounter : ITokenCounter
 
     public int Count(ChatMessage message) =>
         5 + Count(message.Text) + Count(message.Reasoning ?? "") + Count(message.ToolName ?? "") +
-        (message.ToolCalls?.Sum(c => 8 + Count(c.Name) + Count(c.Arguments)) ?? 0) +
+        Count(message.ToolCallId ?? "") +
+        (message.ToolCalls?.Sum(c => 8 + Count(c.Id) + Count(c.Name) + Count(c.Arguments) + Count(c.ThoughtSignature ?? "")) ?? 0) +
         (message.Attachments?.Sum(a => a.MediaType.StartsWith("image/", StringComparison.Ordinal)
             ? 1024 : Math.Max(1, a.DataBase64.Length / 4)) ?? 0);
 }
