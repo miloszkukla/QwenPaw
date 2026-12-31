@@ -14,13 +14,14 @@ public sealed partial class ManagementPage
     private void Connections()
     {
         Add(Text("Connections for " + Agent.Name, "title"));
-        switch (Tabs("MCP servers", "Web tools", "Browser", "Channels", "Mailbox", "Plugins"))
+        switch (Tabs("MCP servers", "Web tools", "Browser", "Channels", "Mailbox", "Plugins", "Mobile"))
         {
             case "Web tools": WebSettings(); break;
             case "Browser": BrowserSettings(); break;
             case "Channels": Channels(); break;
             case "Mailbox": Mailbox(); break;
             case "Plugins": Plugins(); break;
+            case "Mobile": Mobile(); break;
             default: McpServers(); break;
         }
     }

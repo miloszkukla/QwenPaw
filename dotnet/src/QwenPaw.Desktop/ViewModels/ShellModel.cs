@@ -98,7 +98,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         ScrollOnly = recall;
         Changed(nameof(ShowSkillOnly), nameof(HasChatExtras));
     }
-    public bool CanSend => !Busy && !Archived && (HasFiles || !string.IsNullOrWhiteSpace(Draft));
+    public bool CanSend => !Busy && HasComposer && (HasFiles || !string.IsNullOrWhiteSpace(Draft));
     public bool ShowSetup => Provider.Id == ModelRouter.Local.Id && !Host.Models.IsReady;
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
     public bool HasApproval => Approval != null;
@@ -107,7 +107,9 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public string HistoryHeading => ShowArchived ? "Archived" : "Recent";
     public string EmptyHistory => Search.Length > 0 ? "No matching chats" : ShowArchived ? "Nothing archived" : "Your chats will appear here";
     public bool InChat => Page == "Chat";
-    public bool Welcome => Messages.Count == 0 && !Busy;
+    public bool Welcome => Messages.Count == 0 && !Busy && HasComposer;
+    public bool MobileChat => Chat?.Source == "mobile";
+    public bool HasComposer => !Archived && !MobileChat;
     public bool HasChat => Chat != null;
     public bool VoiceReady => Host.Store.Setting("voice:" + Agent.Id) != null;
     public bool Archived => Chat?.Archived == true;
@@ -204,6 +206,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         UpdateSidebar();
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(PinLabel), nameof(ArchiveLabel),
+            nameof(MobileChat), nameof(HasComposer), nameof(Welcome),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
             nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));
     }

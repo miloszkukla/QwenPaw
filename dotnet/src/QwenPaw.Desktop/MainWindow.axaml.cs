@@ -33,7 +33,17 @@ public partial class MainWindow : Window
             try { host.StartSchedules(); }
             catch (IOException) { Model.Report("Schedules are already open in another process."); }
         };
-        Closed += (_, _) => Model.Dispose();
+        void MobileStarted(string id) => Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible && Model.InChat && Model.Chat?.Id == id && host.Store.GetChat(id) is { } chat)
+                Model.SelectChat(chat);
+        });
+        host.MobileTurnStarted += MobileStarted;
+        Closed += (_, _) =>
+        {
+            host.MobileTurnStarted -= MobileStarted;
+            Model.Dispose();
+        };
     }
 
     private void Adapt(double width)

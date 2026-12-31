@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="QwenPaw.Host.Tests" />
+    <InternalsVisibleTo Include="QwenPaw.RemoteAccess.Tests" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <ProjectReference Include="../QwenPaw.Authorization/QwenPaw.Authorization.csproj" />
     <ProjectReference Include="../QwenPaw.Browser/QwenPaw.Browser.csproj" />
     <ProjectReference Include="../QwenPaw.Channels/QwenPaw.Channels.csproj" />
@@ -20,6 +23,7 @@
     <ProjectReference Include="../QwenPaw.Memory/QwenPaw.Memory.csproj" />
     <ProjectReference Include="../QwenPaw.Plugins/QwenPaw.Plugins.csproj" />
     <ProjectReference Include="../QwenPaw.Providers/QwenPaw.Providers.csproj" />
+    <ProjectReference Include="../QwenPaw.RemoteAccess/QwenPaw.RemoteAccess.csproj" />
     <ProjectReference Include="../QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
     <ProjectReference Include="../QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
     <ProjectReference Include="../QwenPaw.Storage/QwenPaw.Storage.csproj" />

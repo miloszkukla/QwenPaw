@@ -83,7 +83,7 @@
             <TextBlock Text="What can I help you with today?" Foreground="{DynamicResource SecondaryBrush}"
                        FontSize="{DynamicResource SectionSize}" HorizontalAlignment="Center" />
         </StackPanel>
-        <Grid Grid.Row="1" Margin="24,4,24,0" IsVisible="{Binding !Archived}" RowDefinitions="Auto,Auto"
+        <Grid Grid.Row="1" Margin="24,4,24,0" IsVisible="{Binding HasComposer}" RowDefinitions="Auto,Auto"
               RowSpacing="12" MaxWidth="780">
             <Border x:Name="Composer" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1"
                     Background="{DynamicResource RaisedBrush}" CornerRadius="{DynamicResource ComposerRadius}"
@@ -241,8 +241,12 @@
                     </StackPanel>
                 </Button>
             </WrapPanel>
-            <TextBlock IsVisible="{Binding !Welcome}" Classes="muted" HorizontalAlignment="Center"
-                       Text="Enter to send · Shift + Enter for a new line" />
+            <Border IsVisible="{Binding HasComposer}">
+                <TextBlock IsVisible="{Binding !Welcome}" Classes="muted" HorizontalAlignment="Center"
+                           Text="Enter to send · Shift + Enter for a new line" />
+            </Border>
+            <TextBlock IsVisible="{Binding MobileChat}" Classes="muted" HorizontalAlignment="Center"
+                       Text="Mobile chat · Read only here · Manage sharing in Connections → Mobile" />
         </Panel>
     </Grid>
 </UserControl>

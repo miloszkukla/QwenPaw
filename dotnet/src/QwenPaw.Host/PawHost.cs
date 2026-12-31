@@ -242,6 +242,7 @@ public sealed partial class PawHost : IAsyncDisposable
         await DrainChannelsAsync().ConfigureAwait(false);
         try
         {
+            if (_mobile != null) await _mobile.DisposeAsync().ConfigureAwait(false);
             if (_dispatch != null)
                 try { await _dispatch.ConfigureAwait(false); }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }

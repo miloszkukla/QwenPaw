@@ -29,6 +29,7 @@ The composer starts with the agent's configured tools. Click the tool mode to cy
 | Tools on | Default | The agent's tools, workspace context and Scroll when enabled |
 | Chat only | `--no-tools` | Recent conversation without tools or automatic workspace context |
 | Scroll only | `--scroll-only` | Conversation and the recall tool, without other tools or automatic workspace context |
+| Skill only | `--skill-only` | Select a skill to see this checkbox. The model receives the reviewed instructions, recent chat and attachments |
 
 On a CPU, a large tool catalog can take longer to process than the answer takes to generate. Try **Scroll only** for conversations that need history recall. The managed Flash model uses a 64-token reasoning budget to help llama.cpp separate reasoning from the visible answer.
 
@@ -313,6 +314,8 @@ qwenpaw documents read report.docx
 Use **Settings → View report** to review usage per model and purpose for any local date interval. The CLI accepts `usage report --purpose scroll` or `usage report --from YYYY-MM-DD --to YYYY-MM-DD` with inclusive UTC dates. A fallback or separate Scroll model has its own entry. Counts reflect what the provider reports, including cache reads. See [usage accounting](src/QwenPaw.Storage/USAGE.md).
 
 ### Data and integrations
+
+Use **Connections → Mobile** or `mobile status` for the optional [Platform enrollment and mobile chat relay](RemoteAccess.md). A connection shares one dedicated text chat with tools off. Phone sign-in gives access to your full Platform account. Live cloud compatibility is unverified.
 
 - [Team Hub](Hub.md) serves authenticated profiles over loopback. Supply a trusted local OpenAI-compatible endpoint for text inference. Users share the service's OS account. The Hub starts in offline status mode by default.
 - [Selective exports](src/QwenPaw.Portability/README.md) let you move one or more agents with `profile export-agents archive.zip default`. Review the archive report for excluded data and the restrictions on untrusted imports.

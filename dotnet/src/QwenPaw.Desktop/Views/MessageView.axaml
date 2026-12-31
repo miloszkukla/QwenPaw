@@ -48,7 +48,7 @@
                 <LucideIcon Kind="Copy" Size="15" />
             </Button>
             <Button Classes="icon" Command="{Binding Shell.ReuseCommand}" CommandParameter="{Binding .}"
-                    ToolTip.Tip="Reuse message" AutomationProperties.Name="Reuse message" IsVisible="{Binding IsUser}">
+                    ToolTip.Tip="Reuse message" AutomationProperties.Name="Reuse message" IsVisible="{Binding CanReuse}">
                 <LucideIcon Kind="Pencil" Size="15" />
             </Button>
             <Button Classes="icon" Command="{Binding Shell.ForkCommand}" CommandParameter="{Binding .}"

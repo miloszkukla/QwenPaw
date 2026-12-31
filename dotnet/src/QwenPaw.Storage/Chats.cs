@@ -58,9 +58,24 @@ public sealed partial class PawStore
             DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1, 'data-chat:' || $1,
                 'history-dump:' || $1)
                 OR key IN (SELECT 'creator-chat:' || agent_id || ':' || id FROM chats WHERE id = $1)
+                OR (instr(key, 'mobile-receipt:') = 1 AND value = $1)
                 OR (value = $1 AND key IN (SELECT 'last-chat:' || agent_id FROM chats WHERE id = $1))
             """, id);
         db.Execute("DELETE FROM chats WHERE id = $1", id);
+    });
+
+    /// <summary>Persist both transport identifiers before a remote turn can spend model tokens.</summary>
+    public bool ClaimMobileRequest(ChatSpec granted, string requestDigest, string? runDigest) => Write(db =>
+    {
+        var chat = RequireChat(db, granted.Id);
+        if (chat is not { Channel: "mobile", Source: "mobile", Archived: false } ||
+            chat.AgentId != granted.AgentId || chat.UserId != granted.UserId || chat.ProviderId != granted.ProviderId)
+            return false;
+        var keys = new List<string> { "mobile-receipt:" + requestDigest };
+        if (runDigest != null) keys.Add("mobile-receipt:" + runDigest);
+        if (keys.Any(key => db.Scalar("SELECT 1 FROM settings WHERE key = $1", key) != null)) return false;
+        foreach (var key in keys) db.Execute("INSERT INTO settings(key, value) VALUES ($1, $2)", key, chat.Id);
+        return true;
     });
 
     /// <summary>Reset one idle chat atomically. Keep run accounting and explicit exports.</summary>

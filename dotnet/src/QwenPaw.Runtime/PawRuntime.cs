@@ -114,7 +114,16 @@ public sealed partial class PawRuntime : IAsyncDisposable
     public LiveRun StartWorkflow(string chatId, string prompt, RunOptions options, RunWorkflow workflow)
         => StartCore(chatId, prompt, null, options, workflow);
 
-    private LiveRun StartCore(string chatId, string prompt, Attachment[]? attachments, RunOptions? options, RunWorkflow? workflow)
+    public LiveRun StartMobile(ChatSpec granted, ProviderProfile provider, string prompt)
+    {
+        if (prompt.AsSpan().TrimStart().StartsWith("/") || Encoding.UTF8.GetByteCount(prompt) > 32768)
+            throw new ArgumentException("Only a short text message is allowed in a mobile chat.");
+        return StartCore(granted.Id, prompt, null, new(false, false, false, false, IncludeWorkspaceContext: false),
+            null, (granted, provider));
+    }
+
+    private LiveRun StartCore(string chatId, string prompt, Attachment[]? attachments, RunOptions? options, RunWorkflow? workflow,
+        (ChatSpec Chat, ProviderProfile Provider)? mobile = null)
     {
         if (string.IsNullOrWhiteSpace(prompt) && attachments is not { Length: > 0 })
             throw new ArgumentException("Enter a message or attach a file.");
@@ -151,6 +160,19 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     throw new InvalidOperationException("Advisor requires the selected local chat with full tools.");
                 var provider = providers.FirstOrDefault(p => p.Id == (options?.Advice?.WorkerProviderId ?? chat.ProviderId ?? agent.ProviderId))
                     ?? throw new InvalidOperationException("Choose a model for this agent.");
+                if (mobile != null || chat.Source == "mobile")
+                {
+                    if (mobile is not { } grant || chat.Source != "mobile" || chat.Channel != "mobile" ||
+                        chat.UserId != grant.Chat.UserId || chat.AgentId != grant.Chat.AgentId ||
+                        chat.StorageId != grant.Chat.StorageId || chat.SessionId != grant.Chat.SessionId ||
+                        chat.ProviderId != grant.Provider.Id || JsonSerializer.Serialize(provider) != JsonSerializer.Serialize(grant.Provider))
+                        throw new InvalidOperationException("Choose the dedicated chat and provider in Connections → Mobile.");
+                    agent = agent with
+                    {
+                        Instructions = "You are QwenPaw. Answer from this mobile conversation. You have no tools or workspace access.",
+                        ToolsEnabled = false, ShellEnabled = false, FallbackProviderId = null
+                    };
+                }
                 var fallback = options?.Advice == null
                     ? providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id) : null;
                 Recover(chatId);

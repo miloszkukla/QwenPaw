@@ -180,6 +180,7 @@ public sealed partial class PawStore : IPawStore
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
                 'persona:' || $1, 'advisor:' || $1, 'checkpoint-error:' || $1, 'decision-model:' || $1
             ) OR (key = 'active-agent' AND value = $1)
+              OR (instr(key, 'mobile-receipt:') = 1 AND value IN (SELECT id FROM chats WHERE agent_id = $1))
               OR instr(key, 'creator-chat:' || $1 || ':') = 1
               OR instr(key, 'channel:' || $1 || ':') = 1
               OR instr(key, 'matrix-since:' || $1 || ':') = 1

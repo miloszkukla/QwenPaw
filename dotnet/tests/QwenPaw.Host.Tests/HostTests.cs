@@ -751,6 +751,7 @@ public sealed partial class HostTests : IAsyncDisposable
     {
         public IReadOnlyList<ToolDefinition> Tools { get; private set; } = [];
         public IReadOnlyList<ChatMessage> Input { get; private set; } = [];
+        public ProviderProfile? Fallback { get; private set; }
         public bool Pause { get; set; }
         public ToolCall? Call { get; set; }
         public ChatMessage? Result { get; private set; }
@@ -760,6 +761,7 @@ public sealed partial class HostTests : IAsyncDisposable
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             Tools = request.Tools;
+            Fallback = request.Fallback;
             Input = request.RefreshContext != null
                 ? await request.RefreshContext(false, cancellationToken) : request.History;
             Started.TrySetResult();

@@ -435,6 +435,57 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task MobileSettingsNeverEnrollAnEmptyProfileOnTheirOwn()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            window.Width = 800;
+            window.Height = 650;
+            window.Model.Navigate("Connections");
+            Button? Tab() => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == "Mobile" && b.IsEffectivelyVisible);
+            await UntilAsync(() => Tab() != null);
+            Tab()!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.GetVisualDescendants().OfType<TextBlock>()
+                .Any(b => b.Text == "Mobile access" && b.IsEffectivelyVisible));
+            await DrawAsync(window, "mobile-settings");
+            Assert.False(File.Exists(Path.Combine(host.Root, "mobile", "binding.bin")));
+            Assert.Empty(host.Store.Chats("default"));
+            Assert.Empty(window.OwnedWindows);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task MobileChatShowsItsTranscriptWithoutAWorkspaceComposer()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var chat = ChatSpec.Create("default", "Mobile notes", userId: "test-phone", channel: "mobile", source: "mobile")
+                with { ProviderId = "codex" };
+            host.Store.SaveChat(chat);
+            host.Store.Append(chat.Id, new(Role.User, "Sent from a phone"));
+            host.Store.Append(chat.Id, new(Role.Assistant, "Received."));
+            window.Model.SelectChat(chat);
+            await DrawAsync(window, "mobile-chat");
+            Assert.False(window.Model.Welcome);
+            Assert.False(window.Model.HasComposer);
+            Assert.False(Element<TextBox>(window, "ComposerInput").IsEffectivelyVisible);
+            Assert.All(window.Model.Messages, message =>
+            {
+                Assert.False(message.CanReuse);
+                Assert.False(message.CanFork);
+            });
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b =>
+                b.IsEffectivelyVisible && AutomationProperties.GetName(b) is "Fork from here" or "Reuse message");
+            window.Model.Draft = "Do not send";
+            Assert.False(window.Model.CanSend);
+            Assert.Equal(2, window.Model.Messages.Count);
+            window.Model.NewChat();
+            Assert.True(window.Model.HasComposer);
+        });
+    }
+
+    [AvaloniaFact]
     public async Task GenerationDialogKeepsInvalidInputOpenAndSavesTheCorrectedValue()
     {
         await WithWindowAsync(async (window, host) =>

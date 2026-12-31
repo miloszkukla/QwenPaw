@@ -33,6 +33,7 @@
     <Project Path="src/QwenPaw.PowerContext/QwenPaw.PowerContext.csproj" />
     <Project Path="src/QwenPaw.Proactive/QwenPaw.Proactive.csproj" />
     <Project Path="src/QwenPaw.Providers/QwenPaw.Providers.csproj" />
+    <Project Path="src/QwenPaw.RemoteAccess/QwenPaw.RemoteAccess.csproj" />
     <Project Path="src/QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
     <Project Path="src/QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
     <Project Path="src/QwenPaw.Scroll/QwenPaw.Scroll.csproj" />
@@ -77,6 +78,7 @@
     <Project Path="tests/QwenPaw.PowerContext.Tests/QwenPaw.PowerContext.Tests.csproj" />
     <Project Path="tests/QwenPaw.Proactive.Tests/QwenPaw.Proactive.Tests.csproj" />
     <Project Path="tests/QwenPaw.Providers.Tests/QwenPaw.Providers.Tests.csproj" />
+    <Project Path="tests/QwenPaw.RemoteAccess.Tests/QwenPaw.RemoteAccess.Tests.csproj" />
     <Project Path="tests/QwenPaw.Runtime.Tests/QwenPaw.Runtime.Tests.csproj" />
     <Project Path="tests/QwenPaw.Scheduling.Tests/QwenPaw.Scheduling.Tests.csproj" />
     <Project Path="tests/QwenPaw.Speech.Tests/QwenPaw.Speech.Tests.csproj" />

@@ -18,7 +18,8 @@ public sealed class MessageModel(ChatMessage message, ShellModel shell) : Observ
     public bool HasMarkdown => IsAssistant && !Raw.IsPartial && HasText;
     public string? Markdown => HasMarkdown ? Content : null;
     public bool HasReasoning => !string.IsNullOrWhiteSpace(Raw.Reasoning);
-    public bool CanFork => !Raw.IsPartial && !HasCalls && !IsTool && (!IsUser || Raw.IsRequest);
+    public bool CanReuse => IsUser && shell.HasComposer;
+    public bool CanFork => !shell.MobileChat && !Raw.IsPartial && !HasCalls && !IsTool && (!IsUser || Raw.IsRequest);
     public bool Interrupted => Raw.IsPartial && !shell.Busy;
     public string Content => EvictionIndex.VisibleText(Raw);
     public string AttachmentNames => string.Join(" · ", Raw.Attachments?.Select(a => a.Name) ?? []);

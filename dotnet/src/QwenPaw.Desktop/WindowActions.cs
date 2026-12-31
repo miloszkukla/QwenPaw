@@ -31,7 +31,7 @@ public sealed class WindowActions(Window owner) : IWindowActions
     }
 
     public static async Task<bool> DialogAsync(Window owner, string title, Control body, string verb, bool defaultAction = false,
-        Action? validate = null)
+        Action? validate = null, CancellationToken token = default)
     {
         var dialog = new Window
         {
@@ -70,6 +70,11 @@ public sealed class WindowActions(Window owner) : IWindowActions
         {
             Margin = new Thickness(24), Children = { titleBlock, buttons, feedback, scroll }
         };
+        token.ThrowIfCancellationRequested();
+        using var pending = token.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (dialog.IsVisible) dialog.Close(false);
+        }));
         return await dialog.ShowDialog<bool>(owner);
     }
 

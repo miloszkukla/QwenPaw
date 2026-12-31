@@ -95,6 +95,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["chat", .. var chat]:
                 await ChatAsync([.. chat]);
                 return;
+            case ["mobile", .. var mobile]:
+                await MobileAsync(mobile);
+                return;
             case ["goal" or "mission", ..]:
                 await LoopAsync([.. args]);
                 return;
@@ -266,6 +269,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         auth mcp <id> status|logout|login [--client <id>|--register] [--issuer <url>] [--scope <scopes>]
         tui [--resume <chat id>]                      Open the full-screen terminal
         hub help                                     Trusted loopback team service
+        mobile status | enroll <name> | bind | login | logout | revoke --confirm
+        mobile new <provider> [name] | list | connect <mobile-chat-id>
         chat --browser-origin <origin> [--browser-executable <path>] [--show-browser] [prompt]
         embeddings show | check | off
         embeddings set <backend> <url> <model> <dimensions> [--key-env <name>] [--send-dimensions]

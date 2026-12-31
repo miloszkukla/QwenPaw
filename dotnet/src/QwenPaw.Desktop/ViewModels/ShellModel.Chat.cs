@@ -380,7 +380,7 @@ public sealed partial class ShellModel
     [RelayCommand]
     private void Fork(MessageModel item) => Guard(() =>
     {
-        if (Chat == null) return;
+        if (Chat == null || !item.CanFork) return;
         var child = Host.Store.Fork(Chat.Id, item.Id, "Fork of " + Chat.Name);
         SelectChat(child);
     });
@@ -395,6 +395,7 @@ public sealed partial class ShellModel
     [RelayCommand]
     private void Reuse(MessageModel item)
     {
+        if (!item.CanReuse) return;
         Draft = item.Content;
         FocusRequested?.Invoke();
     }

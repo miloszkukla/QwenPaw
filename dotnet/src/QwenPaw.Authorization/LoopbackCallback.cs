@@ -10,14 +10,16 @@ internal sealed class LoopbackCallback : IDisposable
 {
     private readonly TcpListener _listener;
     private readonly string _state;
-    private readonly OAuthServer _server;
+    private readonly Uri _issuer;
+    private readonly bool _requireIssuer;
     private readonly bool _router;
     internal Uri Address { get; }
 
     internal LoopbackCallback(OAuthContext context, OAuthServer server, string state)
     {
         _state = state;
-        _server = server;
+        _issuer = server.Issuer;
+        _requireIssuer = server.RequireIssuerResponse;
         _router = context.IsRouter;
         int port = context.Options.CallbackPort;
         try { _listener = Listen(IPAddress.Loopback, port); }
@@ -32,7 +34,15 @@ internal sealed class LoopbackCallback : IDisposable
         Address = new Uri("http://" + _listener.LocalEndpoint + path);
     }
 
-    private static TcpListener Listen(IPAddress ip, int port)
+    internal LoopbackCallback(TcpListener listener, Uri issuer, Uri address, string state)
+    {
+        _listener = listener;
+        _issuer = issuer;
+        Address = address;
+        _state = state;
+    }
+
+    internal static TcpListener Listen(IPAddress ip, int port)
     {
         var listener = new TcpListener(ip, port) { ExclusiveAddressUse = true };
         try
@@ -99,8 +109,8 @@ internal sealed class LoopbackCallback : IDisposable
             return false;
 
         if (fields.TryGetValue("iss", out var issuer))
-            return Uri.TryCreate(issuer, UriKind.Absolute, out var actual) && actual.AbsoluteUri == _server.Issuer.AbsoluteUri;
-        return !_server.RequireIssuerResponse;
+            return Uri.TryCreate(issuer, UriKind.Absolute, out var actual) && actual.AbsoluteUri == _issuer.AbsoluteUri;
+        return !_requireIssuer;
     }
 
     private async Task<Dictionary<string, string>?> RequestAsync(NetworkStream stream, CancellationToken token)
