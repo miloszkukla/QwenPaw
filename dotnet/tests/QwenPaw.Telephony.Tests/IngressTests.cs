@@ -46,6 +46,51 @@ public sealed class IngressTests
 
     private sealed record Duplex(PipeReader Input, PipeWriter Output) : IDuplexPipe;
 
+    // DefaultConnectionContext queues cancellation on the thread pool. The in-memory
+    // transport can be disposed before that callback runs, so own and drain the signal.
+    private sealed class MemoryConnection : DefaultConnectionContext
+    {
+        private readonly CancellationTokenSource _closed = new();
+        private readonly Lock _gate = new();
+        private Task? _closing;
+
+        internal MemoryConnection(IDuplexPipe transport, IDuplexPipe application)
+            : base(Guid.NewGuid().ToString("N"), transport, application) => ConnectionClosed = _closed.Token;
+
+        public override void Abort(ConnectionAbortedException abortReason)
+        {
+            lock (_gate) _closing ??= _closed.CancelAsync();
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            Task closing;
+            lock (_gate) closing = _closing ??= _closed.CancelAsync();
+            try { await closing; }
+            finally
+            {
+                _closed.Dispose();
+                await base.DisposeAsync();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DisposingTheInMemoryTransportWaitsForConnectionCancellation()
+    {
+        var input = new Pipe();
+        var output = new Pipe();
+        var connection = new MemoryConnection(new Duplex(input.Reader, output.Writer), new Duplex(output.Reader, input.Writer));
+        var closed = connection.ConnectionClosed;
+        var callback = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = closed.Register(() => callback.TrySetResult());
+        connection.Abort(new ConnectionAbortedException());
+        await connection.DisposeAsync();
+        Assert.True(closed.IsCancellationRequested);
+        Assert.True(callback.Task.IsCompletedSuccessfully);
+        connection.Abort(new ConnectionAbortedException());
+    }
+
     private sealed class MemoryTransport : IConnectionListenerFactory, IConnectionListener
     {
         private readonly Channel<ConnectionContext> _connections = Channel.CreateUnbounded<ConnectionContext>();
@@ -77,8 +122,7 @@ public sealed class IngressTests
         {
             var input = new Pipe();
             var output = new Pipe();
-            var connection = new DefaultConnectionContext(Guid.NewGuid().ToString("N"),
-                new Duplex(input.Reader, output.Writer), new Duplex(output.Reader, input.Writer))
+            var connection = new MemoryConnection(new Duplex(input.Reader, output.Writer), new Duplex(output.Reader, input.Writer))
             {
                 LocalEndPoint = EndPoint,
                 RemoteEndPoint = new IPEndPoint(from, 45000)
