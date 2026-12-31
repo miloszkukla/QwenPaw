@@ -305,21 +305,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 foreach (var name in tools.Keys.Where(name => !allowed.Contains(name)).ToArray()) tools.Remove(name);
             var activeProvider = provider;
 
-            void Usage(TokenUsage usage, ProviderProfile billedProvider, string purpose)
-            {
-                var previous = run.Snapshot.Info;
-                var counts = previous.Usage ?? new();
-                var updated = previous with
-                {
-                    ProviderId = activeProvider.Id, Model = activeProvider.Model,
-                    UsageSlices = [.. previous.UsageSlices ?? [], new(billedProvider.Id, billedProvider.Model, purpose,
-                        usage, DateTimeOffset.UtcNow)],
-                    Usage = new(checked(counts.InputTokens + usage.InputTokens),
-                        checked(counts.OutputTokens + usage.OutputTokens), checked(counts.CachedTokens + usage.CachedTokens))
-                };
-                _store.SaveRun(updated);
-                run.Update(s => s with { Info = updated });
-            }
+            void Usage(TokenUsage usage, ProviderProfile billedProvider, string purpose) =>
+                RecordUsage(run, activeProvider, billedProvider, usage, purpose);
 
             void DecisionCost(TokenUsage? cost, string purpose)
             {
@@ -612,6 +599,23 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 run.Finish(info);
             }
         }
+    }
+
+    private void RecordUsage(LiveRun run, ProviderProfile activeProvider, ProviderProfile billedProvider,
+        TokenUsage usage, string purpose)
+    {
+        var previous = run.Snapshot.Info;
+        var counts = previous.Usage ?? new();
+        var updated = previous with
+        {
+            ProviderId = activeProvider.Id, Model = activeProvider.Model,
+            UsageSlices = [.. previous.UsageSlices ?? [], new(billedProvider.Id, billedProvider.Model, purpose,
+                usage, DateTimeOffset.UtcNow)],
+            Usage = new(checked(counts.InputTokens + usage.InputTokens),
+                checked(counts.OutputTokens + usage.OutputTokens), checked(counts.CachedTokens + usage.CachedTokens))
+        };
+        _store.SaveRun(updated);
+        run.Update(s => s with { Info = updated });
     }
 
     private IEnumerable<ToolBinding> NativeTools(ChatSpec chat, AgentProfile agent, RunOptions options)

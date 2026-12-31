@@ -150,6 +150,8 @@
                                             <Button Classes="nav" Tag="mission" Click="SelectMode" Content="Plan a mission" />
                                             <Button Classes="nav" Tag="advisor" Click="SelectMode" Content="Ask with Advisor" />
                                             <Button Classes="nav" Tag="skills" Click="SelectMode" Content="Choose a skill" />
+                                            <Button Classes="nav" Tag="computer" Click="SelectMode" Content="Use this computer"
+                                                    IsVisible="{Binding CanUseComputer}" />
                                             <Border Classes="rule" />
                                             <Button Classes="nav" Tag="loops" Click="SelectMode" Content="Progress and review" />
                                         </StackPanel>

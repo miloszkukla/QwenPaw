@@ -410,6 +410,43 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task ComputerControlStartsDisabledAndReportsUnsupportedHostsWithoutOfferingSetup()
+    {
+        await WithWindowAsync(async (window, _) =>
+        {
+            Assert.False(window.Model.CanUseComputer);
+            window.Model.Navigate("Connections");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.Content?.ToString() == text && b.IsEffectivelyVisible);
+            await UntilAsync(() => Find("Computer") != null);
+            Find("Computer")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.GetVisualDescendants().OfType<TextBlock>()
+                .Any(b => b.Text == "Computer use" && b.IsEffectivelyVisible));
+            Assert.Equal(ComputerUse.ComputerUseController.PlatformSupported, Find("Enable for this session") != null);
+            Assert.False(window.Model.CanUseComputer);
+        });
+    }
+
+    [AvaloniaFact]
+    public async Task DesktopApprovalShowsTheExactRequestAndCancellingClosesItWithoutConsent()
+    {
+        await WithWindowAsync(async (window, _) =>
+        {
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            const string text = "Observation · Sample window 731";
+            var answer = Task.Run(() => window.Model.Actions.ReviewDesktopAsync("Allow this application once?", text,
+                stop.Token), TestContext.Current.CancellationToken);
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var prompt = Assert.Single(window.OwnedWindows.OfType<Window>());
+            await UntilAsync(() => prompt.GetVisualDescendants().OfType<SelectableTextBlock>().Any(b => b.Text == text));
+            Assert.DoesNotContain(prompt.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
+            await stop.CancelAsync();
+            await UntilAsync(() => answer.IsCompleted && window.OwnedWindows.Count == 0);
+            Assert.False(await answer);
+        });
+    }
+
+    [AvaloniaFact]
     public async Task ApprovedDeliveryAppearsInTheActiveChatAndTheOwnerCanRemoveOnlyTheCopy()
     {
         var loop = new MockLoop { Call = new("report", "send_file_to_user", """{"file_path":"totals.md"}""") };

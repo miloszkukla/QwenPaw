@@ -245,19 +245,24 @@ public sealed partial class ShellModel
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
                 new RunOptions(VisualEffort: worker == Provider.Id ? VisualMode : null);
             var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
-            _drafts.Remove(key);
-            Draft = "";
-            Attachments.Clear();
-            _run = run;
-            Busy = true;
-            Status = "Preparing context…";
-            Host.Store.SetSetting("last-chat:" + Agent.Id, Chat.Id);
-            ShowArchived = false;
-            Refresh();
-            LoadMessages();
-            ScrollRequested?.Invoke(true);
-            Observe(run);
+            ShowStartedTurn(key, run);
         });
+    }
+
+    private void ShowStartedTurn(string key, LiveRun run)
+    {
+        _drafts.Remove(key);
+        Draft = "";
+        Attachments.Clear();
+        _run = run;
+        Busy = true;
+        Status = "Preparing context…";
+        Host.Store.SetSetting("last-chat:" + Agent.Id, run.Snapshot.Info.ChatId);
+        ShowArchived = false;
+        Refresh();
+        LoadMessages();
+        ScrollRequested?.Invoke(true);
+        Observe(run);
     }
 
     private void Observe(LiveRun run)

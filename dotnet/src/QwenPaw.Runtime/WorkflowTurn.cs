@@ -8,6 +8,7 @@ public delegate Task<string> RunWorkflow(WorkflowTurn turn, CancellationToken to
 public sealed class WorkflowTurn
 {
     private readonly LiveRun _parent;
+    internal LiveRun Parent => _parent;
     public ChatSpec Chat { get; }
     public ProviderProfile Provider { get; }
 

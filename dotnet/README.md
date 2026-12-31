@@ -84,6 +84,14 @@ In the terminal, repeat `--trust-acp` to select multiple runners. The named [ACP
 
 Sessions are scoped to one local chat. You can start, message, check status, answer a single permission request, cancel or close. Archiving or deleting the chat closes its runners. Disconnecting or exiting shuts down the agent’s pool. The app remembers definitions locally and forgets trust on exit. Profile transfers omit both.
 
+### Computer use
+
+On Windows and macOS, **Connections → Computer** can enable the optional [native desktop helper](src/QwenPaw.ComputerUse/README.md) for this app session. Supply the executable and a trusted release SHA-256, then enable the selected agent separately. The [helper source](../console/src-tauri/src/bin/qwenpaw-computer-use-helper.rs) is part of the upstream checkout. The .NET portable archives do not include this separate executable. This feature is unavailable on Linux.
+
+Choose an image-capable model and **Chat → Task mode → Use this computer**. Check the task and model, then approve each action and application locally. Application discovery can share names and paths. Observations can send window content and screenshots. Reject sensitive tasks. Launching applications and saving permanent application grants are unavailable. Stop or leave the active chat to end a task. Already delivered input can still have effects.
+
+Only the selected model receives this task. There is no model fallback, ordinary tool catalog, previous conversation, automatic memory or background delegation. The request, visible final answer and usage remain in the chat. Intermediate desktop actions and observations stay in memory during the task. This cannot prevent an external model from retaining submitted data or quoting it in an answer.
+
 ### Tool batches
 
 Enable **Allow tool batches** in **Goals and missions** or use `loop batches on`. In full local chats, the model can run a sequence of tools with one `run_tool_batch` call. Supply actions inline or save a [workflow](src/QwenPaw.Batch/README.md) as a workspace JSON file. The file is read through the normal guarded `read_file` tool. Batches are off by default.

@@ -6,6 +6,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using QwenPaw.Core;
 using QwenPaw.Desktop.ViewModels;
 using QwenPaw.Host;
@@ -16,6 +17,21 @@ public sealed class WindowActions(Window owner) : IWindowActions
 {
     public Task<bool> ConfirmAsync(string title, string message, string confirm) =>
         DialogAsync(owner, title, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, confirm);
+
+    public async Task<bool> ReviewDesktopAsync(string title, string details, CancellationToken token)
+    {
+        bool approved = false;
+        await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (!owner.IsVisible) return;
+            approved = await DialogAsync(owner, title, new SelectableTextBlock
+            {
+                Text = details, TextWrapping = TextWrapping.Wrap
+            }, "Allow once", token: token);
+        });
+        return approved && !token.IsCancellationRequested;
+    }
 
     public async Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false)
     {

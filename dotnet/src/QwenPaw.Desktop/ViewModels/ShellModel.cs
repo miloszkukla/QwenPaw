@@ -11,6 +11,7 @@ namespace QwenPaw.Desktop.ViewModels;
 public interface IWindowActions
 {
     Task<bool> ConfirmAsync(string title, string message, string confirm);
+    Task<bool> ReviewDesktopAsync(string title, string details, CancellationToken token);
     Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false);
     Task CopyAsync(string text);
     Task<IReadOnlyList<Attachment>> PickFilesAsync();
@@ -196,7 +197,26 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Changed(nameof(CanSend), nameof(ShowSkillOnly), nameof(HasChatExtras));
     }
     partial void OnNoticeChanged(string? value) => Changed(nameof(HasNotice));
-    partial void OnPageChanged(string value) => Changed(nameof(InChat), nameof(Header));
+    partial void OnPageChanged(string value)
+    {
+        if (value != "Chat") Computer?.Stop();
+        Changed(nameof(InChat), nameof(Header));
+    }
+
+    partial void OnChatChanged(ChatSpec? oldValue, ChatSpec? newValue)
+    {
+        if (oldValue?.Id != newValue?.Id || newValue?.Archived == true) Computer?.Stop();
+    }
+
+    partial void OnAgentChanged(AgentProfile oldValue, AgentProfile newValue)
+    {
+        if (oldValue?.Id != newValue.Id) Computer?.EnableAgent(null);
+    }
+
+    partial void OnProviderChanged(ProviderProfile oldValue, ProviderProfile newValue)
+    {
+        if (oldValue?.Id != newValue.Id) Computer?.Stop();
+    }
     partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus));
     partial void OnPendingToolChanged(ForegroundTool? value) => OnPropertyChanged(nameof(MoveTime));
     partial void OnStatusChanged(string? value) => Changed(nameof(HasStatus));
@@ -213,7 +233,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         UpdateSidebar();
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(LocalConversation), nameof(HasReceived),
-            nameof(PinLabel), nameof(ArchiveLabel),
+            nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer),
             nameof(MobileChat), nameof(HasComposer), nameof(Welcome),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
             nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));
@@ -337,6 +357,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _lifetime.Cancel();
+        if (Computer != null) _ = CloseComputerAsync();
         _search?.Dispose();
         _lifetime.Dispose();
     }

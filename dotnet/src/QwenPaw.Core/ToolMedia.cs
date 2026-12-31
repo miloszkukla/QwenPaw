@@ -38,7 +38,8 @@ public static class ToolMedia
             // Keep every tool response next to its siblings. A protocol may reject user content between them.
             var output = message with { Attachments = null };
             if (request >= 0 && i > request && !message.IsError && !message.IsPartial &&
-                message.ToolName is "view_image" or "view_audio" or "view_video" or "recall_history" or "run_tool_batch" &&
+                (message.ToolName is "view_image" or "view_audio" or "view_video" or "recall_history" or "run_tool_batch" ||
+                    message is { ToolName: "computer_use", ContextTag: "desktop_observation" }) &&
                 calls?.Any(c => c.Id == message.ToolCallId && c.Name == message.ToolName) == true)
             {
                 var files = new List<Attachment>();

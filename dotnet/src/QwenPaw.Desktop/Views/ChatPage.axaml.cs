@@ -110,6 +110,7 @@ public partial class ChatPage : UserControl
         if (sender is not Button { Tag: string mode } || _model == null) return;
         if (mode == "loops") _model.Navigate("Goals and missions");
         else if (mode == "skills") _model.Navigate("Skills");
+        else if (mode == "computer") _model.ComputerTaskCommand.Execute(null);
         else _model.PrepareMode(mode);
     }
 

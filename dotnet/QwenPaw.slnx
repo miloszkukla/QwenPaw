@@ -10,6 +10,7 @@
     <Project Path="src/QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
     <Project Path="src/QwenPaw.Cli/QwenPaw.Cli.csproj" />
     <Project Path="src/QwenPaw.Coding/QwenPaw.Coding.csproj" />
+    <Project Path="src/QwenPaw.ComputerUse/QwenPaw.ComputerUse.csproj" />
     <Project Path="src/QwenPaw.Core/QwenPaw.Core.csproj" />
     <Project Path="src/QwenPaw.Creative/QwenPaw.Creative.csproj" />
     <Project Path="src/QwenPaw.Creator/QwenPaw.Creator.csproj" />
@@ -61,6 +62,7 @@
     <Project Path="tests/QwenPaw.Channels.Tests/QwenPaw.Channels.Tests.csproj" />
     <Project Path="tests/QwenPaw.Checkpoints.Tests/QwenPaw.Checkpoints.Tests.csproj" />
     <Project Path="tests/QwenPaw.Coding.Tests/QwenPaw.Coding.Tests.csproj" />
+    <Project Path="tests/QwenPaw.ComputerUse.Tests/QwenPaw.ComputerUse.Tests.csproj" />
     <Project Path="tests/QwenPaw.Creative.Tests/QwenPaw.Creative.Tests.csproj" />
     <Project Path="tests/QwenPaw.Creator.Tests/QwenPaw.Creator.Tests.csproj" />
     <Project Path="tests/QwenPaw.Data.Tests/QwenPaw.Data.Tests.csproj" />
