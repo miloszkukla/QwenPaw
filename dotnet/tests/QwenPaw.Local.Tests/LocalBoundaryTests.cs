@@ -33,6 +33,56 @@ public sealed class LocalBoundaryTests : IDisposable
     }
 
     [Fact]
+    public async Task ServerSurvivesItsCallersThreadRetiringOnLinux()
+    {
+        if (!OperatingSystem.IsLinux() || !File.Exists("/usr/bin/setpriv"))
+            return;
+
+        var start = new ProcessStartInfo("/usr/bin/setpriv")
+        {
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            ArgumentList =
+            {
+                "--pdeathsig=TERM", "--", "/bin/sh", "-c",
+                "echo ready; read -r line && echo alive"
+            }
+        };
+        using var server = new Process { StartInfo = start };
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<Task>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var retire = new ManualResetEventSlim();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var caller = new Thread(() =>
+        {
+            started.SetResult(LocalModelServer.StartChildAsync(server, exited.Task));
+            retire.Wait(TimeSpan.FromSeconds(10));
+        }) { IsBackground = true };
+        var launch = started.Task.Unwrap();
+        caller.Start();
+        try
+        {
+            await launch.WaitAsync(timeout.Token);
+            // The marker proves setpriv has already armed the signal when the caller exits.
+            Assert.Equal("ready", await server.StandardOutput.ReadLineAsync(timeout.Token));
+            retire.Set();
+            Assert.True(caller.Join(TimeSpan.FromSeconds(3)));
+            await server.StandardInput.WriteLineAsync("continue");
+            Assert.Equal("alive", await server.StandardOutput.ReadLineAsync(timeout.Token));
+            await server.WaitForExitAsync(timeout.Token);
+            Assert.Equal(0, server.ExitCode);
+        }
+        finally
+        {
+            retire.Set();
+            if (launch.IsCompletedSuccessfully && !server.HasExited)
+                server.Kill(entireProcessTree: true);
+            exited.TrySetResult();
+        }
+    }
+
+    [Fact]
     public async Task StartupCancellationReapsTheChild()
     {
         if (OperatingSystem.IsWindows())

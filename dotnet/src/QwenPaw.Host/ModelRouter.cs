@@ -1,0 +1,104 @@
+using System.Runtime.CompilerServices;
+using QwenPaw.Core;
+using QwenPaw.Harness;
+using QwenPaw.Local;
+using QwenPaw.Providers;
+
+namespace QwenPaw.Host;
+
+public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
+{
+    private readonly CodexLoop _codex = new();
+    private readonly SemaphoreSlim _start = new(1, 1);
+    private readonly HttpClient _http = new(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        ConnectTimeout = TimeSpan.FromSeconds(30),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(10)
+    }) { Timeout = TimeSpan.FromMinutes(10) };
+    private readonly HttpClient _downloads = new() { Timeout = TimeSpan.FromHours(2) };
+    private readonly AgentLoop _remote;
+    private readonly LocalModelFiles? _custom;
+    private LocalModelServer? _server;
+    private bool _disposed;
+
+    public static ProviderProfile Local { get; } = new("qwenpaw-local", "QwenPaw Local", ProviderKind.OpenAI,
+        "local://qwenpaw", "QwenPaw-Flash-2B", MaxTokens: 1024, ContextSize: 8192);
+    public static ProviderProfile Codex { get; } = new("codex", "Codex", ProviderKind.Codex,
+        "codex://local", "gpt-6.3-astra", MaxTokens: 8192, ContextSize: 128000, ReasoningEffort: "max",
+        ServiceTier: "fast");
+    public static IReadOnlyList<ProviderProfile> Templates { get; } = [Local, Codex, .. ProviderCatalog.Presets];
+
+    public LocalModelInstaller Installer { get; }
+    public bool IsReady => _custom != null
+        ? File.Exists(_custom.ServerPath) && File.Exists(_custom.ModelPath)
+        : Installer.IsInstalled;
+    public bool IsRunning => _server?.IsRunning == true;
+    public bool HasCustomFiles => _custom != null;
+
+    public ModelRouter(string root, LocalModelFiles? custom = null)
+    {
+        _remote = new(_http);
+        Installer = new(Path.Combine(root, "models"), _downloads);
+        _custom = custom;
+        if (_custom is null && Environment.GetEnvironmentVariable("QWENPAW_LLAMA_SERVER") is { Length: > 0 } server &&
+            Environment.GetEnvironmentVariable("QWENPAW_GGUF") is { Length: > 0 } model)
+            _custom = new(server, model);
+    }
+
+    private async Task<ProviderProfile> ResolveAsync(ProviderProfile profile, CancellationToken ct)
+    {
+        if (profile.Id != Local.Id) return profile;
+        if (!IsReady) throw new InvalidOperationException(
+            "Install QwenPaw-Flash in Models or choose a configured provider before sending.");
+        await _start.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (!IsRunning)
+            {
+                if (_server != null) await _server.DisposeAsync().ConfigureAwait(false);
+                _server = await LocalModelServer.StartAsync(_custom ?? Installer.Location, new(profile.Model,
+                    profile.ContextSize, profile.MaxTokens), ct).ConfigureAwait(false);
+            }
+            return _server!.Profile with { Temperature = profile.Temperature };
+        }
+        finally { _start.Release(); }
+    }
+
+    public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        if (request.Provider.Id == Local.Id && !IsRunning)
+            yield return new(TurnEventKind.Status, "Starting the local model…");
+        var profile = await ResolveAsync(request.Provider, cancellationToken).ConfigureAwait(false);
+        IAgentLoop transport = profile.Kind == ProviderKind.Codex ? _codex : _remote;
+        if (request.Fallback?.Kind == ProviderKind.Codex || profile.Kind == ProviderKind.Codex && request.Fallback != null)
+            throw new InvalidOperationException("Codex uses a separate login. Select it directly without an HTTP fallback.");
+        var fallback = request.Fallback;
+        if (fallback?.Id == Local.Id)
+            fallback = IsReady ? await ResolveAsync(fallback, cancellationToken).ConfigureAwait(false) : null;
+        var turn = request with { Provider = profile, Fallback = fallback };
+        await foreach (var ev in transport.RunAsync(turn, execute, cancellationToken).ConfigureAwait(false))
+            yield return ev;
+    }
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken = default) =>
+        provider.Id == Local.Id ? Task.FromResult<IReadOnlyList<string>>([provider.Model]) :
+        provider.Kind == ProviderKind.Codex ? _codex.ListModelsAsync(provider, cancellationToken) :
+        _remote.ListModelsAsync(provider, cancellationToken);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _start.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _disposed = true;
+            if (_server != null) await _server.DisposeAsync().ConfigureAwait(false);
+            _downloads.Dispose();
+            _http.Dispose();
+        }
+        finally { _start.Release(); }
+    }
+}

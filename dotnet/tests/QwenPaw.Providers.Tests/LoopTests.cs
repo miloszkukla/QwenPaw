@@ -258,4 +258,17 @@ public sealed class LoopTests
         Assert.DoesNotContain(events, e => e.Kind == TurnEventKind.Message);
         Assert.Single(handler.Requests);
     }
+
+    [Fact]
+    public void CpuPrefillBudgetAppliesOnlyToTheManagedLocalSession()
+    {
+        using var session = new LoopbackCredential(45678, "test-secret");
+        var local = Qwen with { BaseUrl = "http://127.0.0.1:45678/v1", KeyVariable = session.Name };
+        var endpoint = Endpoint.For(local);
+        Assert.Equal(Timeout.InfiniteTimeSpan, LoopbackCredential.Resolve(endpoint).Timeout);
+        Assert.Equal(TimeSpan.FromMinutes(5), endpoint.HeaderTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(2), Endpoint.For(local with { KeyVariable = null }).HeaderTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(2), Endpoint.For(Qwen).HeaderTimeout);
+        Assert.Throws<ProviderException>(() => LoopbackCredential.Resolve(Endpoint.For(local with { BaseUrl = Qwen.BaseUrl })));
+    }
 }

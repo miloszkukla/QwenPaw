@@ -37,6 +37,11 @@ internal sealed record Endpoint(ProviderProfile Profile, ProviderKind Protocol, 
         return new(profile, protocol, root);
     }
 
+    private bool ManagedLocal => Profile.KeyVariable?.StartsWith(LoopbackCredential.Prefix, StringComparison.Ordinal) == true;
+
+    // llama-server may evaluate the entire conversation on the CPU before sending headers.
+    internal TimeSpan HeaderTimeout => TimeSpan.FromMinutes(ManagedLocal ? 5 : 2);
+
     private string ChatPath => Protocol switch
     {
         ProviderKind.OpenAI => "/chat/completions",
@@ -69,7 +74,7 @@ internal sealed record Endpoint(ProviderProfile Profile, ProviderKind Protocol, 
         if (Protocol == ProviderKind.Anthropic)
             request.Headers.Add("anthropic-version", "2023-06-01");
 
-        if (Profile.KeyVariable?.StartsWith(LoopbackCredential.Prefix, StringComparison.Ordinal) == true)
+        if (ManagedLocal)
             client = LoopbackCredential.Resolve(this);
         else if (!string.IsNullOrEmpty(Profile.KeyVariable))
         {

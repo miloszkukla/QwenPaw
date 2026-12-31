@@ -4,7 +4,13 @@ using System.Text.Json.Nodes;
 namespace QwenPaw.Workspace;
 
 /// <summary>Package provenance is kept out of the model-visible instructions.</summary>
-public sealed record SkillOrigin(string Source, string Slug, string Version, string Sha256, string Revision);
+public sealed record SkillOrigin(string Source, string Slug, string Version, string Sha256, string Revision)
+{
+    // A publisher may change the version or the ZIP while keeping SKILL.md identical.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string PackageRevision => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes($"{Source}\0{Slug}\0{Version}\0{Sha256}\0{Revision}")));
+}
 
 public sealed partial class WorkspaceService
 {
@@ -25,7 +31,22 @@ public sealed partial class WorkspaceService
     public SkillOrigin? GetSkillOrigin(string name)
     {
         CheckSkillName(name);
-        var entry = ReadManifest()["skills"]![name] as JsonObject;
+        return Origin(ReadManifest()["skills"]![name] as JsonObject);
+    }
+
+    public IReadOnlyDictionary<string, SkillOrigin> GetSkillOrigins()
+    {
+        var result = new Dictionary<string, SkillOrigin>();
+        foreach (var (name, entry) in ReadManifest()["skills"]!.AsObject())
+        {
+            if (Origin(entry as JsonObject) is { } origin)
+                result.Add(name, origin);
+        }
+        return result;
+    }
+
+    private static SkillOrigin? Origin(JsonObject? entry)
+    {
         try
         {
             if (entry?["package"] is JsonObject node && node.Deserialize<SkillOrigin>() is
@@ -51,15 +72,23 @@ public sealed partial class WorkspaceService
                 if (skills.Any(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidOperationException("A skill with this name is already registered.");
                 using var folder = new WorkspacePath(Root, "skills", skills: true);
-                if (Directory.Exists(folder.FullName) && Directory.EnumerateFileSystemEntries(folder.FullName)
-                    .Any(path => Path.GetFileName(path).Equals(name, StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidOperationException("A skill directory already uses this name.");
+                if (Directory.Exists(folder.FullName))
+                {
+                    int directories = 0;
+                    foreach (var path in Directory.EnumerateFileSystemEntries(folder.FullName))
+                    {
+                        if (Path.GetFileName(path).Equals(name, StringComparison.OrdinalIgnoreCase))
+                            throw new InvalidOperationException("A skill directory already uses this name.");
+                        if (Directory.Exists(path) && ++directories >= 256)
+                            throw new InvalidOperationException("This workspace already has 256 skill directories.");
+                    }
+                }
             }
             else
             {
                 var old = GetSkillOrigin(name);
                 if (old == null || old.Source != package.Source || old.Slug != package.Slug ||
-                    old.Revision != expectedRevision || Source(name).Digest != expectedRevision)
+                    old.PackageRevision != expectedRevision || Source(name).Digest != old.Revision)
                     throw new InvalidOperationException("The installed source or contents changed. Review the package again.");
             }
 
@@ -92,7 +121,7 @@ public sealed partial class WorkspaceService
         lock (Writer)
         {
             var origin = GetSkillOrigin(name);
-            if (origin == null || origin.Revision != expectedRevision || Source(name).Digest != expectedRevision)
+            if (origin == null || origin.PackageRevision != expectedRevision || Source(name).Digest != origin.Revision)
                 throw new InvalidOperationException("Only an unchanged installed package can be removed through the market.");
             DeleteSkill(name);
         }

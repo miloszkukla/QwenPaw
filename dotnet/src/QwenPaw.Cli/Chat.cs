@@ -1,0 +1,194 @@
+using System.Globalization;
+using QwenPaw.Core;
+using QwenPaw.Host;
+using QwenPaw.Scroll;
+
+namespace QwenPaw.Cli;
+
+public sealed partial class Program
+{
+    private async Task ChatAsync(List<string> args)
+    {
+        var id = Option(args, "--chat");
+        var provider = Option(args, "--provider");
+        if (provider != null) host.Provider(provider);
+        var chat = id != null ? host.Chat(id) : host.CreateChat(Agent.Id, providerId: provider);
+        if (id != null && provider != null && chat.ProviderId != provider)
+            Store.SaveChat(chat = chat with { ProviderId = provider });
+        Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
+        while (Option(args, "--trust-mcp") is { } name)
+        {
+            var spec = host.Connectors(chat.AgentId).SingleOrDefault(c => c.Name == name)
+                ?? throw new ArgumentException("Unknown MCP server.");
+            await host.ConnectAsync(chat.AgentId, spec, token);
+        }
+        var files = new List<Attachment>();
+        while (Option(args, "--attach") is { } path)
+        {
+            await using var file = File.OpenRead(path);
+            files.Add(await PawHost.AttachmentAsync(path, file, token));
+        }
+        if (args.Count > 0 || files.Count > 0)
+        {
+            await SendAsync(chat, string.Join(" ", args), files.Count == 0 ? null : [.. files]);
+            return;
+        }
+
+        if (!Console.IsInputRedirected)
+            Console.Error.WriteLine("Type /help for commands, /new for a new conversation or /exit to quit.");
+        while (!token.IsCancellationRequested)
+        {
+            if (!Console.IsInputRedirected) Console.Write("› ");
+            var input = await Console.In.ReadLineAsync(token);
+            if (input is null or "/exit" or "/quit") break;
+            if (string.IsNullOrWhiteSpace(input)) continue;
+            if (input == "/new")
+            {
+                chat = host.CreateChat(chat.AgentId, providerId: chat.ProviderId);
+                Console.Error.WriteLine($"Chat {chat.Id}");
+                continue;
+            }
+            await SendAsync(chat, input, null);
+        }
+    }
+
+    private async Task SendAsync(ChatSpec chat, string prompt, Attachment[]? files)
+    {
+        if (files == null && await host.ChatCommandAsync(chat, prompt, token) is { } command)
+        {
+            Print(command);
+            return;
+        }
+        var run = host.Runtime.Start(chat.Id, prompt, files, new(Interactive: !Console.IsInputRedirected));
+        using var cancel = token.Register(() => host.Runtime.Stop(chat.Id, run.Snapshot.Info.Id));
+        int seen = 0;
+        var written = new Dictionary<string, int>();
+        var asked = new HashSet<string>();
+
+        void Stream(ChatMessage item)
+        {
+            if (item.Role != Role.Assistant) return;
+            var text = EvictionIndex.VisibleText(item);
+            int length = written.GetValueOrDefault(item.Id);
+            if (text.Length > length) Console.Write(Clean(text[length..]));
+            if (!item.IsPartial && text.Length != 0) Console.WriteLine();
+            written[item.Id] = text.Length;
+        }
+
+        await foreach (var state in run.WatchAsync())
+        {
+            if (state.Messages != seen || state.IsTerminal)
+            {
+                var history = Store.Messages(chat.Id, state.Info.Id, limit: 1001, oldestFirst: true);
+                foreach (var row in history.Where(r => r.Message.Role == Role.Assistant && !r.Message.IsPartial))
+                {
+                    if (written.GetValueOrDefault(row.Message.Id) == -1) continue;
+                    Stream(row.Message);
+                    written[row.Message.Id] = -1;
+                }
+                seen = state.Messages;
+            }
+            if (state.Partial != null && written.GetValueOrDefault(state.Partial.Id) != -1) Stream(state.Partial);
+            if (state.Approval is { } decision && asked.Add(decision.Id))
+            {
+                Console.Error.WriteLine($"\n{Clean(decision.Call.Name)}\n{Clean(decision.Call.Arguments)}");
+                Console.Error.Write("Allow this call once? [y/N] ");
+                var input = await Console.In.ReadLineAsync(token);
+                host.Tasks.Decide(decision, input?.Trim() is "y" or "Y" or "yes");
+            }
+        }
+        token.ThrowIfCancellationRequested();
+        var result = await run.Completion;
+        if (result.State != RunState.Completed)
+            throw new InvalidOperationException(result.Error ?? result.State.ToString());
+    }
+
+    private async Task ChatsAsync(string[] args)
+    {
+        switch (args)
+        {
+            case [] or ["list"] or ["list", "all"]:
+                Json(Store.Chats(Agent.Id, args.Length > 1));
+                return;
+            case ["search", .. var words] when words.Length > 0:
+                Json(Store.Search(Agent.Id, string.Join(" ", words)));
+                return;
+            case ["show", var id]:
+                Print(host.ExportChat(id));
+                return;
+            case ["export", var id, var path]:
+                var content = host.ExportChat(id, path.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+                await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+                await using (var output = new StreamWriter(stream))
+                    await output.WriteAsync(content.AsMemory(), token);
+                Print(Path.GetFullPath(path));
+                return;
+            case ["delete", var id, "--confirm"]:
+                Store.DeleteChat(host.Chat(id).Id);
+                return;
+            case ["fork", var id, var number, .. var title]:
+                var seq = long.Parse(number, CultureInfo.InvariantCulture);
+                var row = Store.Rows(id, seq, seq).SingleOrDefault() ?? throw new ArgumentException("Sequence not found.");
+                Json(Store.Fork(id, row.Message.Id, title.Length == 0 ? "Fork of " + host.Chat(id).Name : string.Join(" ", title)));
+                return;
+            case [var action, var id, .. var tail]:
+                var chat = host.Chat(id);
+                chat = action switch
+                {
+                    "archive" or "restore" => chat with { Archived = action == "archive" },
+                    "pin" or "unpin" => chat with { Pinned = action == "pin" },
+                    "rename" when tail.Length > 0 => chat with { Name = string.Join(" ", tail) },
+                    _ => throw new ArgumentException("Check the chats command and arguments.")
+                };
+                Store.SaveChat(chat);
+                Json(chat);
+                return;
+            default: throw new ArgumentException("See qwenpaw help for chat management.");
+        }
+    }
+
+    private void History(string id, string[] args)
+    {
+        var chat = host.Chat(id);
+        if (args.Length == 0)
+        {
+            Json(Store.Rows(id));
+            return;
+        }
+        var list = args.ToList();
+        var cursor = Option(list, "--cursor");
+        RecallQuery query = list.ToArray() switch
+        {
+            ["expand", var lo, var hi] => new("expand", long.Parse(lo), long.Parse(hi)),
+            ["search", .. var words] => new("search", Query: string.Join(" ", words)),
+            ["tool", var tool] => new("recall_tool", ToolCallId: tool),
+            ["sessions"] => new("sessions"),
+            _ => throw new ArgumentException("Use search, expand, tool or sessions.")
+        };
+        Print(new ScrollContextManager(Store, chat).Recall.Read(query with { Cursor = cursor }, token).ToString());
+    }
+
+    private static bool On(string value) => value switch
+    {
+        "on" => true, "off" => false, _ => throw new ArgumentException("Choose on or off.")
+    };
+
+    private void Scroll(string[] args)
+    {
+        var current = ScrollOptions.Load(Store, Agent.Id);
+        var options = args switch
+        {
+            [] => current,
+            [var value] => current with { Enabled = On(value) },
+            ["summaries", var value] => current with { GenerateSummaries = On(value) },
+            ["budget", var trigger, var reserve] => current with
+            {
+                TriggerRatio = double.Parse(trigger, CultureInfo.InvariantCulture),
+                ReserveRatio = double.Parse(reserve, CultureInfo.InvariantCulture)
+            },
+            _ => throw new ArgumentException("See qwenpaw help for Scroll settings.")
+        };
+        if (args.Length > 0) options.Save(Store, agentId);
+        Json(options);
+    }
+}

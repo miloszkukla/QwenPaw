@@ -1,0 +1,43 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QwenPaw.Api/QwenPaw.Api.csproj" />
+    <Project Path="src/QwenPaw.Channels/QwenPaw.Channels.csproj" />
+    <Project Path="src/QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
+    <Project Path="src/QwenPaw.Cli/QwenPaw.Cli.csproj" />
+    <Project Path="src/QwenPaw.Coding/QwenPaw.Coding.csproj" />
+    <Project Path="src/QwenPaw.Core/QwenPaw.Core.csproj" />
+    <Project Path="src/QwenPaw.Harness/QwenPaw.Harness.csproj" />
+    <Project Path="src/QwenPaw.Host/QwenPaw.Host.csproj" />
+    <Project Path="src/QwenPaw.Inbox/QwenPaw.Inbox.csproj" />
+    <Project Path="src/QwenPaw.Local/QwenPaw.Local.csproj" />
+    <Project Path="src/QwenPaw.Market/QwenPaw.Market.csproj" />
+    <Project Path="src/QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
+    <Project Path="src/QwenPaw.Memory/QwenPaw.Memory.csproj" />
+    <Project Path="src/QwenPaw.Providers/QwenPaw.Providers.csproj" />
+    <Project Path="src/QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
+    <Project Path="src/QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
+    <Project Path="src/QwenPaw.Scroll/QwenPaw.Scroll.csproj" />
+    <Project Path="src/QwenPaw.Storage/QwenPaw.Storage.csproj" />
+    <Project Path="src/QwenPaw.Web/QwenPaw.Web.csproj" />
+    <Project Path="src/QwenPaw.Workspace/QwenPaw.Workspace.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QwenPaw.Api.Tests/QwenPaw.Api.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Channels.Tests/QwenPaw.Channels.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Checkpoints.Tests/QwenPaw.Checkpoints.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Coding.Tests/QwenPaw.Coding.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Host.Tests/QwenPaw.Host.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Inbox.Tests/QwenPaw.Inbox.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Live/QwenPaw.Live.csproj" />
+    <Project Path="tests/QwenPaw.Local.Tests/QwenPaw.Local.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Market.Tests/QwenPaw.Market.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Mcp.Tests/QwenPaw.Mcp.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Memory.Tests/QwenPaw.Memory.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Providers.Tests/QwenPaw.Providers.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Runtime.Tests/QwenPaw.Runtime.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Scheduling.Tests/QwenPaw.Scheduling.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Storage.Tests/QwenPaw.Storage.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Web.Tests/QwenPaw.Web.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Workspace.Tests/QwenPaw.Workspace.Tests.csproj" />
+  </Folder>
+</Solution>

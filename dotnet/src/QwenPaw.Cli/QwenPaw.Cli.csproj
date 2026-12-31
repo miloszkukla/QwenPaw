@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>qwenpaw</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../QwenPaw.Api/QwenPaw.Api.csproj" />
+    <ProjectReference Include="../QwenPaw.Host/QwenPaw.Host.csproj" />
+    <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

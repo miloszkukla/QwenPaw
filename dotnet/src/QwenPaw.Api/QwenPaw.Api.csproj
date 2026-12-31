@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\QwenPaw.Storage\QwenPaw.Storage.csproj" />
+    <ProjectReference Include="..\QwenPaw.Runtime\QwenPaw.Runtime.csproj" />
+    <ProjectReference Include="..\QwenPaw.Workspace\QwenPaw.Workspace.csproj" />
+    <ProjectReference Include="..\QwenPaw.Scroll\QwenPaw.Scroll.csproj" />
+    <ProjectReference Include="..\QwenPaw.Inbox\QwenPaw.Inbox.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

@@ -1,3 +1,5 @@
+> **Native .NET 11 port** — [Build, run and test the C# edition](dotnet/README.md). The original upstream documentation follows.
+
 <div align="center">
 
 # QwenPaw

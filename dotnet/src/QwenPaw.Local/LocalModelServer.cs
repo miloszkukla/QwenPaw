@@ -12,7 +12,9 @@ namespace QwenPaw.Local;
 /// <summary>One isolated llama-server process with an ephemeral loopback port and credential.</summary>
 public sealed class LocalModelServer : IAsyncDisposable
 {
+    private const string ParentSignalTool = "/usr/bin/setpriv";
     private readonly Process _process;
+    private readonly TaskCompletionSource _exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource<int> _port = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly object _gate = new();
     private LoopbackCredential? _credential;
@@ -27,6 +29,7 @@ public sealed class LocalModelServer : IAsyncDisposable
         _process.ErrorDataReceived += OnOutput;
         _process.Exited += (_, _) =>
         {
+            _exited.TrySetResult();
             _port.TrySetResult(0);
             _credential?.Dispose();
         };
@@ -77,8 +80,7 @@ public sealed class LocalModelServer : IAsyncDisposable
         {
             cancellationToken.ThrowIfCancellationRequested();
             start.Environment["LLAMA_API_KEY"] = key;
-            if (!server._process.Start())
-                throw new InvalidOperationException("Could not start llama-server.");
+            await StartChildAsync(server._process, server._exited.Task).ConfigureAwait(false);
             server._started = true;
             AppDomain.CurrentDomain.ProcessExit += server.OnHostExit;
             server._process.BeginOutputReadLine();
@@ -97,12 +99,47 @@ public sealed class LocalModelServer : IAsyncDisposable
         }
     }
 
+    internal static Task StartChildAsync(Process process, Task exited)
+    {
+        void Launch()
+        {
+            if (!process.Start())
+                throw new InvalidOperationException("Could not start llama-server.");
+        }
+
+        if (process.StartInfo.FileName != ParentSignalTool)
+        {
+            Launch();
+            return Task.CompletedTask;
+        }
+
+        // Linux's PR_SET_PDEATHSIG watches the creating thread. A pool worker can retire
+        // during prompt evaluation, so keep a dedicated creator alive until this child exits.
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var owner = new Thread(() =>
+        {
+            try
+            {
+                Launch();
+            }
+            catch (Exception ex)
+            {
+                started.TrySetException(ex);
+                return;
+            }
+            started.TrySetResult();
+            exited.GetAwaiter().GetResult();
+        }) { IsBackground = true, Name = "QwenPaw local model" };
+        owner.UnsafeStart();
+        return started.Task;
+    }
+
     private static ProcessStartInfo CreateStartInfo(string executable, string model, LocalModelOptions options)
     {
         // setpriv arms Linux's parent-death signal before exec. Other platforms still
         // get explicit process-tree cleanup on normal host exit and disposal.
-        var useParentSignal = OperatingSystem.IsLinux() && File.Exists("/usr/bin/setpriv");
-        var start = new ProcessStartInfo(useParentSignal ? "/usr/bin/setpriv" : executable)
+        var useParentSignal = OperatingSystem.IsLinux() && File.Exists(ParentSignalTool);
+        var start = new ProcessStartInfo(useParentSignal ? ParentSignalTool : executable)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -222,6 +259,7 @@ public sealed class LocalModelServer : IAsyncDisposable
         }
         finally
         {
+            _exited.TrySetResult();
             _process.Dispose();
         }
     }

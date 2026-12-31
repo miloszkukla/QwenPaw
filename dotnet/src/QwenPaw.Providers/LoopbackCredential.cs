@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using QwenPaw.Core;
 
 [assembly: InternalsVisibleTo("QwenPaw.Local")]
+[assembly: InternalsVisibleTo("QwenPaw.Providers.Tests")]
 
 namespace QwenPaw.Providers;
 
@@ -24,7 +25,7 @@ internal sealed class LoopbackCredential : IDisposable
             UseProxy = false,
             UseCookies = false,
             AllowAutoRedirect = false
-        });
+        }) { Timeout = Timeout.InfiniteTimeSpan };
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
         Active.TryAdd(Name, this);
     }

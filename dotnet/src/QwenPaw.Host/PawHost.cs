@@ -1,0 +1,212 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using QwenPaw.Checkpoints;
+using QwenPaw.Core;
+using QwenPaw.Inbox;
+using QwenPaw.Local;
+using QwenPaw.Memory;
+using QwenPaw.Runtime;
+using QwenPaw.Scheduling;
+using QwenPaw.Storage;
+using QwenPaw.Workspace;
+
+namespace QwenPaw.Host;
+
+public sealed partial class PawHost : IAsyncDisposable
+{
+    public const string DefaultInstructions =
+        "You are QwenPaw, a personal assistant. Answer clearly in the user's language. " +
+        "Use tools when needed. Ask before consequential actions. Never invent results.";
+    private readonly ConcurrentDictionary<(string Id, bool Shell), WorkspaceService> _files = new();
+    private readonly ConcurrentDictionary<(string Id, bool Shell), MemoryService> _memory = new();
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Lazy<JobScheduler> _scheduler;
+    private Task? _scheduled;
+    private bool _disposed;
+
+    public string Root { get; }
+    public PawStore Store { get; }
+    public PawRuntime Runtime { get; }
+    public InboxStore Inbox { get; }
+    public BackgroundTasks Tasks { get; }
+    public ModelRouter Models { get; }
+    public JobScheduler Scheduler => _scheduler.Value;
+    public static string DefaultRoot => Environment.GetEnvironmentVariable("QWENPAW_DOTNET_HOME") is { Length: > 0 } root
+        ? root : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QwenPaw.NET");
+
+    public PawHost(string? root = null, IAgentLoop? loop = null, LocalModelFiles? custom = null)
+    {
+        Root = Path.GetFullPath(root ?? DefaultRoot);
+        Store = new(Root);
+        Models = new(Root, custom);
+        try
+        {
+            if (Store.Providers().Count == 0)
+            {
+                Store.SaveProvider(ModelRouter.Local);
+                Store.SaveProvider(ModelRouter.Codex);
+                foreach (var p in ModelRouter.Templates.Where(p => p.Id is "dashscope" or "ollama"))
+                    Store.SaveProvider(p.Id == "ollama" ? p with { Model = "qwen3:4b" } : p);
+            }
+            if (Store.Agents().Count == 0)
+                Store.SaveAgent(new("default", "QwenPaw", DefaultInstructions, Store.Providers().First().Id));
+            _scheduler = new(() => new(Path.Combine(Root, "jobs.json"), ExecuteJobAsync));
+            Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
+            {
+                AfterTurn = CaptureIfDueAsync
+            };
+            Inbox = new(Root);
+            Tasks = new(Inbox, Store, Runtime);
+        }
+        catch
+        {
+            Inbox?.Dispose();
+            Store.Dispose();
+            Models.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            throw;
+        }
+    }
+
+    public AgentProfile CurrentAgent => Store.Agents().FirstOrDefault(a => a.Id == Store.Setting("active-agent"))
+        ?? Store.Agents().First();
+
+    public AgentProfile Agent(string id) => Store.Agents().SingleOrDefault(a => a.Id == id)
+        ?? throw new KeyNotFoundException($"Agent '{id}' was not found.");
+
+    public ChatSpec Chat(string id) => Store.GetChat(id) ?? throw new KeyNotFoundException("Chat not found.");
+
+    public ProviderProfile Provider(string id) => Store.Providers().SingleOrDefault(p => p.Id == id)
+        ?? throw new KeyNotFoundException($"Provider '{id}' was not found.");
+
+    public void SelectAgent(string id) => Store.SetSetting("active-agent", Agent(id).Id);
+
+    public static void ValidateId(string id)
+    {
+        if (string.IsNullOrEmpty(id) || !Regex.IsMatch(id, @"\A[A-Za-z0-9][A-Za-z0-9_-]{0,62}\z"))
+            throw new ArgumentException("Use a short identifier with letters, digits, hyphens or underscores.");
+    }
+
+    public void SaveAgent(AgentProfile agent, bool create = false)
+    {
+        ValidateId(agent.Id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(agent.Name);
+        var provider = Provider(agent.ProviderId);
+        if (agent.MaxSteps is < 1 or > 100) throw new ArgumentException("Choose 1 to 100 model steps.");
+        if (agent.FallbackProviderId is { } id && (id == provider.Id || Provider(id).Kind == ProviderKind.Codex ||
+            provider.Kind == ProviderKind.Codex))
+            throw new ArgumentException("Choose two distinct HTTP providers for fallback.");
+        if (create) Store.CreateAgent(agent);
+        else Store.SaveAgent(agent);
+        Workspace(agent.Id);
+    }
+
+    public void SaveProvider(ProviderProfile p)
+    {
+        ValidateId(p.Id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(p.Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(p.Model);
+        if (p.Id == ModelRouter.Local.Id && p != ModelRouter.Local)
+            throw new ArgumentException("The managed runtime uses the bundled local preset.");
+        if (p.Model.StartsWith('-') || p.Model.Any(char.IsControl) ||
+            p.ContextSize is < 512 or > 32_000_000 || p.MaxTokens < 1 || p.MaxTokens >= p.ContextSize ||
+            p.Temperature is < 0 or > 2 || p.Temperature is { } t && !double.IsFinite(t))
+            throw new ArgumentException("Check the model name, temperature and token budgets.");
+        if (p.KeyVariable != null && !Regex.IsMatch(p.KeyVariable, @"\A[A-Za-z_][A-Za-z0-9_]*\z"))
+            throw new ArgumentException("Use an environment variable name for the API key.");
+        if (p.Kind == ProviderKind.Codex)
+        {
+            if (p.KeyVariable != null || p.BaseUrl != ModelRouter.Codex.BaseUrl)
+                throw new ArgumentException("Codex uses the signed-in CLI.");
+        }
+        else if (p.Id != ModelRouter.Local.Id && (!Uri.TryCreate(p.BaseUrl, UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("http" or "https") || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != ""
+            || uri.Scheme == "http" && !uri.IsLoopback && p.KeyVariable != null))
+            throw new ArgumentException("Use a credential-free HTTPS base URL or a loopback endpoint.");
+        Store.SaveProvider(p);
+    }
+
+    public ChatSpec CreateChat(string agentId, string name = "New chat", string? providerId = null)
+    {
+        Agent(agentId);
+        var chat = ChatSpec.Create(agentId, name) with { ProviderId = providerId };
+        Store.SaveChat(chat);
+        return chat;
+    }
+
+    public WorkspaceService Workspace(string id)
+    {
+        var agent = Agent(id);
+        return _files.GetOrAdd((agent.Id, agent.ShellEnabled), key =>
+        {
+            // The folder is never derived directly from a path supplied by an API caller or an import.
+            var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key.Id)));
+            var path = Path.Combine(Root, "workspaces", name);
+            var initialize = !Directory.Exists(path);
+            var files = new WorkspaceService(path, key.Shell);
+            if (initialize) files.InitializeAgentFiles();
+            return files;
+        });
+    }
+
+    public MemoryService Memory(string id, bool summarize = false)
+    {
+        var agent = Agent(id);
+        if (summarize) return new(Workspace(id), (prompt, token) =>
+            Runtime.GenerateTextAsync(Provider(agent.ProviderId), prompt, token));
+        return _memory.GetOrAdd((id, agent.ShellEnabled), _ => new(Workspace(id)));
+    }
+
+    private async Task CaptureIfDueAsync(ChatSpec chat, CancellationToken token)
+    {
+        if (chat.Channel != "console" || chat.Source != "chat" || Store.Setting("memory-auto:" + chat.AgentId) != "1")
+            return;
+        try
+        {
+            await Memory(chat.AgentId).CaptureIfDueAsync(chat, Store.History(chat.Id), token).ConfigureAwait(false);
+            Store.SetSetting("memory-error:" + chat.AgentId, null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Store.SetSetting("memory-error:" + chat.AgentId, ex.Message);
+        }
+    }
+
+    public WorkspaceCheckpoints Checkpoints(string id) =>
+        new(Workspace(id).Root, Path.Combine(Root, "checkpoints"), id, new WriteGuard(Root, id));
+
+    private sealed class WriteGuard(string root, string id) : IWorkspaceGuard
+    {
+        public ValueTask<IAsyncDisposable> QuiesceAsync(string workspace, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult<IAsyncDisposable>(WorkspaceLease.Acquire(root, id, exclusive: true));
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        await _stop.CancelAsync().ConfigureAwait(false);
+        try
+        {
+            if (_scheduled != null)
+                try { await _scheduled.ConfigureAwait(false); }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested) { }
+        }
+        finally
+        {
+            if (_scheduler.IsValueCreated) Scheduler.Dispose();
+            await Tasks.DisposeAsync().ConfigureAwait(false);
+            await Runtime.DisposeAsync().ConfigureAwait(false);
+            foreach (var key in _mcp.Keys)
+                await DisconnectAsync(key.Agent, key.Name).ConfigureAwait(false);
+            await Models.DisposeAsync().ConfigureAwait(false);
+            Inbox.Dispose();
+            Store.Dispose();
+            _stop.Dispose();
+        }
+    }
+}

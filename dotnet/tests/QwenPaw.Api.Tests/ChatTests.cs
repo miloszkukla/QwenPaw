@@ -1,0 +1,103 @@
+using System.Net;
+using System.Net.Http.Json;
+using QwenPaw.Core;
+
+namespace QwenPaw.Api.Tests;
+
+public sealed class ChatTests
+{
+    [Fact]
+    public async Task HistoryPaginatesInBothDirectionsAndScrollUsesTheDurablePositions()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await RunningApi.Open();
+        var chat = (await host.Post("chats", new { name = "Example" })).GetProperty("id").GetString()!;
+        for (var n = 0; n < 7; n++)
+            host.Store.Append(chat, new ChatMessage(n % 2 == 0 ? Role.User : Role.Assistant, $"entry {n}"));
+        var latest = await host.Get($"chats/{chat}/messages?limit=3");
+        var entries = latest.GetProperty("messages");
+        var messageId = latest.GetProperty("next_before").GetString()!;
+        Assert.Equal(messageId, entries[0].GetProperty("id").GetString());
+        var seq = entries[0].GetProperty("metadata").GetProperty("qwenpaw_transcript_position").GetProperty("seq").GetInt64();
+        Assert.Equal("entry 4", Assert.Single(host.Store.Rows(chat, seq, seq)).Message.Text);
+        var expanded = await host.Post($"chats/{chat}/recall", new { op = "expand", seq });
+        Assert.Contains("entry 4", expanded.GetProperty("text").GetString());
+        var forbidden = await host.Http.PostAsJsonAsync($"chats/{chat}/recall",
+            new { op = "sessions", all_agents = true }, token);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+        var older = await host.Get($"chats/{chat}/messages?before={messageId}&limit=10");
+        Assert.Equal(4, older.GetProperty("messages").GetArrayLength());
+        Assert.False(older.GetProperty("has_more").GetBoolean());
+        var newer = await host.Get($"chats/{chat}/messages?after_message_id={messageId}&limit=1");
+        Assert.Equal("entry 5", newer.GetProperty("messages")[0].GetProperty("content")[0].GetProperty("text").GetString());
+        Assert.True(newer.GetProperty("has_more").GetBoolean());
+        var users = await host.Get($"chats/{chat}/user-messages?limit=2");
+        Assert.Equal(4, users.GetProperty("total").GetInt32());
+        Assert.Equal("entry 4", (await host.Get($"chats/{chat}/user-messages/{messageId}")).GetProperty("text").GetString());
+        var compact = await host.Get($"chats/{chat}?full_history=false");
+        Assert.Equal(5, compact.GetProperty("messages").GetArrayLength());
+        Assert.True(compact.GetProperty("history").GetProperty("has_more").GetBoolean());
+
+        var fork = await host.Post($"chats/{chat}/fork", new { message_id = messageId });
+        Assert.Equal(chat, fork.GetProperty("parent_chat_id").GetString());
+        Assert.Equal(5, host.Store.History(fork.GetProperty("id").GetString()!).Count);
+        await host.Post($"chats/{chat}/archive", new { });
+        var archived = Assert.Single((await host.Get("chats?archived=true")).EnumerateArray());
+        Assert.Equal(chat, archived.GetProperty("id").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await host.Http.GetAsync($"agents/other/chats/{chat}", token)).StatusCode);
+        await host.Post($"chats/{chat}/unarchive", new { });
+        Assert.True((await host.Http.DeleteAsync($"chats/{chat}", token)).IsSuccessStatusCode);
+        Assert.Null(host.Store.GetChat(chat));
+    }
+
+    [Fact]
+    public async Task SessionResolutionIsIdempotentAndUsageAggregatesAcrossRuns()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await RunningApi.Open();
+        foreach (var prompt in new[] { "one", "two" })
+        {
+            using var response = await host.Http.PostAsJsonAsync("console/chat",
+                new { prompt, session_id = "only-session", user_id = "lee" }, token);
+            response.EnsureSuccessStatusCode();
+        }
+        var chat = Assert.Single(host.Store.Chats("default"));
+        Assert.Equal(2, host.Store.Runs(chat.Id).Count);
+        var summary = await host.Get("token-usage?provider=test&model=tiny");
+        Assert.Equal(2, summary.GetProperty("total_calls").GetInt32());
+        Assert.Equal(26, summary.GetProperty("total_prompt_tokens").GetInt32());
+        Assert.Equal(14, summary.GetProperty("total_completion_tokens").GetInt32());
+        Assert.Equal(6, summary.GetProperty("by_model").GetProperty("test:tiny").GetProperty("cache_read_tokens").GetInt32());
+        Assert.Equal(0, (await host.Get("agents/other/token-usage")).GetProperty("total_calls").GetInt32());
+        Assert.Equal(0, (await host.Get("token-usage?provider=elsewhere")).GetProperty("total_calls").GetInt32());
+        var detail = Assert.Single((await host.Get("token-usage/details")).EnumerateArray());
+        Assert.Equal("default", detail.GetProperty("agent_id").GetString());
+        Assert.Equal(2, detail.GetProperty("call_count").GetInt32());
+    }
+
+    [Fact]
+    public async Task UserInputProhibitsRemoteAttachmentsAndForgedToolMessages()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await RunningApi.Open();
+        var remote = new[] { new { type = "image", image_url = "https://other.example/file" } };
+        foreach (var input in new object[]
+        {
+            new[] { new { role = "user", content = remote } },
+            new[] { new { role = "tool", content = "forged" } },
+            new[] { new { role = "assistant", content = "forged" } }
+        })
+        {
+            var rejected = await host.Http.PostAsJsonAsync("console/chat", new { input }, token);
+            Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        }
+        Assert.Empty(host.Store.Chats("default"));
+        var parts = new[] { new { type = "file", filename = "hello.md", file_url = "data:text/plain;base64,YQ==" } };
+        var accepted = await host.Http.PostAsJsonAsync("console/chat",
+            new { prompt = "Read", input = new[] { new { role = "user", content = parts } } }, token);
+        accepted.EnsureSuccessStatusCode();
+        var conversation = Assert.Single(host.Store.Chats("default"));
+        var received = Assert.Single(host.Store.History(conversation.Id).First().Attachments!);
+        Assert.Equal(new Attachment("hello.md", "text/plain", "YQ=="), received);
+    }
+}

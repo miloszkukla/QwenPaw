@@ -1,0 +1,87 @@
+using QwenPaw.Core;
+using QwenPaw.Host;
+using QwenPaw.Local;
+using QwenPaw.Providers;
+
+namespace QwenPaw.Cli;
+
+public sealed partial class Program
+{
+    private void Agents(string[] args)
+    {
+        switch (args)
+        {
+            case [] or ["list"]:
+                Json(Store.Agents());
+                return;
+            case ["use", var id]:
+                host.SelectAgent(id);
+                Json(host.CurrentAgent);
+                return;
+            case ["add", var id, var name, var provider, .. var words]:
+                host.SaveAgent(new(id, name, words.Length > 0 ? string.Join(" ", words) : PawHost.DefaultInstructions,
+                    provider), create: true);
+                Json(host.Agent(id));
+                return;
+            case ["model", var id]:
+                host.SaveAgent(Agent with { ProviderId = id, FallbackProviderId = null });
+                Json(Agent);
+                return;
+            case ["shell", var value]:
+                host.SaveAgent(Agent with { ShellEnabled = On(value) });
+                Json(Agent);
+                return;
+            case ["delete", var id, "--confirm"] when id != "default" && Store.Agents().Count > 1:
+                Store.DeleteAgent(host.Agent(id).Id);
+                return;
+            default: throw new ArgumentException("See qwenpaw help for agent management.");
+        }
+    }
+
+    private async Task ProvidersAsync(string[] args)
+    {
+        switch (args)
+        {
+            case [] or ["list"]:
+                Json(Store.Providers());
+                return;
+            case ["catalog"]:
+                Json(ModelRouter.Templates.Select(p => new { p.Id, p.Name, p.Kind, p.Model, models = ProviderCatalog.Models(p.Id) }));
+                return;
+            case ["install"]:
+                var files = await host.Models.Installer.InstallAsync(new InstallProgress(), token);
+                Json(files);
+                return;
+            case ["discover", var id]:
+                Json(await host.Models.ListModelsAsync(host.Provider(id), token));
+                return;
+            case ["use", var id]:
+                Agents(["model", id]);
+                return;
+            case ["preset", var id, .. var model] when model.Length <= 1:
+                var preset = ModelRouter.Templates.FirstOrDefault(p => p.Id == id)
+                    ?? throw new ArgumentException("Unknown preset. See models catalog.");
+                host.SaveProvider(preset with { Model = model.FirstOrDefault() ?? preset.Model });
+                Json(host.Provider(id));
+                return;
+            case ["add", var id, var kind, var url, var model, .. var key] when key.Length <= 1:
+                if (!Enum.TryParse<ProviderKind>(kind, true, out var type) || !Enum.IsDefined(type))
+                    throw new ArgumentException("Choose OpenAI, Responses, Anthropic, Gemini, Ollama or Codex.");
+                host.SaveProvider(new(id, id, type, url, model, key.FirstOrDefault()));
+                Json(host.Provider(id));
+                return;
+            default: throw new ArgumentException("See qwenpaw help for providers.");
+        }
+    }
+
+    private sealed class InstallProgress : IProgress<LocalProgress>
+    {
+        private string _last = "";
+
+        public void Report(LocalProgress value)
+        {
+            string label = $"{value.Stage} · {(int)(value.Fraction * 100)}%";
+            if (_last != label) Console.Error.WriteLine(_last = label);
+        }
+    }
+}

@@ -1,0 +1,127 @@
+using System.Collections.Concurrent;
+using System.Collections.Immutable;
+using System.Text.Json;
+using TextContentBlock = ModelContextProtocol.Protocol.TextContentBlock;
+using QwenPaw.Core;
+using QwenPaw.Mcp;
+using QwenPaw.Runtime;
+using QwenPaw.Scroll;
+using QwenPaw.Web;
+
+namespace QwenPaw.Host;
+
+public sealed record Connector(string Name, string Endpoint, string[]? Arguments = null,
+    string? TokenVariable = null, string[]? AllowedTools = null)
+{
+    public McpServer ToServer()
+    {
+        PawHost.ValidateId(Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(Endpoint);
+        McpServer server = Path.IsPathFullyQualified(Endpoint)
+            ? new StdioMcpServer(Name, Endpoint, [.. Arguments ?? []])
+                { WorkingDirectory = Path.GetDirectoryName(Endpoint)! }
+            : new StreamableHttpMcpServer(Name, new Uri(Endpoint, UriKind.Absolute))
+                { BearerTokenEnvironmentVariable = TokenVariable };
+        return server with { AllowedTools = AllowedTools?.ToImmutableArray() };
+    }
+}
+
+public sealed partial class PawHost
+{
+    public WebOptions WebOptions(string id) =>
+        JsonSerializer.Deserialize<WebOptions>(Store.Setting("web:" + id) ?? "{}") ?? new();
+
+    public void SaveWebOptions(string id, WebOptions options) =>
+        Store.SetSetting("web:" + Agent(id).Id, JsonSerializer.Serialize(options));
+
+    private sealed record Connection(McpConnection Client, IReadOnlyList<ToolBinding> Tools);
+    private readonly ConcurrentDictionary<(string Agent, string Name), Connection> _mcp = new();
+
+    // Saving a definition never grants permission to start a process. Trust lasts for this host only.
+    public IReadOnlyList<Connector> Connectors(string agentId) =>
+        JsonSerializer.Deserialize<List<Connector>>(Store.Setting("mcp:" + agentId) ?? "[]") ?? [];
+
+    public void SaveConnector(string agentId, Connector spec)
+    {
+        Agent(agentId);
+        spec.ToServer();
+        if (IsConnected(agentId, spec.Name)) throw new InvalidOperationException("Disconnect before editing.");
+        Store.SetSetting("mcp:" + agentId, JsonSerializer.Serialize(
+            Connectors(agentId).Where(c => c.Name != spec.Name).Append(spec)));
+    }
+
+    public async Task RemoveConnectorAsync(string agentId, string name)
+    {
+        await DisconnectAsync(agentId, name).ConfigureAwait(false);
+        Store.SetSetting("mcp:" + agentId, JsonSerializer.Serialize(Connectors(agentId).Where(c => c.Name != name)));
+    }
+
+    public bool IsConnected(string agentId, string name) => _mcp.ContainsKey((agentId, name));
+
+    public async Task<IReadOnlyList<string>> ConnectAsync(string agentId, Connector trusted,
+        CancellationToken token = default)
+    {
+        Agent(agentId);
+        var server = trusted.ToServer();
+        var auth = new ConnectorScope(server);
+        var client = await McpConnection.ConnectAsync(server, auth, token).ConfigureAwait(false);
+        try
+        {
+            var tools = await client.DiscoverAsync(token).ConfigureAwait(false);
+            var bindings = new List<ToolBinding>();
+            foreach (var tool in tools)
+            {
+                string name = $"mcp__{server.Name}__{tool.Name}";
+                if (name.Length > 64 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('_' or '-')))
+                    throw new InvalidDataException($"Unsupported MCP tool name {name}.");
+                var definition = new ToolDefinition(name, $"From {server.Name}. {tool.Description}",
+                    tool.InputSchema.GetRawText(), RequiresApproval: true);
+                bindings.Add(new(definition, async (call, ct) =>
+                {
+                    if (!_mcp.TryGetValue((agentId, server.Name), out var active) || active.Client != client)
+                        throw new InvalidOperationException("The approved connector is no longer active.");
+                    using var args = JsonDocument.Parse(call.Arguments);
+                    var result = await client.CallToolAsync(tool.Name, args.RootElement, ct).ConfigureAwait(false);
+                    var text = string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+                    if (text.Length == 0) text = result.StructuredContent?.GetRawText() ?? "(No text returned.)";
+                    return new(Role.Tool, TextBounds.Clip(text, 1_000_000), IsError: result.IsError == true);
+                }));
+            }
+            if (!_mcp.TryAdd((agentId, server.Name), new(client, bindings)))
+                throw new InvalidOperationException("This server is already connected.");
+            return bindings.Select(b => b.Definition.Name).ToArray();
+        }
+        catch
+        {
+            await client.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    public async Task DisconnectAsync(string agentId, string name)
+    {
+        if (_mcp.TryRemove((agentId, name), out var connected))
+            await connected.Client.DisposeAsync().ConfigureAwait(false);
+    }
+
+    // Only the binding above can reach this connection. The runtime checks each call's
+    // arguments against one explicit, expiring approval before invoking the binding.
+    private sealed class ConnectorScope(McpServer trusted) : IMcpAuthorizer
+    {
+        public ValueTask<bool> AuthorizeAsync(McpTrustRequest request, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(ReferenceEquals(request.Server, trusted)
+                && (request.Operation != McpOperation.Call || request.Tool != null && request.Arguments.HasValue));
+        }
+    }
+
+    private Task<IReadOnlyList<ToolBinding>> BindToolsAsync(ChatSpec chat, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var tools = _mcp.Where(pair => pair.Key.Agent == chat.AgentId).SelectMany(pair => pair.Value.Tools).ToList();
+        tools.AddRange(WebTools.Create(WebOptions(chat.AgentId)));
+        if (Store.Setting("scheduling-tools:" + chat.AgentId) == "1") tools.AddRange(ScheduleTools(chat));
+        return Task.FromResult<IReadOnlyList<ToolBinding>>(tools);
+    }
+}

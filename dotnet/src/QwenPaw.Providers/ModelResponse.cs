@@ -28,8 +28,9 @@ internal sealed partial class ModelResponse(ProviderKind protocol)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         var idleLimit = TimeSpan.FromMinutes(2);
-        timeout.CancelAfter(idleLimit);
+        timeout.CancelAfter(endpoint.HeaderTimeout);
         using var response = await endpoint.SendAsync(client, body, timeout.Token).ConfigureAwait(false);
+        timeout.CancelAfter(idleLimit);
         var content = response.Content;
         var mime = content.Headers.ContentType?.MediaType;
         if (mime is "application/json" or "application/problem+json")

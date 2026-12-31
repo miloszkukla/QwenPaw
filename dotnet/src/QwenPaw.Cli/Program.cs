@@ -1,0 +1,190 @@
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Hosting;
+using QwenPaw.Api;
+using QwenPaw.Core;
+using QwenPaw.Host;
+using QwenPaw.Scroll;
+using QwenPaw.Storage;
+
+namespace QwenPaw.Cli;
+
+public sealed partial class Program(PawHost host, string agentId, CancellationToken token)
+{
+    private PawStore Store => host.Store;
+    private AgentProfile Agent => host.Agent(agentId);
+    private static void Json<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, PawHost.Json));
+    private static void Print(string? value) => Console.WriteLine(Clean(value));
+    private static string Clean(string? value) => new((value ?? "").Where(c => !char.IsControl(c) || c is '\n' or '\t').ToArray());
+    private static string? Option(List<string> args, string name)
+    {
+        int i = args.IndexOf(name);
+        if (i < 0) return null;
+        if (i + 1 == args.Count) throw new ArgumentException($"Supply a value for {name}.");
+        var value = args[i + 1];
+        args.RemoveRange(i, 2);
+        return value;
+    }
+
+    public static async Task<int> Main(string[] args)
+    {
+        Console.OutputEncoding = Encoding.UTF8;
+        if (args is [] or ["--help"] or ["-h"] or ["help"])
+        {
+            Console.WriteLine(Help);
+            return 0;
+        }
+        using var stop = new CancellationTokenSource();
+        ConsoleCancelEventHandler handler = (_, e) => { e.Cancel = true; stop.Cancel(); };
+        Console.CancelKeyPress += handler;
+        try
+        {
+            var list = args.ToList();
+            var profile = Option(list, "--profile");
+            var agent = Option(list, "--agent");
+            await using var app = new PawHost(profile);
+            var program = new Program(app, agent ?? app.CurrentAgent.Id, stop.Token);
+            await program.DispatchAsync([.. list]);
+            return 0;
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            return 130;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("QwenPaw · " + Clean(ex.Message));
+            return 1;
+        }
+        finally { Console.CancelKeyPress -= handler; }
+    }
+
+    private async Task DispatchAsync(string[] args)
+    {
+        switch (args)
+        {
+            case ["init"]:
+            case ["doctor"]:
+                Json(new { profile = host.Root, agent = Agent, workspace = host.Workspace(agentId).Root,
+                    providers = Store.Providers().Select(p => new { p.Id, p.Model, keyConfigured = p.KeyVariable == null
+                        ? (bool?)null : !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(p.KeyVariable)) }),
+                    localModel = host.Models.IsReady, localPlatform = host.Models.Installer.Platform,
+                    scroll = ScrollOptions.Load(Store, agentId), activeRuns = host.Runtime.Active.Count });
+                return;
+            case ["chat", .. var chat]:
+                await ChatAsync([.. chat]);
+                return;
+            case ["agents", .. var agents]:
+                Agents(agents);
+                return;
+            case ["providers" or "models", .. var models]:
+                await ProvidersAsync(models);
+                return;
+            case ["chats", .. var chats]:
+                await ChatsAsync(chats);
+                return;
+            case ["history", var id, .. var recall]:
+                History(id, recall);
+                return;
+            case ["context", var id]:
+                Print(new ScrollContextManager(Store, host.Chat(id)).Describe());
+                return;
+            case ["compact", var id, .. var focus]:
+                Print(await host.ChatCommandAsync(host.Chat(id), "/compact " + string.Join(' ', focus), token));
+                return;
+            case ["scroll", .. var options]:
+                Scroll(options);
+                return;
+            case ["skills", .. var skills]:
+                await SkillsAsync(skills);
+                return;
+            case ["memory", .. var memory]:
+                await MemoryAsync(memory);
+                return;
+            case ["files", .. var files]:
+                await FilesAsync(files);
+                return;
+            case ["checkpoints", .. var checkpoints]:
+                await CheckpointsAsync(checkpoints);
+                return;
+            case ["cron" or "jobs", .. var jobs]:
+                await JobsAsync(jobs);
+                return;
+            case ["mcp", .. var mcp]:
+                await McpAsync(mcp);
+                return;
+            case ["channels", .. var channels]:
+                await ChannelsAsync(channels);
+                return;
+            case ["usage"]:
+                Json(Store.Usage(agentId));
+                return;
+            case ["inbox", .. var inbox]:
+                Inbox(inbox);
+                return;
+            case ["task", .. var tasks]:
+                await TasksAsync(tasks);
+                return;
+            case ["web", .. var web]:
+                Web(web);
+                return;
+            case ["import", var source]:
+                Json(Store.ImportUpstream(source, Agent.Id));
+                return;
+            case ["backup", var file]:
+                Store.Backup(file);
+                Print(Path.GetFullPath(file));
+                return;
+            case ["restore", var file, "--replace"]:
+                Store.Restore(file);
+                Print("Database restored.");
+                return;
+            case ["app" or "serve", .. var ports] when ports.Length <= 1:
+                string secret = Environment.GetEnvironmentVariable("QWENPAW_API_TOKEN") ??
+                    throw new ArgumentException("Set QWENPAW_API_TOKEN before starting the API.");
+                await using (var app = PawApi.Build(Store, host.Runtime, host.Workspace,
+                    secret, ports.Length == 0 ? 8088 : int.Parse(ports[0]), host.Tasks))
+                {
+                    host.StartSchedules();
+                    await app.RunAsync(token);
+                }
+                return;
+            default:
+                throw new ArgumentException("Unknown command. Run qwenpaw help to see the available commands.");
+        }
+    }
+
+    private const string Help = """
+        QwenPaw · .NET 11
+
+        qwenpaw [--profile <directory>] [--agent <id>] <command>
+
+        init | doctor                                  Show profile and model readiness
+        chat [--chat <id>] [--provider <id>] [prompt]  Omit prompt to chat interactively
+             [--attach <path>] [--trust-mcp <name>]     Repeat for additional files or servers
+        agents list | use <id> | add <id> <name> <provider> [instructions]
+        agents model <provider> | shell on|off | delete <id> --confirm
+        models list | catalog | install | discover <id> | use <id>
+        models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
+        chats list [all] | search <query> | show <id> | export <id> <file.md|file.json>
+        chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
+        chats fork <id> <seq> [title]
+        context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
+        history <chat> [search <words>|expand <lo> <hi>|tool <call-id>|sessions] [--cursor <value>]
+        files list [path] | read <path> | put <source> <path> | mkdir <path> | delete <path> --confirm
+        checkpoints list | save <name> | diff <id> | restore <id> --confirm [paths...]
+        skills list | show|enable|disable <skill> | add <name> <file.md> | delete <name> --confirm
+        skills search <catalog> [query] | preview <zip> | install|update <zip> <sha256>
+        memory list | search <words> | tags | links <path> | capture <chat> | digest <yyyy-MM-dd> | auto on|off
+        cron list | add <title> <cron> <zone> <prompt> | once <title> <timestamp> <prompt>
+        cron history|pause|resume|run|delete <id> | serve | tools on|off
+        mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
+        mcp discover <name> --trust | remove <name>
+        channels show|listen telegram|slack | configure telegram|slack <sender-ids> <conversation-ids>
+        web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
+        inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
+        task list | show <id> | run <caller-chat> <target-agent> <prompt>
+        usage | import <upstream-workspace> | backup <file> | restore <file> --replace
+        serve [port]                                   Loopback API using QWENPAW_API_TOKEN
+        """;
+}
