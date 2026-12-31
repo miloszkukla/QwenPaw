@@ -49,6 +49,12 @@ Use Enter to send, Shift+Enter for another line and Escape to stop a response. C
 
 ![New conversation in dark mode](images/welcome.png)
 
+### Desktop pet
+
+Open **Settings → Desktop pet → Show Snowpaw** to display the bundled companion for this session. Drag to move it. **Open chat** returns to the selected chat, and **Hide** or Escape closes the companion. **Reduce motion** and **Show status labels** are remembered locally. Labels show activity or a pending review without displaying messages, filenames or tool arguments. Approvals stay in chat.
+
+**Open folder** and **Open ZIP** load a [local pet package](src/QwenPaw.Pet/README.md) for the current session. The app reads the manifest and sprite sheet locally. It does not install code or start the companion automatically.
+
 ### Interactive answers
 
 Turn on **Settings → Interactive answers** for the selected agent to let the model propose a form, calculator, editable table or chart in a local chat. You can try different values and inspect a chart with the arrow keys. Use **Reset** to start over or **View source** to inspect the model's answer. Edits live only in that view.

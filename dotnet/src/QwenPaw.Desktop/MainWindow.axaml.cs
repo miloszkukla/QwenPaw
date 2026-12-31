@@ -7,12 +7,32 @@ using Avalonia.Threading;
 using QwenPaw.Desktop.ViewModels;
 using QwenPaw.Desktop.Views;
 using QwenPaw.Host;
+using QwenPaw.Pet;
 
 namespace QwenPaw.Desktop;
 
 public partial class MainWindow : Window
 {
     public ShellModel Model { get; private set; } = null!;
+    internal PetWindow? Companion { get; private set; }
+    internal event Action? CompanionChanged;
+
+    internal void ShowPet(PetPackage package, bool reducedMotion, bool labels)
+    {
+        var pet = new PetWindow(this, package);
+        pet.Preferences(reducedMotion, labels);
+        var previous = Companion;
+        pet.Closed += (_, _) =>
+        {
+            if (Companion != pet) return;
+            Companion = null;
+            CompanionChanged?.Invoke();
+        };
+        pet.Show(this);
+        Companion = pet;
+        previous?.Close();
+        CompanionChanged?.Invoke();
+    }
 
     public MainWindow() => InitializeComponent();
 

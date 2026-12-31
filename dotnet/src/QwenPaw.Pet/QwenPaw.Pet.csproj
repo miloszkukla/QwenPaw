@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../../plugins/bundle/qwenpaw-pet/qwenpaw_pet_desktop/assets/default-pet/snowpaw/pet.json">
+      <LogicalName>Snowpaw/pet.json</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../../../plugins/bundle/qwenpaw-pet/qwenpaw_pet_desktop/assets/default-pet/snowpaw/spritesheet.webp">
+      <LogicalName>Snowpaw/spritesheet.webp</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+  </ItemGroup>
+</Project>

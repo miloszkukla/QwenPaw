@@ -8,6 +8,8 @@ namespace QwenPaw.Desktop.ViewModels;
 
 public sealed partial class ShellModel
 {
+    internal event Action<RunSnapshot>? ObservedRun;
+
     private readonly Dictionary<(string Agent, ProviderProfile Provider), VisualEffort> _visual = [];
 
     public VisualEffort? VisualMode => Host.Runtime.Visual.SupportsImages(Provider) &&
@@ -310,6 +312,7 @@ public sealed partial class ShellModel
                 PendingTool = frame.Foreground;
                 if (frame.IsTerminal)
                 {
+                    ObservedRun?.Invoke(frame);
                     StopChrome();
                     _run = null;
                     Busy = false;
@@ -332,6 +335,7 @@ public sealed partial class ShellModel
                     if (Messages.LastOrDefault()?.Id == partial.Id) Messages[^1].Update(partial);
                     else Messages.Add(new(partial, this));
                 }
+                ObservedRun?.Invoke(frame);
                 ScrollRequested?.Invoke(false);
                 if (frame.Partial != null) await Task.Delay(32, token);
             }

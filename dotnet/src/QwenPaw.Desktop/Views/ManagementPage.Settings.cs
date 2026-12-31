@@ -29,6 +29,7 @@ public sealed partial class ManagementPage
         offload.IsCheckedChanged += (_, _) => _shell.Guard(() => Host.Offloads.SetAutomatic(_agentId, offload.IsChecked == true));
         Add(Card(Text("Appearance", "section"), Field("Color theme", theme),
             Text($"{modifier}+N   New chat      {modifier}+K   Search      {modifier}+B   Sidebar      {modifier}+,   Settings")),
+            PetSettings(),
             Card(Pair(Stack(Text("Active agent", "section"), Text(Agent.Name + " · " + Agent.Id)),
                 ActionButton("Manage agents", () => _shell.Navigate("Agents"))),
                 Pair(Stack(Text("Default provider", "label"), Text(Host.Provider(Agent.ProviderId).Name)),
