@@ -92,6 +92,25 @@ public sealed partial class PluginCatalog
         }
     }
 
+    /// <summary>Clear this agent's grants, including workers that are no longer installed.</summary>
+    public void RevokeAllTrust(string agentId)
+    {
+        ValidateId(agentId);
+        lock (Gate)
+        {
+            var folder = new DirectoryInfo(PluginFiles.Root(Path.Combine(StateDirectory, PluginFiles.Key(agentId))));
+            if (!folder.Exists) return;
+            foreach (var file in folder.EnumerateFiles("*.json"))
+            {
+                string key = Path.GetFileNameWithoutExtension(file.Name);
+                if (key.Length != 64 || !key.All(char.IsAsciiHexDigit)) continue;
+                PluginFiles.Check(file);
+                file.Delete();
+                CancelActive(file.FullName);
+            }
+        }
+    }
+
     private (PluginInfo Info, Settings State) Trusted(string agentId, string pluginId)
     {
         var info = Inspect(agentId, pluginId);

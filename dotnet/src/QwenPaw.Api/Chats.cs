@@ -93,9 +93,11 @@ public sealed partial class PawApi
         });
         chats.MapPost("/{id}/archive", (HttpContext context, string id) => Archive(Chat(context, id), true));
         chats.MapPost("/{id}/unarchive", (HttpContext context, string id) => Archive(Chat(context, id), false));
-        chats.MapDelete("/{id}", (HttpContext context, string id) =>
+        chats.MapDelete("/{id}", async (HttpContext context, string id) =>
         {
-            _store.DeleteChat(Chat(context, id).Id);
+            var chat = Chat(context, id);
+            if (DeleteChat == null) _store.DeleteChat(chat.Id);
+            else await DeleteChat(chat.Id);
             return new { deleted = true };
         });
         chats.MapPost("/{id}/fork", (HttpContext context, string id, JsonElement body) =>

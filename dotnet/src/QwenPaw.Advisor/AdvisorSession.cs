@@ -58,17 +58,23 @@ public sealed class AdvisorSession
     }
 
     /// <summary>Forget the plan and allowance, stop outstanding calls and clear the optional scoped transcript.</summary>
-    public void Reset()
+    public void Reset() => Clear(delete: false);
+
+    /// <summary>Erase this chat's transcript instead of recording a reset.</summary>
+    public void Forget() => Clear(delete: true);
+
+    private void Clear(bool delete)
     {
         CancellationTokenSource old;
         lock (_gate)
         {
+            if (delete && TranscriptPath != null) TranscriptStore.Delete(TranscriptPath);
             old = _lifetime;
             _lifetime = new();
             _entries.Clear();
             _plan = "";
             _consults = _characters = 0;
-            _writeFailed = TranscriptPath != null && !TranscriptStore.TryWrite(TranscriptPath, Snapshot());
+            _writeFailed = !delete && TranscriptPath != null && !TranscriptStore.TryWrite(TranscriptPath, Snapshot());
         }
         _ = EndAsync(old);
     }

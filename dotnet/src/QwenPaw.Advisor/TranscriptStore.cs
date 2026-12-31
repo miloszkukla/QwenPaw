@@ -78,6 +78,16 @@ internal static class TranscriptStore
         }
     }
 
+    internal static void Delete(string path)
+    {
+        string folder = Path.GetDirectoryName(path)!;
+        Check(folder, allowMissing: true);
+        if (Attributes(path) is not { } attributes) return;
+        if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Device)) != 0)
+            throw new IOException("Cannot remove the Advisor transcript from this path.");
+        File.Delete(path);
+    }
+
     private static void Check(string directory, bool allowMissing)
     {
         int depth = 0;

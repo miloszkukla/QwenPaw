@@ -206,25 +206,26 @@ public sealed partial class Program
                 Json(Store.Search(Agent.Id, string.Join(" ", words)));
                 return;
             case ["show", var id]:
-                Print(host.ExportChat(id));
+                Print(host.ExportChat(OwnedChat(id).Id));
                 return;
             case ["export", var id, var path]:
-                var content = host.ExportChat(id, path.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
+                var content = host.ExportChat(OwnedChat(id).Id, path.EndsWith(".json", StringComparison.OrdinalIgnoreCase));
                 await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
                 await using (var output = new StreamWriter(stream))
                     await output.WriteAsync(content.AsMemory(), token);
                 Print(Path.GetFullPath(path));
                 return;
             case ["delete", var id, "--confirm"]:
-                Store.DeleteChat(host.Chat(id).Id);
+                await host.DeleteConversationAsync(OwnedChat(id).Id);
                 return;
             case ["fork", var id, var number, .. var title]:
+                var source = OwnedChat(id);
                 var seq = long.Parse(number, CultureInfo.InvariantCulture);
                 var row = Store.Rows(id, seq, seq).SingleOrDefault() ?? throw new ArgumentException("Sequence not found.");
-                Json(Store.Fork(id, row.Message.Id, title.Length == 0 ? "Fork of " + host.Chat(id).Name : string.Join(" ", title)));
+                Json(Store.Fork(id, row.Message.Id, title.Length == 0 ? "Fork of " + source.Name : string.Join(" ", title)));
                 return;
             case [var action, var id, .. var tail]:
-                var chat = host.Chat(id);
+                var chat = OwnedChat(id);
                 chat = action switch
                 {
                     "archive" or "restore" => chat with { Archived = action == "archive" },
@@ -241,7 +242,7 @@ public sealed partial class Program
 
     private void History(string id, string[] args)
     {
-        var chat = host.Chat(id);
+        var chat = OwnedChat(id);
         if (args.Length == 0)
         {
             Json(Store.Rows(id));

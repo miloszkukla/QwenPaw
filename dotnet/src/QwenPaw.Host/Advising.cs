@@ -38,6 +38,14 @@ public sealed partial class PawHost
 
     public void EndAdvice(ChatSpec chat) => _advisors.TryRemove((chat.AgentId, chat.Id), out _);
 
+    private void ForgetAdvisor(ChatSpec chat)
+    {
+        if (chat.Channel != "console" || chat.Source != "chat") return;
+        var advisor = ActiveAdvisor(chat) ?? new AdvisorSession(chat.AgentId, chat.Id, Path.Combine(Root, "advisor"));
+        advisor.Forget();
+        EndAdvice(chat);
+    }
+
     private AdvisorSession Activate(ChatSpec chat)
     {
         if (chat.Channel != "console" || chat.Source != "chat" || chat.Archived)

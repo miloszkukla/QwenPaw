@@ -163,6 +163,8 @@ qwenpaw checkpoints gc
 
 The [checkpoint service](src/QwenPaw.Checkpoints/README.md) keeps self-contained ZIP files per agent. Automatic checkpoints run after a successful interactive response. Named checkpoints survive cleanup. To delete files while restoring, review the diff and use `restore ID --confirm --allow-deletes PATH...`. The `gc` and `reset` commands print preview tokens. Apply only the reviewed plan with `--confirm TOKEN`. Use `/checkpoint` for chat commands.
 
+Deleting a chat permanently removes its Scroll history, Advisor transcript and proactive subscription. Removing an agent also pauses its schedules, disconnects its MCP and browser sessions and revokes its local plugin grants. Workspace files, explicit exports and paused schedules remain on disk. A reused agent ID points to the same workspace.
+
 ### Persona and memory
 
 Open **Workspace → Persona** to choose, preview and reorder the Markdown files that define an agent. The default order is `AGENTS.md`, `SOUL.md`, then `PROFILE.md`. Changes take effect on the next turn. Automatic loading of long-term memory and matching notes is off by default. You can still ask the agent to search memory. Enabling onboarding adds the setup guide. Switch onboarding off when finished.
@@ -260,7 +262,7 @@ Use **Settings → View report** to review usage per model and purpose for any l
 - [Coding projects](src/QwenPaw.Coding/README.md) use the local Git executable. [Web search and page retrieval](src/QwenPaw.Web/README.md) are disabled by default.
 - [Browser automation](src/QwenPaw.Browser/README.md) uses an isolated Chromium profile for each chat. In **Connections → Browser**, choose a trusted executable and exact permitted origins. A grant lasts for this app session and every model action still needs approval. In the interactive CLI, repeat `--browser-origin https://example.org` for each origin on the `chat` command. Use `--show-browser` for handoffs, `/browser-resume` after your manual step and `/browser-close` to discard the chat’s browser.
 - Configure Telegram, Slack, Discord, Matrix, Mattermost, OneBot v11, DingTalk, Feishu/Lark, QQ Bot, WeCom, [MQTT, WeChat Personal, Yuanbao or XiaoYi](Channels.md) under **Connections → Channels**. Enter exact sender and conversation IDs. A running listener sends replies automatically using a chat isolated from workspace tools. Run `channels list` for credential names. Use `channels configure <name> <senders> <conversations>` with comma-separated IDs. Matrix needs `--server` and `--bot-id`, Mattermost needs `--server` and OneBot needs `--bot-id` with an optional `--port`. Use `--lark` for the Lark service on the Feishu adapter. Start an authorized connection with `channels listen <name>`.
-- [Loopback API](src/QwenPaw.Api/README.md) lists implemented routes and compatibility limits. Set a private `QWENPAW_API_TOKEN` before using `serve`. Only the health endpoints allow anonymous access.
+- `serve` starts the [loopback API](src/QwenPaw.Api/README.md), [owner management routes](src/QwenPaw.ManagementApi/README.md) and scheduler. Set a private `QWENPAW_API_TOKEN` before starting it. Only health endpoints allow anonymous access. The Team Hub omits owner management routes.
 
 ## Tests
 

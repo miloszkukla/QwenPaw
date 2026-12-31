@@ -144,6 +144,7 @@ public sealed partial class PawApi
     }
 
     private LiveRun StartRun(ChatSpec chat, (string Text, Attachment[]? Attachments) input) =>
+        StartTurn?.Invoke(chat.Id, input.Text, input.Attachments) ??
         _runtime.Start(chat.Id, input.Text, input.Attachments);
 
     private static (string Text, Attachment[]? Attachments) ReadInput(JsonElement body)

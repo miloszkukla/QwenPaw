@@ -30,6 +30,19 @@ public sealed class GrantTests : PluginFixture
     }
 
     [Fact]
+    public void RevokingAnAgentAlsoRemovesGrantsForAnUnavailablePackage()
+    {
+        Install();
+        Activate(Catalog);
+        Activate(Catalog, agent: "agent-b");
+        Directory.Move(Sources, Sources + "-offline");
+        Catalog.RevokeAllTrust(Agent);
+        Directory.Move(Sources + "-offline", Sources);
+        Assert.False(Catalog.Inspect(Agent, Plugin).Trusted);
+        Assert.True(Catalog.Inspect("agent-b", Plugin).Trusted);
+    }
+
+    [Fact]
     public async Task AgentSettingsAreIndependentAndPrivate()
     {
         Install();

@@ -42,6 +42,7 @@ public sealed class TransferPolicyTests : IDisposable
         store.SetSetting("persona:main", persona);
         store.SetSetting("advisor:main", privateValue);
         store.SetSetting("proactive:v1", privateValue);
+        store.SetSetting("decision-model:main", privateValue);
         store.SetSetting("api_key", privateValue);
         var documents = new WorkspaceService(Workspace(Source));
         await documents.WriteTextAsync("CONTEXT.md", "Persona material", Token);
@@ -72,6 +73,7 @@ public sealed class TransferPolicyTests : IDisposable
         Assert.Equal(trusted ? 1 : 0, settings.GetProperty("files").GetArrayLength());
         Assert.Null(copy.Setting("advisor:main"));
         Assert.Null(copy.Setting("proactive:v1"));
+        Assert.Null(copy.Setting("decision-model:main"));
         Assert.Null(copy.Setting("api_key"));
         Assert.False(Directory.Exists(Path.Combine(Target, "advisor")));
         Assert.False((await Checkpoints(Target).GetOptionsAsync(Token)).Automatic);

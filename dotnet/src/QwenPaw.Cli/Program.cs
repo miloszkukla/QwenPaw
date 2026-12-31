@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting;
-using QwenPaw.Api;
 using QwenPaw.Core;
 using QwenPaw.Host;
+using QwenPaw.ManagementApi;
 using QwenPaw.Portability;
 using QwenPaw.Scroll;
 using QwenPaw.Storage;
@@ -117,7 +117,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 await PersonaAsync(persona);
                 return;
             case ["agents", .. var agents]:
-                Agents(agents);
+                await AgentsAsync(agents);
                 return;
             case ["guard", .. var guard]:
                 await GuardAsync(guard);
@@ -232,8 +232,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["app" or "serve", .. var ports] when ports.Length <= 1:
                 string secret = Environment.GetEnvironmentVariable("QWENPAW_API_TOKEN") ??
                     throw new ArgumentException("Set QWENPAW_API_TOKEN before starting the API.");
-                await using (var app = PawApi.Build(Store, host.Runtime, host.Workspace,
-                    secret, ports.Length == 0 ? 8088 : int.Parse(ports[0]), host.Tasks))
+                await using (var app = DesktopApi.Build(host, secret, ports.Length == 0 ? 8088 : int.Parse(ports[0])))
                 {
                     host.StartSchedules();
                     await app.RunAsync(token);

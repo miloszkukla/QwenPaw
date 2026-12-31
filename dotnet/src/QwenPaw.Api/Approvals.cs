@@ -23,7 +23,8 @@ public sealed partial class PawApi
 
     private IEnumerable<ToolApproval> Pending(string agentId) =>
         _runtime.Active.Select(run => run.Snapshot.Approval).OfType<ToolApproval>()
-            .Where(a => a.AgentId == agentId && a.ExpiresAt > DateTimeOffset.UtcNow);
+            .Where(a => a.AgentId == agentId && a.ExpiresAt > DateTimeOffset.UtcNow)
+            .DistinctBy(a => (a.ChatId, a.RunId, a.Id));
 
     private object ApprovalData(ToolApproval approval)
     {

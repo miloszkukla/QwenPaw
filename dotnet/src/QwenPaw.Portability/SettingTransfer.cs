@@ -89,7 +89,7 @@ internal sealed partial class ApplicationInventory
         var name = key.Split(':', 2)[0].Replace('_', '-').ToLowerInvariant();
         if (name is "login" or "oauth" or "auth" or "api-key" or "apikey" or "access-key" or "credentials" or
             "matrix-since" or "visual-receipt" or "plugin-state" or "cache" or "private-key" or "advisor" or "proactive" or
-            "checkpoint" or "checkpoints" or "checkpoint-settings" || name.Contains("credential") ||
+            "decision-model" or "checkpoint" or "checkpoints" or "checkpoint-settings" || name.Contains("credential") ||
             name.Contains("password") || name.Contains("secret") || name.Contains("token"))
             return true;
         if (name is not ("web" or "mcp" or "mail" or "voice" or "channel" or "embeddings")) return false;

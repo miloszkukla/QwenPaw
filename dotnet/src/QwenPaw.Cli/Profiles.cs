@@ -7,7 +7,7 @@ namespace QwenPaw.Cli;
 
 public sealed partial class Program
 {
-    private void Agents(string[] args)
+    private async Task AgentsAsync(string[] args)
     {
         switch (args)
         {
@@ -36,7 +36,7 @@ public sealed partial class Program
                 Json(Agent);
                 return;
             case ["delete", var id, "--confirm"] when id != "default" && Store.Agents().Count > 1:
-                Store.DeleteAgent(host.Agent(id).Id);
+                await host.DeleteAgentAsync(id);
                 return;
             default: throw new ArgumentException("See qwenpaw help for agent management.");
         }
@@ -65,7 +65,7 @@ public sealed partial class Program
                 Json(await host.Models.ListModelsAsync(Agent.Id, host.Provider(id), token));
                 return;
             case ["use", var id]:
-                Agents(["model", id]);
+                await AgentsAsync(["model", id]);
                 return;
             case ["preset", var id, .. var model] when model.Length <= 1:
                 var preset = ModelRouter.Templates.FirstOrDefault(p => p.Id == id)

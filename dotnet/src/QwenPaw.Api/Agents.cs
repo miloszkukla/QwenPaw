@@ -14,12 +14,13 @@ public sealed partial class PawApi
         root.MapGet("/agents/{agentId}", (HttpContext context) => AgentInfo(Agent(context)));
         root.MapPost("/agents", (JsonElement body) => SaveAgent(body, null));
         root.MapPut("/agents/{agentId}", (HttpContext context, JsonElement body) => SaveAgent(body, Agent(context)));
-        root.MapDelete("/agents/{agentId}", (HttpContext context) =>
+        root.MapDelete("/agents/{agentId}", async (HttpContext context) =>
         {
             var profile = Agent(context);
             if (string.Equals(profile.Id, "default", StringComparison.OrdinalIgnoreCase) || _store.Agents().Count == 1)
                 throw new Fault(409, "Keep the default agent and at least one profile.");
-            _store.DeleteAgent(profile.Id);
+            if (DeleteAgent == null) _store.DeleteAgent(profile.Id);
+            else await DeleteAgent(profile.Id);
             if (_store.Setting("active-agent") == profile.Id)
                 _store.SetSetting("active-agent", null);
             return new { deleted = true };

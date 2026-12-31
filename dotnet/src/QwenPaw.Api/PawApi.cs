@@ -24,6 +24,9 @@ public sealed partial class PawApi
     private readonly PawRuntime _runtime;
     private readonly Func<string, WorkspaceService> _workspace;
     private readonly byte[] _token;
+    private Func<string, string, Attachment[]?, LiveRun>? StartTurn { get; init; }
+    private Func<string, Task>? DeleteChat { get; init; }
+    private Func<string, Task>? DeleteAgent { get; init; }
     private readonly Stopwatch _uptime = Stopwatch.StartNew();
 
     private PawApi(PawStore store, PawRuntime runtime, Func<string, WorkspaceService> workspace, string token)
@@ -41,7 +44,9 @@ public sealed partial class PawApi
     }
 
     public static WebApplication Build(PawStore store, PawRuntime runtime, Func<string, WorkspaceService> workspace,
-        string token, int port = 8088, QwenPaw.Inbox.BackgroundTasks? tasks = null)
+        string token, int port = 8088, QwenPaw.Inbox.BackgroundTasks? tasks = null,
+        Func<string, string, Attachment[]?, LiveRun>? startTurn = null,
+        Func<string, Task>? deleteChat = null, Func<string, Task>? deleteAgent = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(runtime);
@@ -71,7 +76,10 @@ public sealed partial class PawApi
         builder.Services.ConfigureHttpJsonOptions(o => ConfigureJson(o.SerializerOptions));
 
         var app = builder.Build();
-        var api = new PawApi(store, runtime, workspace, token) { Tasks = tasks };
+        var api = new PawApi(store, runtime, workspace, token)
+        {
+            Tasks = tasks, StartTurn = startTurn, DeleteChat = deleteChat, DeleteAgent = deleteAgent
+        };
         app.Use(api.Authorize);
         var root = app.MapGroup("/api");
         root.MapGet("/healthz", api.Health);

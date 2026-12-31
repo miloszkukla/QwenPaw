@@ -71,6 +71,29 @@ public sealed class AdvisorTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task DeletingAChatErasesItsInactiveAdvisorTranscriptAndIdleSubscription()
+    {
+        _host.SaveAdvice("default", Options);
+        var result = await _host.StartTurn(_chat.Id, "/advisor Find the invoice.").Completion.WaitAsync(Token);
+        Assert.Equal(RunState.Completed, result.State);
+        var transcript = _host.ActiveAdvisor(_chat)!.TranscriptPath!;
+        Assert.True(File.Exists(transcript));
+        _host.EndAdvice(_chat);
+        _host.Proactive.Configure("default", _chat.Id, true);
+        var other = _host.CreateChat("default");
+        _host.Proactive.Configure("default", other.Id, true);
+        using (_host.Runtime.ReserveIdle(_chat.Id))
+            await Assert.ThrowsAsync<ChatBusyException>(() => _host.DeleteConversationAsync(_chat.Id));
+        Assert.True(File.Exists(transcript));
+        Assert.True(_host.Proactive.Status("default", _chat.Id).Enabled);
+        await _host.DeleteConversationAsync(_chat.Id);
+        Assert.Null(_host.Store.GetChat(_chat.Id));
+        Assert.False(File.Exists(transcript));
+        Assert.Equal(0, _host.Proactive.Clear("default", _chat.Id));
+        Assert.True(_host.Proactive.Status("default", other.Id).Enabled);
+    }
+
+    [Fact]
     public async Task DisablingToolsBlocksGroundingAndLiveConsults()
     {
         _host.SaveAdvice("default", Options);

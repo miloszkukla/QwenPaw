@@ -4,6 +4,8 @@ Set `QWENPAW_API_TOKEN` to a private token and run `dotnet run --project src/Qwe
 
 `PawApi.Build(store, runtime, workspace, token, port, tasks)` creates an ASP.NET Core application. Start and dispose it in the host. It binds to `127.0.0.1` on port 8088 by default. Port 0 lets Kestrel select a free port. Pass the host's shared `BackgroundTasks` to enable the task and inbox routes.
 
+The full desktop host can add [management routes](../QwenPaw.ManagementApi/README.md) with `DesktopApi.Build(host, token, port)`. These cover schedules, heartbeat, Scroll settings, checkpoints, proactive suggestions, Advisor and workflow controls. The limited Hub uses the base API.
+
 GET `/api/healthz` and GET `/api/health` are public. All other requests need an `Authorization: Bearer <token>` header. Use a high-entropy private token. The listener checks the local address, Host, port and browser origin. A token grants access to the entire local profile, including file downloads, user decisions and configured providers. Do not expose this listener through a public reverse proxy.
 
 Requests and responses use snake_case JSON. Conversation, workspace, approval, usage and task routes also work under `/api/agents/{agentId}`. Select the current agent with the path, the `agent_id` query parameter or the `X-Agent-Id` header. The active profile is the default. Unscoped token totals include all agents.

@@ -345,9 +345,8 @@ public sealed partial class ShellModel
     {
         if (Chat is not { } target || !await Actions.ConfirmAsync("Delete chat?",
                 $"This permanently removes “{target.Name}” and its Scroll history.", "Delete")) return;
-        Host.Store.DeleteChat(target.Id);
+        await Host.DeleteConversationAsync(target.Id);
         _drafts.Remove(target.Id);
-        await Host.Browser.CloseAsync(target.AgentId, target.Id);
         if (Chat?.Id == target.Id) SelectChat(null, save: false);
         else Refresh();
     });

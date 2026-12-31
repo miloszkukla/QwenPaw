@@ -176,8 +176,8 @@ public sealed partial class ManagementPage
                 actions.Children.Add(ActionButton("Delete", async () =>
                 {
                     if (!await _shell.Actions.ConfirmAsync("Delete agent?",
-                        $"Delete {profile.Name} and its chats? Workspace files remain on disk.", "Delete")) return;
-                    Host.Store.DeleteAgent(profile.Id);
+                        $"Delete {profile.Name} and its chats? Schedules will pause and workspace files will stay on disk.", "Delete")) return;
+                    await Host.DeleteAgentAsync(profile.Id);
                     await ReloadAsync();
                 }, "danger"));
             Add(Card(Pair(Text(profile.Name, "section"), Text(profile.Id, "label")), Text(profile.Instructions),

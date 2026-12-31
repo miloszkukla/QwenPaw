@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using QwenPaw.Advisor;
 using QwenPaw.Core;
 using QwenPaw.Runtime;
 using QwenPaw.Workspace;
@@ -105,10 +104,8 @@ public sealed partial class PawHost
         token.ThrowIfCancellationRequested();
         await Browser.CloseAsync(chat.AgentId, chat.Id).ConfigureAwait(false);
         Proactive.Clear(chat.AgentId, chat.Id);
+        ForgetAdvisor(chat);
         Store.ReplaceHistory(chat.Id, replacement);
-        var advisor = ActiveAdvisor(chat) ?? new AdvisorSession(chat.AgentId, chat.Id, Path.Combine(Root, "advisor"));
-        if (ActiveAdvisor(chat) != null || File.Exists(advisor.TranscriptPath)) advisor.Reset();
-        EndAdvice(chat);
         return command == "/clear" ? "Chat history cleared. No memory was saved." :
             $"Restored {replacement.Count} messages from the verified export.";
     }

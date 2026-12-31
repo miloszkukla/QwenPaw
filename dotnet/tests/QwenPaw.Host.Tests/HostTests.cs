@@ -18,6 +18,35 @@ public sealed class HostTests : IAsyncDisposable
     public HostTests() => _host = new(_root.FullName, _loop);
 
     [Fact]
+    public async Task RemovingAnAgentCannotLeaveAnActiveScheduleOrBrowserGrantForItsReplacement()
+    {
+        var editor = new AgentProfile("editor", "Editor", "", "codex");
+        _host.SaveAgent(editor, create: true);
+        var chat = _host.CreateChat(editor.Id);
+        _host.SelectAgent(editor.Id);
+        _host.Proactive.Configure(editor.Id, chat.Id, true);
+        _host.Browser.Enable(editor.Id, new(AllowedOrigins: ["https://example.org"]));
+        var task = _host.SaveJob(new(editor.Id, "Task", "Look up a book"),
+            JobSchedule.Once(DateTimeOffset.UtcNow.AddDays(1)));
+        await _host.Workspace(editor.Id).WriteTextAsync("keep.md", "workspace file", Token);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _host.DeleteAgentAsync("default"));
+        using (_host.Runtime.ReserveIdle(chat.Id))
+            await Assert.ThrowsAsync<ChatBusyException>(() => _host.DeleteAgentAsync(editor.Id));
+        Assert.True(_host.Browser.IsEnabled(editor.Id));
+        Assert.True(Assert.Single(_host.Jobs(editor.Id)).Job.Enabled);
+        await _host.DeleteAgentAsync(editor.Id);
+        Assert.Equal("default", _host.CurrentAgent.Id);
+        Assert.Null(_host.Store.GetChat(chat.Id));
+        Assert.Equal(0, _host.Proactive.Clear(editor.Id));
+        _host.SaveAgent(editor, create: true);
+        Assert.False(_host.Browser.IsEnabled(editor.Id));
+        var retained = Assert.Single(_host.Jobs(editor.Id)).Job;
+        Assert.Equal(task.Id, retained.Id);
+        Assert.False(retained.Enabled);
+        Assert.Equal("workspace file", await _host.Workspace(editor.Id).ReadTextAsync("keep.md", Token));
+    }
+
+    [Fact]
     public async Task DefaultProfileIsLocalAndNeverDownloadsOrStartsAModelImplicitly()
     {
         Assert.Equal("default", _host.CurrentAgent.Id);
