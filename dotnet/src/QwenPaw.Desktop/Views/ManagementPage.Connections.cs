@@ -14,7 +14,7 @@ public sealed partial class ManagementPage
     private void Connections()
     {
         Add(Text("Connections for " + Agent.Name, "title"));
-        switch (Tabs("MCP servers", "Web tools", "Browser", "Channels", "Mailbox", "Plugins", "Mobile"))
+        switch (Tabs("MCP servers", "Web tools", "Browser", "Channels", "Mailbox", "Plugins", "Mobile", "ACP"))
         {
             case "Web tools": WebSettings(); break;
             case "Browser": BrowserSettings(); break;
@@ -22,6 +22,7 @@ public sealed partial class ManagementPage
             case "Mailbox": Mailbox(); break;
             case "Plugins": Plugins(); break;
             case "Mobile": Mobile(); break;
+            case "ACP": AcpRunners(); break;
             default: McpServers(); break;
         }
     }

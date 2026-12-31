@@ -18,6 +18,8 @@ public sealed partial class AcpClient : IAsyncDisposable
 
     public AcpCapabilities Capabilities { get; private set; } = null!;
 
+    internal bool IsConnected => !_reader.IsCompleted && !_stop.IsCancellationRequested;
+
     private AcpClient(Stream input, Stream output, Process? process)
     {
         _process = process;
@@ -30,7 +32,11 @@ public sealed partial class AcpClient : IAsyncDisposable
     public static Task<AcpClient> ConnectAsync(Stream input, Stream output, CancellationToken cancellationToken = default) =>
         InitializeAsync(new(input, output, null), cancellationToken);
 
-    public static Task<AcpClient> StartAsync(AcpLaunch launch, CancellationToken cancellationToken = default)
+    public static Task<AcpClient> StartAsync(AcpLaunch launch, CancellationToken cancellationToken = default) =>
+        StartProcessAsync(launch, cancellationToken, null);
+
+    internal static Task<AcpClient> StartProcessAsync(AcpLaunch launch, CancellationToken cancellationToken,
+        Action<string[]>? capture)
     {
         ArgumentNullException.ThrowIfNull(launch);
         cancellationToken.ThrowIfCancellationRequested();
@@ -55,9 +61,12 @@ public sealed partial class AcpClient : IAsyncDisposable
         {
             if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
                 throw new ArgumentException("Pass environment variable names only.", nameof(launch));
-            if (Environment.GetEnvironmentVariable(name) is { } value)
+            if (Core.ConnectorEnvironment.Read(name) is { } value)
                 start.Environment[name] = value;
         }
+        // Snapshot the exact child environment once, including during host credential rotation.
+        capture?.Invoke((launch.EnvironmentVariables ?? []).Select(name => start.Environment.TryGetValue(name, out var value) ? value : null)
+            .OfType<string>().Where(value => value.Length > 0).ToArray());
         foreach (var arg in launch.Arguments ?? [])
             start.ArgumentList.Add(arg);
 

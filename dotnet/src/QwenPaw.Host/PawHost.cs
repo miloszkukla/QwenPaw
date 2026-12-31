@@ -267,6 +267,7 @@ public sealed partial class PawHost : IAsyncDisposable
             await Offloads.DisposeAsync().ConfigureAwait(false);
             await FinishCheckpointsAsync().ConfigureAwait(false);
             await Browser.DisposeAsync().ConfigureAwait(false);
+            foreach (var id in _acp.Keys) await DisconnectRunnersAsync(id).ConfigureAwait(false);
             foreach (var key in _mcp.Keys)
                 await DisconnectAsync(key.Agent, key.Name).ConfigureAwait(false);
             await Models.DisposeAsync().ConfigureAwait(false);

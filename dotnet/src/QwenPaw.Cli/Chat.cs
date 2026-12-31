@@ -54,11 +54,21 @@ public sealed partial class Program
             EnableTools: !plain, IncludeWorkspace: !plain);
         if ((plain || recall || skill) && args.TakeWhile(x => x != "--").Contains("--trust-mcp"))
             throw new ArgumentException("MCP servers require full tool access.");
+        var runners = new List<string>();
+        while (Option(args, "--trust-acp") is { } runner) runners.Add(runner);
+        if (runners.Count > 0 && (plain || recall || skill || Console.IsInputRedirected))
+            throw new ArgumentException("ACP delegation needs full tool access and an interactive terminal.");
         if (provider != null) host.Provider(provider);
         var chat = id != null ? host.Chat(id) : host.CreateChat(Agent.Id, providerId: provider);
         if (id != null && provider != null && chat.ProviderId != provider)
             Store.SaveChat(chat = chat with { ProviderId = provider });
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
+        if (runners.Count > 0)
+        {
+            if (chat.AgentId != Agent.Id || chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false })
+                throw new ArgumentException("Choose an active local chat for the selected agent.");
+            host.ConnectRunners(chat.AgentId, host.Runners(chat.AgentId).Revision, runners);
+        }
         if (visual != null)
         {
             if (!Enum.TryParse<VisualEffort>(visual, true, out var effort) || !Enum.IsDefined(effort))
@@ -229,6 +239,9 @@ public sealed partial class Program
             case ["delete", var id, "--confirm"]:
                 await host.DeleteConversationAsync(OwnedChat(id).Id);
                 return;
+            case ["archive" or "restore", var id]:
+                Json(await host.ArchiveConversationAsync(OwnedChat(id).Id, args[0] == "archive"));
+                return;
             case ["fork", var id, var number, .. var title]:
                 var source = OwnedChat(id);
                 var seq = long.Parse(number, CultureInfo.InvariantCulture);
@@ -239,7 +252,6 @@ public sealed partial class Program
                 var chat = OwnedChat(id);
                 chat = action switch
                 {
-                    "archive" or "restore" => chat with { Archived = action == "archive" },
                     "pin" or "unpin" => chat with { Pinned = action == "pin" },
                     "rename" when tail.Length > 0 => chat with { Name = string.Join(" ", tail) },
                     _ => throw new ArgumentException("Check the chats command and arguments.")

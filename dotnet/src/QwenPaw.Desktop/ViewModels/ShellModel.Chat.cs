@@ -360,11 +360,12 @@ public sealed partial class ShellModel
     });
 
     [RelayCommand]
-    private void Archive() => Guard(() =>
+    private Task ArchiveAsync() => GuardAsync(async () =>
     {
-        if (Chat == null) return;
-        Host.Store.SaveChat(Chat with { Archived = !Chat.Archived });
-        if (!Chat.Archived) NewChat();
+        if (Chat is not { } target) return;
+        var saved = await Host.ArchiveConversationAsync(target.Id, !target.Archived);
+        if (Chat?.Id != target.Id) { Refresh(); return; }
+        if (saved.Archived) NewChat();
         else { ShowArchived = false; Refresh(); }
     });
 

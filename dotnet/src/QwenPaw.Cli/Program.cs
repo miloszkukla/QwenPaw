@@ -373,6 +373,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         task list | show <id> | run <caller-chat> <target-agent> <prompt>
         task offload [on|off] | output <tool-task-id> | cancel <id>
         acp serve | run <working-dir> <prompt> -- <trusted-executable> [args...]
+        acp runners | remove <name>
+        acp register <name> <working-dir> [--env <names>] [--timeout <seconds>] -- <trusted-executable> [args...]
+        chat [--trust-acp <runner>]                     Interactive local chats only. Repeat to choose more runners.
         plugins list | show|revoke <id> | trust <id> <revision> | enable <id> on|off
         plugins tool <id> <tool> on|off | configure <id> <settings.json>
         coding [--chat <id>] projects | select <path> | clear | enable on|off

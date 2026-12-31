@@ -69,6 +69,21 @@ Each stage has its own archived conversation. The verifier gets read-only tools,
 
 In ordinary chat the third identical tool request is declined with a reminder and the fourth stops the run. Configure this under **Goals and missions** or use `loop repetition off`. Optional `loop rubric on 1` asks the model to review a text-only answer once, within the agent’s step limit. Optional `loop create-goal on` enables an approval-required tool that saves a proposal. Start it separately with `/goal run <id>`. See the [loop controls](src/QwenPaw.Loops/README.md).
 
+### External agents over ACP
+
+Use **Connections → ACP → Add runner** to register a trusted program, its working directory, arguments and optional environment variable names for the current agent. Use **Connect runners** to review and select which programs the agent may request for this desktop session. The CLI also supports interactive delegation.
+
+```sh
+qwenpaw acp register reviewer /absolute/project --timeout 180 -- /absolute/agent --acp
+qwenpaw acp runners
+qwenpaw chat --trust-acp reviewer
+qwenpaw acp remove reviewer
+```
+
+In the terminal, repeat `--trust-acp` to select multiple runners. The named [ACP tools](src/QwenPaw.Acp/README.md) require approval for every action. An external program has your operating system privileges and may access its own credentials or use the network. Give it a dedicated working directory and check the command before connecting. A program can perform actions outside ACP without asking QwenPaw. Only connect software you trust.
+
+Sessions are scoped to one local chat. You can start, message, check status, answer a single permission request, cancel or close. Archiving or deleting the chat closes its runners. Disconnecting or exiting shuts down the agent’s pool. The app remembers definitions locally and forgets trust on exit. Profile transfers omit both.
+
 ### Tool batches
 
 Enable **Allow tool batches** in **Goals and missions** or use `loop batches on`. In full local chats, the model can run a sequence of tools with one `run_tool_batch` call. Supply actions inline or save a [workflow](src/QwenPaw.Batch/README.md) as a workspace JSON file. The file is read through the normal guarded `read_file` tool. Batches are off by default.

@@ -138,6 +138,7 @@ public sealed partial class PawHost
     {
         ct.ThrowIfCancellationRequested();
         var tools = _mcp.Where(pair => pair.Key.Agent == chat.AgentId).SelectMany(pair => pair.Value.Tools).ToList();
+        if (ExternalAgentTool(chat) is { } acp) tools.Add(acp);
         if (chat is { Channel: "console", Source: "chat" } && QwenPaw.Loops.LoopOptions.Load(Store, chat.AgentId).CreateGoal)
             tools.Add(ProposeGoal(chat));
         var web = WebOptions(chat.AgentId);

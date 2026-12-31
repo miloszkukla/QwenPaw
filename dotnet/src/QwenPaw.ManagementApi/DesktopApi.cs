@@ -20,7 +20,7 @@ public sealed partial class DesktopApi
         ArgumentNullException.ThrowIfNull(host);
         var app = PawApi.Build(host.Store, host.Runtime, host.Workspace, token, port, host.Tasks,
             (id, text, files) => host.StartLiteral(id, text, files),
-            host.DeleteConversationAsync, host.DeleteAgentAsync);
+            host.DeleteConversationAsync, host.DeleteAgentAsync, host.ArchiveConversationAsync);
         var api = new DesktopApi(host);
         foreach (var group in new[] { app.MapGroup("/api"), app.MapGroup("/api/agents/{agentId}") })
         {

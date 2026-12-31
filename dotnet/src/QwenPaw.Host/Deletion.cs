@@ -13,6 +13,7 @@ public sealed partial class PawHost
             throw new InvalidOperationException("Finish or cancel the background tool before deleting this chat.");
         using var workspace = WorkspaceLease.Acquire(Root, chat.AgentId);
         await Browser.CloseAsync(chat.AgentId, chat.Id).ConfigureAwait(false);
+        await CloseExternalSessionsAsync(chat).ConfigureAwait(false);
         Proactive.Clear(chat.AgentId, chat.Id);
         ForgetAdvisor(chat);
         Store.DeleteChat(chat.Id);
@@ -45,6 +46,7 @@ public sealed partial class PawHost
             foreach (var key in _mcp.Keys.Where(key => key.Agent == agentId))
                 await DisconnectAsync(agentId, key.Name).ConfigureAwait(false);
             await Browser.DisableAsync(agentId).ConfigureAwait(false);
+            await DisconnectRunnersAsync(agentId).ConfigureAwait(false);
             Proactive.Clear(agentId);
             Plugins.RevokeAllTrust(agentId);
             foreach (var chat in chats) ForgetAdvisor(chat);

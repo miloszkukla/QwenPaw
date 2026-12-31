@@ -131,8 +131,9 @@ public sealed partial class PawApi
         });
     }
 
-    private object Archive(ChatSpec chat, bool archived)
+    private async Task<object> Archive(ChatSpec chat, bool archived)
     {
+        if (ArchiveChat != null) return ChatInfo(await ArchiveChat(chat.Id, archived));
         var update = chat with { Archived = archived, UpdatedAt = DateTimeOffset.UtcNow };
         _store.SaveChat(update);
         return ChatInfo(update);

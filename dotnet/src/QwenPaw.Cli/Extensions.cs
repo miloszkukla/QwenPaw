@@ -40,6 +40,31 @@ public sealed partial class Program
 
     private async Task AcpAsync(string[] args)
     {
+        if (args is ["runners"])
+        {
+            Json(host.Runners(Agent.Id));
+            return;
+        }
+        if (args is ["remove", var name])
+        {
+            var settings = host.Runners(Agent.Id);
+            if (!settings.Runners.Any(r => r.Name == name)) throw new ArgumentException("Unknown ACP runner.");
+            host.SaveRunners(Agent.Id, settings.Revision, settings.Runners.Where(r => r.Name != name).ToArray());
+            return;
+        }
+        if (args is ["register", var runner, var work, .. var rest])
+        {
+            List<string> options = [.. rest];
+            var variables = Option(options, "--env")?.Split(',', StringSplitOptions.TrimEntries) ?? [];
+            var seconds = int.Parse(Option(options, "--timeout") ?? "300");
+            if (options is not ["--", var program, .. var argv])
+                throw new ArgumentException("Supply -- followed by a trusted ACP executable and any arguments.");
+            var spec = new AcpRunner(runner, new(Path.GetFullPath(program), Path.GetFullPath(work), argv, variables), seconds);
+            var settings = host.Runners(Agent.Id);
+            host.SaveRunners(Agent.Id, settings.Revision, [.. settings.Runners.Where(r => r.Name != runner), spec]);
+            Json(host.Runners(Agent.Id));
+            return;
+        }
         if (args is [] or ["serve"])
         {
             var server = new AcpServer(host.Runtime, Store, Agent.Id, host.Workspace(Agent.Id).Root);

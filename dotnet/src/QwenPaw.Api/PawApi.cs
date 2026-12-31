@@ -26,6 +26,7 @@ public sealed partial class PawApi
     private readonly byte[] _token;
     private Func<string, string, Attachment[]?, LiveRun>? StartTurn { get; init; }
     private Func<string, Task>? DeleteChat { get; init; }
+    private Func<string, bool, Task<ChatSpec>>? ArchiveChat { get; init; }
     private Func<string, Task>? DeleteAgent { get; init; }
     private readonly Stopwatch _uptime = Stopwatch.StartNew();
 
@@ -46,7 +47,8 @@ public sealed partial class PawApi
     public static WebApplication Build(PawStore store, PawRuntime runtime, Func<string, WorkspaceService> workspace,
         string token, int port = 8088, QwenPaw.Inbox.BackgroundTasks? tasks = null,
         Func<string, string, Attachment[]?, LiveRun>? startTurn = null,
-        Func<string, Task>? deleteChat = null, Func<string, Task>? deleteAgent = null)
+        Func<string, Task>? deleteChat = null, Func<string, Task>? deleteAgent = null,
+        Func<string, bool, Task<ChatSpec>>? archiveChat = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(runtime);
@@ -78,7 +80,7 @@ public sealed partial class PawApi
         var app = builder.Build();
         var api = new PawApi(store, runtime, workspace, token)
         {
-            Tasks = tasks, StartTurn = startTurn, DeleteChat = deleteChat, DeleteAgent = deleteAgent
+            Tasks = tasks, StartTurn = startTurn, DeleteChat = deleteChat, DeleteAgent = deleteAgent, ArchiveChat = archiveChat
         };
         app.Use(api.Authorize);
         var root = app.MapGroup("/api");

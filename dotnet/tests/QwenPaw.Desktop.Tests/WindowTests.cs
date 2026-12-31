@@ -379,6 +379,37 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task ExternalAgentsCanBeTrustedForOneSessionAndDisconnectedWithoutLaunchingAnyProgram()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            host.SaveRunners("default", "", [new("reviewer", new(Environment.ProcessPath!, host.Workspace("default").Root))]);
+            window.Width = 800;
+            window.Height = 720;
+            window.Model.Navigate("Connections");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.IsEffectivelyVisible && b.Content?.ToString() == text);
+            await UntilAsync(() => Find("ACP") != null);
+            Find("ACP")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Connect runners") != null);
+            Assert.Empty(host.ConnectedRunners("default"));
+            Find("Connect runners")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => window.OwnedWindows.Count > 0);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
+            var runner = dialog.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Content?.ToString() == "reviewer");
+            Assert.False(runner.IsChecked);
+            runner.IsChecked = true;
+            dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Connect")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Disconnect ACP") != null);
+            Assert.Equal(["reviewer"], host.ConnectedRunners("default"));
+            Find("Disconnect ACP")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => Find("Connect runners") != null);
+            Assert.Empty(host.ConnectedRunners("default"));
+        });
+    }
+
+    [AvaloniaFact]
     public async Task BatchToolsAreOptInForTheSelectedAgent()
     {
         await WithWindowAsync(async (window, host) =>

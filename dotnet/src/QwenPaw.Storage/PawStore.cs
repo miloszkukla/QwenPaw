@@ -178,7 +178,7 @@ public sealed partial class PawStore : IPawStore
                 'embeddings:' || $1, 'voice:' || $1, 'memory-auto:' || $1, 'memory-error:' || $1,
                 'powercontext:' || $1, 'powercontext-error:' || $1, 'tool-offload:' || $1,
                 'remote-memory:' || $1, 'remote-memory-error:' || $1, 'memory-revision:' || $1,
-                'variable-scope:' || $1,
+                'variable-scope:' || $1, 'acp:' || $1,
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
                 'persona:' || $1, 'advisor:' || $1, 'checkpoint-error:' || $1, 'decision-model:' || $1
             ) OR (key = 'active-agent' AND value = $1)
@@ -193,6 +193,15 @@ public sealed partial class PawStore : IPawStore
 
     public string? Setting(string key) =>
         Read(db => (string?)db.Scalar("SELECT value FROM settings WHERE key = $1", key));
+
+    public bool ReplaceSetting(string key, string? expected, string value) => Write(db =>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(value);
+        if ((string?)db.Scalar("SELECT value FROM settings WHERE key = $1", key) != expected) return false;
+        db.Execute("INSERT OR REPLACE INTO settings(key, value) VALUES ($1, $2)", key, value);
+        return true;
+    });
 
     public void SetSetting(string key, string? value) => Write(db =>
     {
