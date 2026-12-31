@@ -71,7 +71,7 @@ public sealed partial class WorkspaceService
             {
                 if (skills.Any(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)))
                     throw new InvalidOperationException("A skill with this name is already registered.");
-                using var folder = new WorkspacePath(Root, "skills", skills: true);
+                using var folder = new WorkspacePath(this, "skills", skills: true);
                 if (Directory.Exists(folder.FullName))
                 {
                     int directories = 0;

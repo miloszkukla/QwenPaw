@@ -19,12 +19,13 @@ public sealed partial class WorkspaceService
         {
             foreach (string name in AgentDocuments.Append("HEARTBEAT.md").Append("CONTACTS.md"))
             {
-                using var file = new WorkspacePath(Root, name);
+                if (IsProtected(name)) continue;
+                using var file = new WorkspacePath(this, name);
                 if (!File.Exists(file.FullName))
                     WriteFile(name, Encoding.UTF8.GetBytes(Resource($"Templates/{name}")), default);
             }
-            CreateDirectory("memory");
-            CreateDirectory("digest");
+            if (!IsProtected("memory")) CreateDirectory("memory");
+            if (!IsProtected("digest")) CreateDirectory("digest");
         }
     }
 
@@ -53,7 +54,7 @@ public sealed partial class WorkspaceService
             token.ThrowIfCancellationRequested();
             try
             {
-                using var path = new WorkspacePath(Root, name);
+                using var path = new WorkspacePath(this, name);
                 var info = new FileInfo(path.FullName);
                 if (info.Exists)
                     items.Add(new(name, name, false, info.Length, info.LastWriteTimeUtc));

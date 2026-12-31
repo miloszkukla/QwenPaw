@@ -30,6 +30,8 @@ public sealed partial class MemoryService
         return buffer.ToString();
     }
 
+    public ToolReview Review(ToolCall call) => workspace.Review(call);
+
     public async Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default)
     {
         if (call.Name is not ("memory_search" or "memory_list_tags"))
@@ -41,6 +43,7 @@ public sealed partial class MemoryService
 
         try
         {
+            if (Review(call) is { Blocked: true } review) return Result(review.Message ?? "Blocked by policy.", true);
             if (string.IsNullOrWhiteSpace(call.Arguments) || call.Arguments.Length > 64 * 1024)
                 return Result("Memory tool arguments are missing or exceed the size limit.", true);
             using var json = JsonDocument.Parse(call.Arguments, new JsonDocumentOptions

@@ -140,6 +140,7 @@ public sealed partial class Program
             if (state.Approval is { } decision && asked.Add(decision.Id))
             {
                 Console.Error.WriteLine($"\n{Clean(decision.Call.Name)}\n{Clean(decision.Call.Arguments)}");
+                if (decision.Warning != null) Console.Error.WriteLine(Clean(decision.Warning));
                 Console.Error.Write("Allow this call once? [y/N] ");
                 var input = await Console.In.ReadLineAsync(token);
                 host.Tasks.Decide(decision, input?.Trim() is "y" or "Y" or "yes");

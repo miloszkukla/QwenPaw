@@ -5,7 +5,7 @@ using QwenPaw.Core;
 namespace QwenPaw.Runtime;
 
 public sealed record ToolApproval(string Id, string RunId, string ChatId, string AgentId,
-    ToolCall Call, DateTimeOffset ExpiresAt);
+    ToolCall Call, DateTimeOffset ExpiresAt, string? Warning = null);
 
 public sealed record RunSnapshot(RunInfo Info, long Revision = 0, int Messages = 0,
     ChatMessage? Partial = null, ToolApproval? Approval = null, string? Status = null)

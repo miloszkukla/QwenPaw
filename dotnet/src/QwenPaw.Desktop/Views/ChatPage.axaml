@@ -57,6 +57,8 @@
                             <TextBlock Classes="section" Text="Allow this tool call?" AutomationProperties.LiveSetting="Assertive" />
                         </StackPanel>
                         <TextBlock Text="{Binding Approval.Call.Name}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Approval.Warning}" IsVisible="{Binding !!Approval.Warning}"
+                                   TextWrapping="Wrap" />
                         <ScrollViewer MaxHeight="150">
                             <SelectableTextBlock Classes="code" Text="{Binding Approval.Call.Arguments}" />
                         </ScrollViewer>

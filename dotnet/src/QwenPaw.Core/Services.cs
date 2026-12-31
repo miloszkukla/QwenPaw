@@ -24,10 +24,13 @@ public interface IAgentLoop
         CancellationToken cancellationToken = default);
 }
 
+public sealed record ToolReview(bool Blocked = false, string? Message = null);
+
 public interface IWorkspace
 {
     string Root { get; }
     IReadOnlyList<ToolDefinition> Tools { get; }
+    ToolReview Review(ToolCall call) => new();
     Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default);
     Task<string> BuildContextAsync(string query, CancellationToken cancellationToken = default);
 }

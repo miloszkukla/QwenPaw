@@ -1,6 +1,7 @@
 using System.Text.Json;
 using QwenPaw.Media;
 using QwenPaw.Memory;
+using QwenPaw.Workspace;
 
 namespace QwenPaw.Host;
 
@@ -17,7 +18,7 @@ public sealed record VoiceProfile(TranscriptionOptions? Remote = null, WhisperOp
 public sealed partial class PawHost
 {
     private readonly Lock _memoryGate = new();
-    private readonly Dictionary<string, (bool Shell, EmbeddingOptions? Options, MemoryService Service)> _memory = [];
+    private readonly Dictionary<string, (WorkspaceService Files, EmbeddingOptions? Options, MemoryService Service)> _memory = [];
 
     public EmbeddingOptions? Embeddings(string agentId) =>
         JsonSerializer.Deserialize<EmbeddingOptions>(Store.Setting("embeddings:" + agentId) ?? "null", Json);
@@ -51,12 +52,12 @@ public sealed partial class PawHost
         lock (_memoryGate)
         {
             var options = Embeddings(id);
-            if (_memory.TryGetValue(id, out var cached) && cached.Shell == agent.ShellEnabled && cached.Options == options)
+            if (_memory.TryGetValue(id, out var cached) && cached.Files == files && cached.Options == options)
                 return cached.Service;
             // Each model gets its own vector space. A configuration change
             // also refreshes the approval policy for new memory_search calls.
             var service = new MemoryService(files, embed: options == null ? null : new EmbeddingClient(options).EmbedAsync);
-            _memory[id] = (agent.ShellEnabled, options, service);
+            _memory[id] = (files, options, service);
             return service;
         }
     }

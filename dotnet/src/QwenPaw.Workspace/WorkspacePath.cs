@@ -72,7 +72,7 @@ internal sealed class WorkspacePath : IDisposable
         }
     }
 
-    public WorkspacePath(string root, string path, bool createParents = false, bool skills = false, bool pinDirectory = false)
+    public WorkspacePath(WorkspaceService owner, string path, bool createParents = false, bool skills = false, bool pinDirectory = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string normalized = path.Replace('\\', '/');
@@ -90,6 +90,8 @@ internal sealed class WorkspacePath : IDisposable
         }
 
         Relative = parts.Length == 0 ? "." : string.Join('/', parts);
+        if (owner.IsProtected(Relative)) throw Denied();
+        string root = owner.Root;
         ValidateRoot(root);
         string directory = root;
         try

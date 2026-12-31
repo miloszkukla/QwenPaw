@@ -14,11 +14,7 @@ public sealed partial class WorkspaceService : IWorkspace
     private static readonly Lock[] WriteLocks = Enumerable.Range(0, 64).Select(_ => new Lock()).ToArray();
 
     public WorkspaceService(string root, bool allowShell = false)
-    {
-        Root = WorkspacePath.Initialize(root);
-        this.allowShell = allowShell;
-        Tools = CreateTools(allowShell);
-    }
+        : this(root, allowShell, null) { }
 
     public string Root { get; }
     public IReadOnlyList<ToolDefinition> Tools { get; }
@@ -38,7 +34,7 @@ public sealed partial class WorkspaceService : IWorkspace
         while (pending.TryDequeue(out var current))
         {
             token.ThrowIfCancellationRequested();
-            using var dir = new WorkspacePath(Root, current, pinDirectory: true);
+            using var dir = new WorkspacePath(this, current, pinDirectory: true);
             if (!Directory.Exists(dir.FullName))
                 throw new DirectoryNotFoundException("Workspace folder does not exist.");
 
@@ -56,11 +52,12 @@ public sealed partial class WorkspaceService : IWorkspace
                 if (isDirectory && search && SkipSearchDirectories.Contains(child.Name))
                     continue;
                 string relative = dir.Relative == "." ? child.Name : $"{dir.Relative}/{child.Name}";
+                if (IsProtected(relative)) continue;
                 try
                 {
                     if (!isDirectory)
                     {
-                        using var checkedFile = new WorkspacePath(Root, relative);
+                        using var checkedFile = new WorkspacePath(this, relative);
                     }
                     entries.Add(new(relative, child.Name, isDirectory, child is FileInfo file ? file.Length : 0,
                         child.LastWriteTimeUtc));
@@ -97,7 +94,7 @@ public sealed partial class WorkspaceService : IWorkspace
 
     private byte[] ReadFile(string path, int limit, CancellationToken token, bool skills = false)
     {
-        using var target = new WorkspacePath(Root, path, skills: skills);
+        using var target = new WorkspacePath(this, path, skills: skills);
         using var stream = target.OpenRead();
         long length = stream.Length;
         if (length > limit)
@@ -158,7 +155,7 @@ public sealed partial class WorkspaceService : IWorkspace
         if (data.Length > MaxFileBytes)
             throw new IOException("Workspace files cannot exceed 32 MiB.");
 
-        using var target = new WorkspacePath(Root, path, createParents: true, skills);
+        using var target = new WorkspacePath(this, path, createParents: true, skills);
         if (target.Relative == "." || Directory.Exists(target.FullName))
             throw new IOException("Choose a file name, not a folder.");
         string temporary = Path.Combine(Path.GetDirectoryName(target.FullName)!, $".paw-{Guid.NewGuid():N}.tmp");
@@ -191,7 +188,7 @@ public sealed partial class WorkspaceService : IWorkspace
     {
         lock (Writer)
         {
-            using var target = new WorkspacePath(Root, path);
+            using var target = new WorkspacePath(this, path);
             if (!File.Exists(target.FullName))
                 throw new FileNotFoundException("Workspace file does not exist.");
             File.Delete(target.FullName);
@@ -202,10 +199,10 @@ public sealed partial class WorkspaceService : IWorkspace
     {
         lock (Writer)
         {
-            using var source = new WorkspacePath(Root, path);
+            using var source = new WorkspacePath(this, path);
             if (!File.Exists(source.FullName))
                 throw new FileNotFoundException("Workspace file does not exist.");
-            using var target = new WorkspacePath(Root, destination, createParents: true);
+            using var target = new WorkspacePath(this, destination, createParents: true);
             File.Move(source.FullName, target.FullName);
         }
     }
@@ -214,7 +211,7 @@ public sealed partial class WorkspaceService : IWorkspace
     {
         lock (Writer)
         {
-            using var target = new WorkspacePath(Root, path, createParents: true);
+            using var target = new WorkspacePath(this, path, createParents: true);
             Directory.CreateDirectory(target.FullName);
         }
     }

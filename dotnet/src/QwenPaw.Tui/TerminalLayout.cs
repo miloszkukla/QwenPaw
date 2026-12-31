@@ -81,8 +81,9 @@ internal sealed class TerminalLayout
             Put("Run  ·  " + request.RunId, Tone.Subtle);
             Put("Call  ·  " + request.Call.Id, Tone.Subtle);
             Put("Request  ·  " + request.Id, Tone.Subtle);
-            if (request.Call.Name == "execute_shell_command")
+            if (request.Call.Name == "execute_shell_command" && request.Warning == null)
                 Put("Shell commands can access files outside the workspace.", Tone.Error);
+            if (request.Warning != null) Put(request.Warning, Tone.Error);
             Put("Arguments", Tone.Accent);
             Put(request.Call.Arguments);
         }

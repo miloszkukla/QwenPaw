@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using QwenPaw.Browser;
 using QwenPaw.Checkpoints;
@@ -21,7 +22,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public const string DefaultInstructions =
         "You are QwenPaw, a personal assistant. Answer clearly in the user's language. " +
         "Use tools when needed. Ask before consequential actions. Never invent results.";
-    private readonly ConcurrentDictionary<(string Id, bool Shell), WorkspaceService> _files = new();
+    private readonly ConcurrentDictionary<string, (bool Shell, string? Policy, WorkspaceService Files)> _files = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly Lazy<JobScheduler> _scheduler;
     private Task? _scheduled;
@@ -141,19 +142,37 @@ public sealed partial class PawHost : IAsyncDisposable
         return chat;
     }
 
+    private string WorkspacePath(string id) =>
+        Path.Combine(Root, "workspaces", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(id))));
+
+    public WorkspaceSecurityOptions Security(string id) => ReadSecurity(Store.Setting("security:" + Agent(id).Id));
+
+    private static WorkspaceSecurityOptions ReadSecurity(string? value) => value == null ? new() :
+        JsonSerializer.Deserialize<WorkspaceSecurityOptions>(value, Json)
+            ?? throw new InvalidDataException("A workspace protection policy is required.");
+
+    public void SaveSecurity(string id, WorkspaceSecurityOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var agent = Agent(id);
+        using var lease = WorkspaceLease.Acquire(Root, agent.Id, exclusive: true);
+        var value = JsonSerializer.Serialize(options, Json);
+        _ = new WorkspaceService(WorkspacePath(id), agent.ShellEnabled, ReadSecurity(value));
+        Store.SetSetting("security:" + id, value);
+    }
+
     public WorkspaceService Workspace(string id)
     {
         var agent = Agent(id);
-        return _files.GetOrAdd((agent.Id, agent.ShellEnabled), key =>
-        {
-            // The folder is never derived directly from a path supplied by an API caller or an import.
-            var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key.Id)));
-            var path = Path.Combine(Root, "workspaces", name);
-            var initialize = !Directory.Exists(path);
-            var files = new WorkspaceService(path, key.Shell);
-            if (initialize) files.InitializeAgentFiles();
-            return files;
-        });
+        var policy = Store.Setting("security:" + id);
+        if (_files.TryGetValue(id, out var cached) && cached.Shell == agent.ShellEnabled && cached.Policy == policy)
+            return cached.Files;
+        var path = WorkspacePath(id);
+        var initialize = !Directory.Exists(path);
+        var files = new WorkspaceService(path, agent.ShellEnabled, ReadSecurity(policy));
+        if (initialize) files.InitializeAgentFiles();
+        _files[id] = (agent.ShellEnabled, policy, files);
+        return files;
     }
 
     private async Task CaptureIfDueAsync(ChatSpec chat, CancellationToken token)

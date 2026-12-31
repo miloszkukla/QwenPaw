@@ -8,14 +8,16 @@ public sealed partial class InboxStore
 {
     public InboxMessage RequestApproval(ToolApproval approval, string sessionId) =>
         Publish(new InboxMessage(approval.AgentId, "approval", approval.Id, "approval_pending", "pending",
-            approval.Call.Name, approval.Call.Arguments, RunId: approval.RunId, SessionId: sessionId,
+            approval.Call.Name, approval.Warning == null ? approval.Call.Arguments :
+                approval.Warning + "\n" + approval.Call.Arguments, RunId: approval.RunId, SessionId: sessionId,
             Payload: JsonSerializer.SerializeToElement(new
             {
                 request_id = approval.Id,
                 chat_id = approval.ChatId,
                 run_id = approval.RunId,
                 tool_name = approval.Call.Name,
-                arguments = approval.Call.Arguments
+                arguments = approval.Call.Arguments,
+                warning = approval.Warning
             }), Decision: new Decision(approval.Id, ExpiresAt: approval.ExpiresAt)));
 
     private static InboxMessage? FindDecision(Database db, string agentId, string id) =>

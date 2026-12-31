@@ -251,11 +251,14 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         if (string.IsNullOrWhiteSpace(call.Id) || !seenCalls.Add(call.Id))
                             return Denied("Missing or repeated tool call identifier.");
                         if (!tools.TryGetValue(call.Name, out var binding)) return Denied("Tool is disabled or unknown.");
+                        var review = workspace?.Tools.Any(t => t.Name == call.Name) == true
+                            ? workspace.Review(call) : null;
+                        if (review?.Blocked == true) return Denied(review.Message ?? "Blocked by policy.");
                         if (binding.Definition.RequiresApproval || call.Name == "execute_shell_command")
                         {
                             if (!options.Interactive) return Denied("This tool requires interactive approval.");
                             var approval = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
-                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout));
+                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), review?.Message);
                             if (!await run.AskAsync(approval, _store.SaveRun, stop).ConfigureAwait(false))
                                 return Denied("Permission declined or expired. Do not retry this action.");
                         }

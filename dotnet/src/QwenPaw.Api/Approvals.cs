@@ -39,6 +39,7 @@ public sealed partial class PawApi
             approval.ChatId,
             tool_name = approval.Call.Name,
             approval.Call.Arguments,
+            approval.Warning,
             approval.ExpiresAt
         };
     }

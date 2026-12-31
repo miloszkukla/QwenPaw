@@ -23,7 +23,7 @@ public sealed partial class WorkspaceService
     public IReadOnlyList<string> Glob(string pattern, string path = ".", CancellationToken cancellationToken = default)
     {
         var matcher = GlobPattern(pattern);
-        using var root = new WorkspacePath(Root, path);
+        using var root = new WorkspacePath(this, path);
         bool recursive = pattern.Contains('/') || pattern.Contains('\\') || pattern.Contains("**", StringComparison.Ordinal);
         return Walk(path, recursive, search: true, cancellationToken)
             .Where(item => !item.IsDirectory && matcher.IsMatch(Below(root.Relative, item.Path)))
@@ -32,7 +32,7 @@ public sealed partial class WorkspaceService
 
     private static string Below(string root, string path) => root == "." ? path : path[(root.Length + 1)..];
 
-    private static Regex GlobPattern(string pattern, bool matchName = false)
+    private static Regex GlobPattern(string pattern, bool matchName = false, bool ignoreCase = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pattern);
         if (pattern.Length > 512)
@@ -65,7 +65,7 @@ public sealed partial class WorkspaceService
 
         return new Regex(expression.Append('$').ToString(),
             RegexOptions.NonBacktracking | RegexOptions.CultureInvariant |
-            (OperatingSystem.IsWindows() ? RegexOptions.IgnoreCase : RegexOptions.None));
+            (ignoreCase || OperatingSystem.IsWindows() ? RegexOptions.IgnoreCase : RegexOptions.None));
     }
 
     public Task<string> SearchAsync(string pattern, string path = ".", bool isRegex = false, bool caseSensitive = true,
@@ -88,7 +88,7 @@ public sealed partial class WorkspaceService
         var filter = string.IsNullOrEmpty(includePattern) ? null : GlobPattern(includePattern, matchName: true);
         contextLines = Math.Clamp(contextLines, 0, 5);
 
-        using var root = new WorkspacePath(Root, path);
+        using var root = new WorkspacePath(this, path);
         bool singleFile = File.Exists(root.FullName);
         var files = singleFile
             ? [new WorkspaceEntry(root.Relative, Path.GetFileName(root.Relative), false, 0, default)]

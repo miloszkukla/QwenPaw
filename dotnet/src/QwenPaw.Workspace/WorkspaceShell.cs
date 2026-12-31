@@ -5,8 +5,6 @@ namespace QwenPaw.Workspace;
 
 public sealed partial class WorkspaceService
 {
-    // This is an explicitly approved HOST command. Setting a working directory
-    // and filtering inherited variables does not confine a process to that directory.
     private async Task<(string Text, bool Error)> ShellAsync(string command, string cwd,
         double timeout, CancellationToken token)
     {
@@ -17,15 +15,34 @@ public sealed partial class WorkspaceService
             throw new ArgumentException("Enter a command of at most 16,000 characters.");
         if (!double.IsFinite(timeout) || timeout <= 0 || timeout > 120)
             throw new ArgumentOutOfRangeException(nameof(timeout), "Choose a timeout between 0 and 120 seconds.");
-        using var directory = new WorkspacePath(Root, cwd);
+        using var directory = new WorkspacePath(this, cwd);
         if (!Directory.Exists(directory.FullName))
             throw new DirectoryNotFoundException("Choose a workspace folder for the command.");
 
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(timeout));
+        try
+        {
+            using var input = Isolation == WorkspaceIsolation.Required
+                ? await SnapshotAsync(deadline.Token).ConfigureAwait(false) : null;
+            var info = input == null
+                ? HostCommand(command, directory.Relative)
+                : IsolatedCommand(input.Path, directory.Relative, command);
+            return await RunProcessAsync(info, deadline.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return ($"Command timed out after {timeout} seconds.", true);
+        }
+    }
+
+    private ProcessStartInfo HostCommand(string command, string relative)
+    {
         bool windows = OperatingSystem.IsWindows();
         var info = new ProcessStartInfo
         {
             FileName = windows ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : "/bin/sh",
-            WorkingDirectory = Path.Combine(Root, directory.Relative),
+            WorkingDirectory = Path.Combine(Root, relative),
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -50,25 +67,26 @@ public sealed partial class WorkspaceService
             info.Environment["LANG"] = "C.UTF-8";
         }
 
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(timeout));
-        deadline.Token.ThrowIfCancellationRequested();
+        return info;
+    }
+
+    private static async Task<(string Text, bool Error)> RunProcessAsync(ProcessStartInfo info, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         using var process = Process.Start(info) ?? throw new IOException("The host shell did not start.");
         process.StandardInput.Close();
-        var stdout = DrainAsync(process.StandardOutput, deadline.Token);
-        var stderr = DrainAsync(process.StandardError, deadline.Token);
+        var stdout = DrainAsync(process.StandardOutput, token);
+        var stderr = DrainAsync(process.StandardError, token);
         try
         {
-            await Task.WhenAll(process.WaitForExitAsync(deadline.Token), stdout, stderr).ConfigureAwait(false);
+            await Task.WhenAll(process.WaitForExitAsync(token), stdout, stderr).ConfigureAwait(false);
             string output = $"Exit code {process.ExitCode}\n{await stdout.ConfigureAwait(false)}";
             string errors = await stderr.ConfigureAwait(false);
             if (errors.Length != 0)
                 output += "\nStandard error\n" + errors;
+            if (WorkspaceText.ContainsCredentials(output))
+                return ("Command output appears to contain credentials and was withheld.", true);
             return (output, process.ExitCode != 0);
-        }
-        catch (OperationCanceledException) when (!token.IsCancellationRequested)
-        {
-            return ($"Command timed out after {timeout} seconds.", true);
         }
         finally
         {

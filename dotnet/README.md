@@ -105,6 +105,20 @@ dotnet run --project src/QwenPaw.Cli -- heartbeat on
 
 Open **Workspace → Memory → Auto-Dream** to convert daily notes into topics with source links. Local rules are the default. Choose model suggestions to send notes and possible matches to the agent’s provider. Run `memory dream <yyyy-MM-dd>` in the CLI and add `--model` for model suggestions. Use `memory evidence <digest-path>` to inspect supporting revisions and `memory topics wiki <query>` for category-specific retrieval.
 
+### Workspace protection
+
+Open **Workspace → Security** to protect files, block tools or add rules for specific arguments. The preflight check blocks denied requests before they reach the approval dialog. Every permitted write and shell command still requires approval. Protected path rules also apply to workspace editors, search and automatic memory. Local applications and external tools such as MCP servers have their own permissions.
+
+**Require an isolated shell** uses Bubblewrap on supported Linux machines. The command sees a read-only snapshot of permitted workspace files, temporary storage and no network. If isolation is unavailable, commands are refused. Leave shell access off when you do not need it. Run the following in the CLI for the selected agent.
+
+```sh
+dotnet run --project src/QwenPaw.Cli -- guard test
+dotnet run --project src/QwenPaw.Cli -- guard isolation on
+dotnet run --project src/QwenPaw.Cli -- guard show
+```
+
+Use `guard apply <policy.json>` to replace the agent’s policy with a reviewed file in the format printed by `guard show`. Inspect the current [tool and path rules](src/QwenPaw.Workspace/README.md) before granting shell access.
+
 ### Teams, Creator and mailbox
 
 In **Agents**, enable [team tools](src/QwenPaw.Teams/README.md) to let an agent request a teammate or a short-lived worker. Use **Inbox** to inspect and cancel work. A worker’s tool list only limits the permissions it inherits. The CLI accepts `team <chat> ask <agent> <prompt>` and `team <chat> spawn --tools get_token_usage <prompt>`.
@@ -119,7 +133,7 @@ In **Connections → Mailbox**, configure a [personal mailbox](src/QwenPaw.Mailb
 - [Profile transfer](src/QwenPaw.Portability/README.md) covers full exports, verification and restore to a fresh folder. In **Settings**, choose **Import a QwenPaw workspace** to review an upstream data directory before copying it. The CLI equivalent is `profile preview <source>` followed by `profile migrate <source> <new-directory> <reviewed-fingerprint>`.
 - [Agent Client Protocol](src/QwenPaw.Acp/README.md) runs over stdio with `acp serve`. Use `acp run` only with a trusted executable.
 - [Local tool plugins](src/QwenPaw.Plugins/README.md) require trust for a specific package revision and a separate grant for each tool. Python SDK plugins require a native adapter.
-- [Workspace](src/QwenPaw.Workspace/README.md), [memory](src/QwenPaw.Memory/README.md) and [skills](src/QwenPaw.Market/README.md) explain file guards, linked notes, opt-in capture and skill review. Approved shell commands run with host OS permissions. Shell access starts disabled.
+- [Workspace](src/QwenPaw.Workspace/README.md), [memory](src/QwenPaw.Memory/README.md) and [skills](src/QwenPaw.Market/README.md) explain file guards, linked notes, opt-in capture and skill review. Shell access starts disabled. The host shell runs with your OS permissions unless required isolation is enabled.
 - [Scheduled tasks, MCP, channels and checkpoints](Integrations.md) describes the independent native adapters. Only one scheduler can own a profile at a time. Use `cron serve` or `serve` to process due jobs. Scheduled runs deny requests that need interactive approval. A stored MCP server must be explicitly trusted on connection.
 - [Inbox and background tasks](src/QwenPaw.Inbox/README.md) documents task ownership, artifacts and trace retention.
 - [Coding projects](src/QwenPaw.Coding/README.md) use the local Git executable. [Web search and page retrieval](src/QwenPaw.Web/README.md) are disabled by default.

@@ -7,7 +7,7 @@ namespace QwenPaw.Workspace;
 
 public sealed partial class WorkspaceService
 {
-    private static IReadOnlyList<ToolDefinition> CreateTools(bool shell)
+    private static IReadOnlyList<ToolDefinition> CreateTools(bool shell, WorkspaceIsolation isolation)
     {
         var tools = new List<ToolDefinition>();
         void Add(string name, string description, bool approval, params (string Name, string Type, bool Required)[] args)
@@ -59,7 +59,9 @@ public sealed partial class WorkspaceService
         Add("get_current_time", "Get local date and time or supply an IANA time zone name.", false,
             ("timezone_name", "string", false));
         if (shell)
-            Add("execute_shell_command", "Execute one approved host command. The shell can access files outside the workspace. " +
+            Add("execute_shell_command", (isolation == WorkspaceIsolation.Required
+                ? "Execute one approved command with a read-only workspace snapshot, scratch space in /tmp and no network. "
+                : "Execute one approved host command. The shell can access files outside the workspace. ") +
                 "Use a relative cwd. Timeout is in seconds, up to 120.", true, ("command", "string", true),
                 ("cwd", "string", false), ("title", "string", false), ("timeout", "number", false));
         return tools.AsReadOnly();
@@ -85,13 +87,9 @@ public sealed partial class WorkspaceService
                 AllowDuplicateProperties = false, MaxDepth = 8
             });
             var args = document.RootElement;
-            if (args.ValueKind != JsonValueKind.Object)
-                return Result("Tool arguments must be a JSON object.", true);
-            using var schema = JsonDocument.Parse(definition.Schema);
-            var properties = schema.RootElement.GetProperty("properties");
-            foreach (var property in args.EnumerateObject())
-                if (!properties.TryGetProperty(property.Name, out _))
-                    return Result("Unexpected tool argument. Use the supported schema.", true);
+            var guard = InspectArguments(definition, args);
+            if (guard.Decision == WorkspaceGuardDecision.Deny)
+                return Result(guard.Findings[0].Message, true);
 
             bool Has(string key, out JsonElement item) =>
                 args.TryGetProperty(key, out item) && item.ValueKind != JsonValueKind.Null;

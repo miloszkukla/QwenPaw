@@ -176,7 +176,7 @@ public sealed partial class WorkspaceService
             Add(bundled);
         try
         {
-            using var folder = new WorkspacePath(Root, "skills", skills: true, pinDirectory: true);
+            using var folder = new WorkspacePath(this, "skills", skills: true, pinDirectory: true);
             if (Directory.Exists(folder.FullName))
             {
                 foreach (var directory in new DirectoryInfo(folder.FullName).EnumerateDirectories().Take(256))
@@ -258,14 +258,14 @@ public sealed partial class WorkspaceService
             throw new InvalidOperationException("Bundled skills can be disabled but cannot be deleted.");
         lock (Writer)
         {
-            using var file = new WorkspacePath(Root, $"skills/{name}/SKILL.md", skills: true);
+            using var file = new WorkspacePath(this, $"skills/{name}/SKILL.md", skills: true);
             if (!File.Exists(file.FullName))
                 throw new FileNotFoundException("No such custom skill.");
             var manifest = ReadManifest();
             manifest["skills"]!.AsObject().Remove(name);
             SaveManifest(manifest);
             File.Delete(file.FullName);
-            using var folder = new WorkspacePath(Root, $"skills/{name}", skills: true);
+            using var folder = new WorkspacePath(this, $"skills/{name}", skills: true);
             if (!Directory.EnumerateFileSystemEntries(folder.FullName).Any())
                 Directory.Delete(folder.FullName);
         }

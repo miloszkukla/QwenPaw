@@ -4,6 +4,7 @@ using QwenPaw.Core;
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
 using QwenPaw.Scroll;
+using QwenPaw.Workspace;
 
 namespace QwenPaw.Host.Tests;
 
@@ -138,6 +139,56 @@ public sealed class HostTests : IAsyncDisposable
         Assert.NotEqual(first.Id, other.PublishOnce(item with { SourceId = "b@gmail.com:42:1" }).Id);
         Assert.Equal(2, inbox.Query("default").Total);
         Assert.Single(inbox.Query("editor").Events);
+    }
+
+    [Fact]
+    public async Task WorkspacePolicySurvivesReopeningAndInvalidatesCachedMemoryAndTools()
+    {
+        var old = _host.Memory("default");
+        var files = _host.Workspace("default");
+        await files.WriteTextAsync("private.md", "kept", Token);
+        await using var other = new PawHost(_root.FullName, _loop);
+        other.SaveSecurity("default", new(WorkspaceIsolation.Required, ["private.md"], ["write_file"],
+            [new("keep", "memory_search", "query", "^restricted")]));
+        var policy = _host.Security("default");
+        Assert.Equal(WorkspaceIsolation.Required, policy.Isolation);
+        Assert.Equal("private.md", Assert.Single(policy.ProtectedPaths!));
+        Assert.NotSame(files, _host.Workspace("default"));
+        Assert.DoesNotContain(_host.Workspace("default").ListFiles(), f => f.Path == "private.md");
+        var memory = _host.Memory("default");
+        Assert.NotSame(old, memory);
+        Assert.DoesNotContain(memory.Tools, tool => tool.Name == "write_file");
+        var rejected = await memory.ExecuteAsync(new("probe", "memory_search", """{"query":"restricted note"}"""), Token);
+        Assert.True(rejected.IsError);
+        Assert.Contains("keep", rejected.Text);
+        Assert.DoesNotContain("restricted note", rejected.Text);
+        Assert.Throws<ArgumentException>(() => _host.SaveSecurity("default", new(ProtectedPaths: ["../elsewhere"])));
+        Assert.Equal(WorkspaceIsolation.Required, _host.Security("default").Isolation);
+        _host.SaveSecurity("default", new());
+        Assert.Equal("kept", await _host.Workspace("default").ReadTextAsync("private.md", Token));
+    }
+
+    [Fact]
+    public async Task WorkspaceReviewRejectsBlockedWritesBeforeAskingAndPreventsLivePolicyChanges()
+    {
+        _host.SaveSecurity("default", new(DenyRules: [new("protected", "write_file", "file_path", "^exports/")]));
+        var chat = _host.CreateChat("default");
+        _loop.Call = new("write", "write_file", """{"file_path":"exports/item.md","content":"example"}""");
+        var run = _host.Runtime.Start(chat.Id, "first");
+        await foreach (var frame in run.WatchAsync(Token)) Assert.Null(frame.Approval);
+        Assert.True(_loop.Result!.IsError);
+        Assert.Contains("protected", _loop.Result.Text);
+        _loop.Call = new("write-two", "write_file", """{"file_path":"other.md","content":"example"}""");
+        var second = _host.Runtime.Start(chat.Id, "second");
+        bool approved = false;
+        await foreach (var frame in second.WatchAsync(Token))
+        {
+            if (frame.Approval is not { } prompt || approved) continue;
+            Assert.Throws<InvalidOperationException>(() => _host.SaveSecurity("default", new()));
+            approved = _host.Tasks.Decide(prompt, true);
+        }
+        Assert.True(approved);
+        Assert.Equal("example", await _host.Workspace("default").ReadTextAsync("other.md", Token));
     }
 
     [Fact]
@@ -422,6 +473,8 @@ public sealed class HostTests : IAsyncDisposable
         public IReadOnlyList<ToolDefinition> Tools { get; private set; } = [];
         public IReadOnlyList<ChatMessage> Input { get; private set; } = [];
         public bool Pause { get; set; }
+        public ToolCall? Call { get; set; }
+        public ChatMessage? Result { get; private set; }
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
@@ -432,6 +485,12 @@ public sealed class HostTests : IAsyncDisposable
                 ? await request.RefreshContext(false, cancellationToken) : request.History;
             Started.TrySetResult();
             if (Pause) await Task.Delay(Timeout.Infinite, cancellationToken);
+            if (Call != null)
+            {
+                yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "", [Call]));
+                Result = await execute(Call, cancellationToken);
+                yield return new(TurnEventKind.Message, Message: Result);
+            }
             yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "answer\n⟦ a headline ⟧"));
         }
 
