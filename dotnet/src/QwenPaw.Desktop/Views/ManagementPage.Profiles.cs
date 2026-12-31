@@ -179,12 +179,13 @@ public sealed partial class ManagementPage
         var model = Select(options, profile.ProviderId);
         var fallback = Select(["None", .. options], profile.FallbackProviderId ?? "None");
         var tools = Toggle("Enable tools, including Scroll recall", profile.ToolsEnabled);
+        var teams = Toggle("Offer team tasks and scoped subagents", original != null && Host.TeamTools(original.Id));
         var shell = Toggle("Offer shell commands with approval", profile.ShellEnabled);
         var disabled = Entry(string.Join(", ", profile.DisabledTools ?? []), "Comma-separated tool IDs");
         var steps = Entry(profile.MaxSteps.ToString());
         var form = Stack(Columns(Field("ID", id), Field("Name", name)), Field("Instructions", instructions),
             Columns(Field("Provider", model), Field("Fallback", fallback)), Field("Model step limit", steps),
-            tools, shell, Text("Approved shell commands run with your OS permissions."), Field("Disabled tools", disabled));
+            tools, teams, shell, Text("Approved shell commands run with your OS permissions."), Field("Disabled tools", disabled));
         if (!await WindowActions.DialogAsync(Owner, original == null ? "Create agent" : "Edit agent", form, "Save")) return;
         Host.SaveAgent(profile with
         {
@@ -193,6 +194,7 @@ public sealed partial class ManagementPage
             ToolsEnabled = tools.IsChecked == true, ShellEnabled = shell.IsChecked == true, MaxSteps = int.Parse(Value(steps)),
             DisabledTools = Value(disabled).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         }, original == null);
+        Host.SetTeamTools(Value(id), teams.IsChecked == true);
         await ReloadAsync("Agent saved.");
     }
 }

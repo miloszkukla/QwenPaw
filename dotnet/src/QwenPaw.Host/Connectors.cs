@@ -122,6 +122,10 @@ public sealed partial class PawHost
         var tools = _mcp.Where(pair => pair.Key.Agent == chat.AgentId).SelectMany(pair => pair.Value.Tools).ToList();
         tools.AddRange(WebTools.Create(WebOptions(chat.AgentId)));
         tools.AddRange(await Browser.BindToolsAsync(chat, ct).ConfigureAwait(false));
+        if (TeamTools(chat.AgentId) && chat.Channel == "console")
+            tools.AddRange(Teams.Bind(chat).Select(binding => binding with { Delegates = true }));
+        tools.AddRange(await CreatorToolsAsync(chat, ct).ConfigureAwait(false));
+        tools.AddRange(MailTools(chat));
         if (Store.Setting("scheduling-tools:" + chat.AgentId) == "1") tools.AddRange(ScheduleTools(chat));
         tools.AddRange(await Plugins.BindToolsAsync(chat, ct).ConfigureAwait(false));
         return tools;

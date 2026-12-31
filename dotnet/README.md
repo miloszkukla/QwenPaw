@@ -97,6 +97,14 @@ dotnet run --project src/QwenPaw.Cli -- heartbeat run
 dotnet run --project src/QwenPaw.Cli -- heartbeat on
 ```
 
+### Teams, Creator and mailbox
+
+In **Agents**, enable [team tools](src/QwenPaw.Teams/README.md) to let an agent request a teammate or a short-lived worker. Use **Inbox** to inspect and cancel work. A worker’s tool list only limits the permissions it inherits. The CLI accepts `team <chat> ask <agent> <prompt>` and `team <chat> spawn --tools get_token_usage <prompt>`.
+
+In [Creator](src/QwenPaw.Creator/README.md), import source files, write a script, assemble a timeline and link the project to one of your chats. Check the asset selection before authorizing a read. Review proposed edits before keeping them. Export a project bundle to retain a separate copy. Video export requires FFmpeg and FFprobe.
+
+In **Connections → Mailbox**, configure a [personal mailbox](src/QwenPaw.Mailbox/README.md) with an address and the name of an environment variable that holds the app password. Saving settings never connects. **Check inbox** records a starting point on first use, then checks for new messages. Use `mailbox watch` to monitor continuously while the CLI is running. Review held senders in Connections. Approved previews appear in Inbox without changing mail read flags. Mail tools are opt-in and each request requires approval.
+
 ### Data and integrations
 
 - [Storage and migration](src/QwenPaw.Storage/README.md) covers chat import from an upstream agent directory, interrupted runs and SQLite backups. Use `import <upstream-workspace>` after selecting the destination agent. The `backup` and `restore` commands transfer the conversation database only.

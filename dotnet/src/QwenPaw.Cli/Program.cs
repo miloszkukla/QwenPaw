@@ -154,6 +154,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["task", .. var tasks]:
                 await TasksAsync(tasks);
                 return;
+            case ["team", .. var team]:
+                await TeamAsync([.. team]);
+                return;
+            case ["mailbox", .. var mail]:
+                await MailboxAsync(mail);
+                return;
+            case ["creator", .. var creator]:
+                await CreatorAsync([.. creator]);
+                return;
             case ["web", .. var web]:
                 Web(web);
                 return;
@@ -227,6 +236,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
         mcp discover <name> --trust | remove <name>
         channels list | show|listen <channel>
+        team tools on|off | <caller-chat> agents|list|progress|result|cancel [task-id]
+        team <caller-chat> ask <agent> [--session <id>] [--request-id <id>] <prompt>
+        team <caller-chat> spawn [--fork] [--tools <ids>] [--skills <ids>] <prompt>
+        mailbox configure <address> <credential-variable> | tools on|off | show | off | poll | watch
+        mailbox approve|block|dismiss <pending> | allow|deny|remove <address-or-domain-rule>
+        creator list | new <name> <goal> | show <project> | import <project> <workspace-file>
+        creator select <project> [asset-id...] | link <chat> <project> | unlink <chat>
+        creator review <project> <proposal> | keep|reject <project> <proposal> | restore <project> <version>
+        creator export <project> <bundle|timeline|subtitles|video> <file> [--ffmpeg <path>]
         heartbeat show | on | off | run | history
         heartbeat set <interval-or-cron> [--target main|inbox|last] [--timezone <zone>]
                       [--start HH:mm --end HH:mm] [--timeout <seconds>] [--enable]

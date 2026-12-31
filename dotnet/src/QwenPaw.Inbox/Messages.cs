@@ -7,6 +7,17 @@ public sealed partial class InboxStore
 {
     public InboxMessage Publish(InboxMessage message) => Write(db => Publish(db, message));
 
+    public InboxMessage PublishOnce(InboxMessage message) => Write(db =>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message.SourceId);
+        var existing = db.Query("""
+            SELECT data FROM inbox WHERE agent = $1 AND source = $2
+                AND json_extract(data, '$.SourceId') = $3 AND json_extract(data, '$.EventType') = $4 LIMIT 1
+            """, row => Decode<InboxMessage>(row.GetString(0)), message.AgentId, message.SourceType,
+            message.SourceId, message.EventType).SingleOrDefault();
+        return existing ?? Publish(db, message);
+    });
+
     private InboxMessage Publish(Database db, InboxMessage message)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message.AgentId);

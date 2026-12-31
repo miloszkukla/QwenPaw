@@ -11,6 +11,7 @@ using QwenPaw.Plugins;
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
 using QwenPaw.Storage;
+using QwenPaw.Teams;
 using QwenPaw.Workspace;
 
 namespace QwenPaw.Host;
@@ -31,6 +32,7 @@ public sealed partial class PawHost : IAsyncDisposable
     public PawRuntime Runtime { get; }
     public InboxStore Inbox { get; }
     public BackgroundTasks Tasks { get; }
+    public TeamService Teams { get; }
     public ModelRouter Models { get; }
     public PluginCatalog Plugins { get; }
     public BrowserService Browser { get; } = new();
@@ -62,6 +64,7 @@ public sealed partial class PawHost : IAsyncDisposable
             };
             Inbox = new(Root);
             Tasks = new(Inbox, Store, Runtime);
+            Teams = new(Store, Runtime, Tasks, Workspace);
         }
         catch
         {

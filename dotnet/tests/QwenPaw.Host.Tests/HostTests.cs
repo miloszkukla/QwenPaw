@@ -95,6 +95,100 @@ public sealed class HostTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task MailToolsRequireInteractiveOptInAndDoNotLeakToOtherAgents()
+    {
+        var caller = _host.CreateChat("default");
+        Assert.Null(_host.Mail("default"));
+        Assert.Throws<ArgumentException>(() => _host.SaveMail("default", new("bad@example.com", "MAIL_KEY")));
+        MailAccount account = new("test@gmail.com", "PAW_TEST_MAIL_KEY");
+        _host.SaveMail("default", account);
+        Assert.Equal(account, _host.Mail("default"));
+        var session = _host.OpenMailbox("default");
+        session.Access.SetRule("*@example.org", true);
+        Assert.Single(_host.OpenMailbox("default").Access.Rules);
+        await _host.Runtime.Start(caller.Id, "first").Completion.WaitAsync(Token);
+        var original = _loop.Tools.Select(tool => tool.Name).ToHashSet();
+        _host.SaveMail("default", account with { EnableTools = true });
+        await _host.Runtime.Start(caller.Id, "second").Completion.WaitAsync(Token);
+        var added = _loop.Tools.Where(tool => !original.Contains(tool.Name)).ToArray();
+        Assert.Equal(20, added.Length);
+        Assert.All(added, tool => Assert.True(tool.RequiresApproval));
+        Assert.Contains(added, tool => tool.Name == "send_message");
+        Assert.Contains(added, tool => tool.Name == "get_message");
+        await _host.Runtime.Start(caller.Id, "cron", options: new(Interactive: false)).Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Tools, tool => tool.Name == "get_message");
+        _host.SaveAgent(new("editor", "Editor", "", "codex"), true);
+        _host.SaveMail("editor", account);
+        Assert.Empty(_host.OpenMailbox("editor").Access.Rules);
+        _host.SaveMail("default", null);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => session.PollAsync(Token));
+        Assert.Throws<InvalidOperationException>(() => _host.OpenMailbox("default"));
+    }
+
+    [Fact]
+    public void ReplayingADeliveryAfterRestartKeepsOneEventPerAgentAndAccount()
+    {
+        var inbox = _host.Inbox;
+        var item = new QwenPaw.Inbox.InboxMessage("default", "mail", "a@gmail.com:42:1", "mail_received",
+            "success", "Subject", "Preview");
+        var first = inbox.PublishOnce(item);
+        using var other = new QwenPaw.Inbox.InboxStore(_root.FullName);
+        Assert.Equal(first.Id, other.PublishOnce(item).Id);
+        Assert.NotEqual(first.Id, other.PublishOnce(item with { AgentId = "editor" }).Id);
+        Assert.NotEqual(first.Id, other.PublishOnce(item with { SourceId = "b@gmail.com:42:1" }).Id);
+        Assert.Equal(2, inbox.Query("default").Total);
+        Assert.Single(inbox.Query("editor").Events);
+    }
+
+    [Fact]
+    public async Task TeamBindingsAreOptInAndDoNotEscapeALimitedWorker()
+    {
+        var caller = _host.CreateChat("default");
+        var team = _host.Teams;
+        await _host.Runtime.Start(caller.Id, "first").Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Tools, t => t.Name == "spawn_subagent");
+        _host.SetTeamTools("default", true);
+        await _host.Runtime.Start(caller.Id, "second").Completion.WaitAsync(Token);
+        Assert.Contains(_loop.Tools, t => t.Name == "spawn_subagent" && t.RequiresApproval);
+        Assert.Contains(_loop.Tools, t => t.Name == "chat_with_agent" && t.RequiresApproval);
+        await _host.Runtime.Start(caller.Id, "limited", options: new(AllowDelegation: false)).Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Tools, t => t.Name == "spawn_subagent");
+        var worker = await team.RunSubagentAsync(caller.Id, new("Count tokens", AllowedTools: ["get_token_usage"]), Token);
+        Assert.Equal("answer", worker.Text);
+        Assert.Equal("get_token_usage", Assert.Single(_loop.Tools).Name);
+        Assert.Single(team.List(caller.Id).Tasks);
+        var other = _host.CreateChat("default");
+        Assert.Empty(team.List(other.Id).Tasks);
+    }
+
+    [Fact]
+    public async Task CreatorToolsAreScopedToOneProjectAndOneChat()
+    {
+        var first = _host.CreateChat("default");
+        var other = _host.CreateChat("default");
+        var creator = _host.Creator("default");
+        var project = await creator.CreateAsync("Demo", "Test the review workflow", cancellationToken: Token);
+        await _host.LinkCreatorAsync(first.Id, project.Id, Token);
+        Assert.Equal(project.Id, _host.CreatorProject(first));
+        Assert.Null(_host.CreatorProject(other));
+        await _host.Runtime.Start(first.Id, "review the project").Completion.WaitAsync(Token);
+        var tools = _loop.Tools.Where(t => t.Name.StartsWith("creator_", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(3, tools.Length);
+        Assert.All(tools, tool =>
+        {
+            Assert.True(tool.RequiresApproval);
+            Assert.Contains(project.Id, tool.Schema);
+        });
+        await _host.Runtime.Start(other.Id, "separate chat").Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Tools, t => t.Name.StartsWith("creator_", StringComparison.Ordinal));
+        await _host.LinkCreatorAsync(first.Id, null, Token);
+        await _host.Runtime.Start(first.Id, "unlinked").Completion.WaitAsync(Token);
+        Assert.DoesNotContain(_loop.Tools, t => t.Name.StartsWith("creator_", StringComparison.Ordinal));
+        _host.SaveAgent(new("editor", "Editor", "", "codex"), true);
+        Assert.Empty(await _host.Creator("editor").ListAsync(Token));
+    }
+
+    [Fact]
     public async Task SelectDifferentAgentsAndProtectTheirWorkspaces()
     {
         _host.SaveAgent(new("research", "Research", "Be brief", "codex"), true);

@@ -130,6 +130,7 @@ public sealed class WindowTests
     [InlineData("Schedules", "Heartbeat", "Save heartbeat")]
     [InlineData("Connections", "Web tools", "Save web settings")]
     [InlineData("Connections", "Channels", "Start listener")]
+    [InlineData("Connections", "Mailbox", "Save mailbox")]
     [InlineData("Connections", "Plugins", "Copy path")]
     [InlineData("Skills", "Catalog", "Search catalog")]
     [InlineData("Inbox", "Unread", "Mark all as read")]
@@ -189,6 +190,41 @@ public sealed class WindowTests
     }
 
     [AvaloniaFact]
+    public async Task CreatorKeepsDraftsSeparateFromApprovedShotsAndRendersEveryTab()
+    {
+        await WithWindowAsync(async (window, host) =>
+        {
+            var token = TestContext.Current.CancellationToken;
+            var creator = host.Creator("default");
+            var p = await creator.CreateAsync("Field journal", "A guide to urban gardens", cancellationToken: token);
+            p = await creator.AddAssetAsync(p.Id, "garden.png", Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), token);
+            p = await creator.ApplyAsync(p.Id, new(Script: "The garden wakes before the city.",
+                Timeline: [new(p.Assets[0].Id, 4000, Caption: "A rooftop garden")]), p.Version, token);
+            p = await creator.ProposeAsync(p.Id, "A shorter opening", new(Script: "Morning in the garden."), p.Version, token);
+            window.Width = 800;
+            window.Height = 650;
+            window.Model.Navigate("Creator");
+            Button? Find(string text) => window.GetVisualDescendants().OfType<Button>()
+                .FirstOrDefault(b => b.IsEffectivelyVisible && b.Content?.ToString() == text);
+            async Task ClickAsync(string text, string expected)
+            {
+                await UntilAsync(() => { window.UpdateLayout(); return Find(text) != null; });
+                Find(text)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await UntilAsync(() => { window.UpdateLayout(); return Find(expected) != null || window.Model.Error; });
+                Assert.False(window.Model.Error, window.Model.Notice);
+                await DrawAsync(window, "creator-" + text.Replace(' ', '-'));
+            }
+            await ClickAsync("Open project", "Edit project");
+            await ClickAsync("Assets", "Import asset");
+            await ClickAsync("Timeline", "Add shot");
+            await ClickAsync("Review", "Review changes");
+            await ClickAsync("Versions", "Review and restore");
+            Assert.Equal("The garden wakes before the city.", (await creator.GetAsync(p.Id, token)).Script);
+        });
+    }
+
+    [AvaloniaFact]
     public async Task EarlierMessagesRemainReachableBeyondTheStorePageSize()
     {
         await WithWindowAsync(async (window, host) =>
@@ -210,6 +246,7 @@ public sealed class WindowTests
 
     [AvaloniaTheory]
     [InlineData("Models")]
+    [InlineData("Creator")]
     [InlineData("Agents")]
     [InlineData("Workspace")]
     [InlineData("Inbox")]

@@ -119,15 +119,25 @@ public sealed partial class ManagementPage
     {
         var agent = Select(_shell.Agents.Select(a => a.Id), _agentId);
         var task = Entry(hint: "Describe the task", lines: 6);
+        var fork = Toggle("Copy recent conversation into the worker chat", false);
+        var tools = Entry(null, "read_file, get_current_time");
+        var skills = Entry(null, "Comma-separated skill names");
+        var restrict = Toggle("Limit the worker to selected tools", false);
+        tools.IsEnabled = false;
+        restrict.IsCheckedChanged += (_, _) => tools.IsEnabled = restrict.IsChecked == true;
+        var options = Stack(fork, restrict, Field("Allowed tool IDs", tools), Field("Optional skill selection", skills));
+        agent.SelectionChanged += (_, _) => options.IsVisible = (string)agent.SelectedItem! == _agentId;
         if (!await WindowActions.DialogAsync(Owner, "New background task",
-            Stack(Field("Run with agent", agent), Field("Instructions", task),
+            Stack(Field("Run with agent", agent), Field("Instructions", task), options,
                 Text("The agent runs in its own chat. Actions that require approval are denied.")), "Start task")) return;
         ArgumentException.ThrowIfNullOrWhiteSpace(Value(task));
         var caller = _shell.Chat is { Archived: false } chat ? chat : Host.CreateChat(_agentId, "Background tasks");
-        var target = ChatSpec.Create((string)agent.SelectedItem!, TextBounds.Clip(Value(task), 55), source: "task")
-            with { GroupId = "tasks" };
-        Host.Store.SaveChat(target);
-        Host.Tasks.Submit(caller.Id, target.Id, Value(task), notifyUser: true);
+        var target = (string)agent.SelectedItem!;
+        if (target == _agentId)
+            Host.Teams.Spawn(caller.Id, new(Value(task), fork.IsChecked == true,
+                AllowedTools: restrict.IsChecked == true ? Values(tools) : null,
+                Skills: Optional(skills) == null ? null : Values(skills)));
+        else Host.Teams.Submit(caller.Id, new(target, Value(task), NotifyUser: true));
         _tab = "Tasks";
         _taskPages.Clear();
         _taskCursor = null;

@@ -6,7 +6,10 @@ using QwenPaw.Scroll;
 
 namespace QwenPaw.Runtime;
 
-public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute);
+public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
+{
+    public bool Delegates { get; init; }
+}
 
 public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
     bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true)
@@ -161,7 +164,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     tools.TryAdd(binding.Definition.Name, binding);
                 if (_extensions is not null && options.Interactive)
                     foreach (var binding in await _extensions(chat, token).ConfigureAwait(false))
-                        tools.Add(binding.Definition.Name, binding);
+                        if (!binding.Delegates || options.AllowDelegation)
+                            tools.Add(binding.Definition.Name, binding);
                 if (!agent.ShellEnabled) tools.Remove("execute_shell_command");
                 foreach (var name in agent.DisabledTools ?? []) tools.Remove(name);
             }

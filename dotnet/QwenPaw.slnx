@@ -8,11 +8,13 @@
     <Project Path="src/QwenPaw.Cli/QwenPaw.Cli.csproj" />
     <Project Path="src/QwenPaw.Coding/QwenPaw.Coding.csproj" />
     <Project Path="src/QwenPaw.Core/QwenPaw.Core.csproj" />
+    <Project Path="src/QwenPaw.Creator/QwenPaw.Creator.csproj" />
     <Project Path="src/QwenPaw.Desktop/QwenPaw.Desktop.csproj" />
     <Project Path="src/QwenPaw.Harness/QwenPaw.Harness.csproj" />
     <Project Path="src/QwenPaw.Host/QwenPaw.Host.csproj" />
     <Project Path="src/QwenPaw.Inbox/QwenPaw.Inbox.csproj" />
     <Project Path="src/QwenPaw.Local/QwenPaw.Local.csproj" />
+    <Project Path="src/QwenPaw.Mailbox/QwenPaw.Mailbox.csproj" />
     <Project Path="src/QwenPaw.Market/QwenPaw.Market.csproj" />
     <Project Path="src/QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
     <Project Path="src/QwenPaw.Media/QwenPaw.Media.csproj" />
@@ -24,6 +26,7 @@
     <Project Path="src/QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
     <Project Path="src/QwenPaw.Scroll/QwenPaw.Scroll.csproj" />
     <Project Path="src/QwenPaw.Storage/QwenPaw.Storage.csproj" />
+    <Project Path="src/QwenPaw.Teams/QwenPaw.Teams.csproj" />
     <Project Path="src/QwenPaw.Tui/QwenPaw.Tui.csproj" />
     <Project Path="src/QwenPaw.Web/QwenPaw.Web.csproj" />
     <Project Path="src/QwenPaw.Workspace/QwenPaw.Workspace.csproj" />
@@ -35,11 +38,13 @@
     <Project Path="tests/QwenPaw.Channels.Tests/QwenPaw.Channels.Tests.csproj" />
     <Project Path="tests/QwenPaw.Checkpoints.Tests/QwenPaw.Checkpoints.Tests.csproj" />
     <Project Path="tests/QwenPaw.Coding.Tests/QwenPaw.Coding.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Creator.Tests/QwenPaw.Creator.Tests.csproj" />
     <Project Path="tests/QwenPaw.Desktop.Tests/QwenPaw.Desktop.Tests.csproj" />
     <Project Path="tests/QwenPaw.Host.Tests/QwenPaw.Host.Tests.csproj" />
     <Project Path="tests/QwenPaw.Inbox.Tests/QwenPaw.Inbox.Tests.csproj" />
     <Project Path="tests/QwenPaw.Live/QwenPaw.Live.csproj" />
     <Project Path="tests/QwenPaw.Local.Tests/QwenPaw.Local.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Mailbox.Tests/QwenPaw.Mailbox.Tests.csproj" />
     <Project Path="tests/QwenPaw.Market.Tests/QwenPaw.Market.Tests.csproj" />
     <Project Path="tests/QwenPaw.Mcp.Tests/QwenPaw.Mcp.Tests.csproj" />
     <Project Path="tests/QwenPaw.Media.Tests/QwenPaw.Media.Tests.csproj" />
@@ -50,6 +55,7 @@
     <Project Path="tests/QwenPaw.Runtime.Tests/QwenPaw.Runtime.Tests.csproj" />
     <Project Path="tests/QwenPaw.Scheduling.Tests/QwenPaw.Scheduling.Tests.csproj" />
     <Project Path="tests/QwenPaw.Storage.Tests/QwenPaw.Storage.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Teams.Tests/QwenPaw.Teams.Tests.csproj" />
     <Project Path="tests/QwenPaw.Tui.Tests/QwenPaw.Tui.Tests.csproj" />
     <Project Path="tests/QwenPaw.Web.Tests/QwenPaw.Web.Tests.csproj" />
     <Project Path="tests/QwenPaw.Workspace.Tests/QwenPaw.Workspace.Tests.csproj" />

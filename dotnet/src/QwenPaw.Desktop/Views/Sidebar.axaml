@@ -116,6 +116,12 @@
                         <TextBlock Text="Coding" />
                     </StackPanel>
                 </Button>
+                <Button Classes="nav" Tag="Creator" Command="{Binding NavigateCommand}" CommandParameter="Creator">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <LucideIcon Kind="Clapperboard" />
+                        <TextBlock Text="Creator" />
+                    </StackPanel>
+                </Button>
                     </StackPanel>
                 </ScrollViewer>
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="12,12,0,2">

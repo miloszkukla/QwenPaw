@@ -48,6 +48,7 @@ public sealed partial class ManagementPage : UserControl
             case "Schedules": Schedules(); break;
             case "Connections": Connections(); break;
             case "Coding": await CodingAsync(); break;
+            case "Creator": await CreatorAsync(); break;
             case "Inbox": Inbox(); break;
             case "Settings": Settings(); break;
             default: throw new InvalidOperationException("The selected view is unavailable.");
