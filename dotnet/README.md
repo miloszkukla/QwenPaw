@@ -84,6 +84,10 @@ dotnet run --project src/QwenPaw.Cli -- scroll budget 0.8 0.1
 
 The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. The agent has no general-purpose Python history evaluator.
 
+By default the active model summarizes earlier turns. Select another configured model under **Models → Context** or with `scroll summary-model <provider-id>`. This sends older excerpts to the selected provider. Use `scroll summary-model auto` to return to the active chat model.
+
+[Visual Compact](src/QwenPaw.Visual/README.md) is optional. In **Models → Context**, choose **Test and enable** to check the selected model with a generated image. Desktop enablement lasts for this session and requires **Tools on** and Scroll. The CLI equivalent is `chat --visual low`. When older turns would be cheaper as images, the runtime renders them after Scroll. The app preserves the original rows for exact recall. Lower density makes reading easier. Savings are estimates and models can misread images.
+
 ### Heartbeat
 
 Open **Schedules → Heartbeat** to edit the agent’s `HEARTBEAT.md` and choose an interval such as `2h30m` or a five-field cron expression. Empty and comment-only checklists skip model calls. Time windows use the selected time zone and can cross midnight. Automatic checks start disabled. To keep them running, leave the desktop open or use `cron serve`.
@@ -96,6 +100,10 @@ dotnet run --project src/QwenPaw.Cli -- heartbeat set 2h30m --target inbox --tim
 dotnet run --project src/QwenPaw.Cli -- heartbeat run
 dotnet run --project src/QwenPaw.Cli -- heartbeat on
 ```
+
+### Memory evolution
+
+Open **Workspace → Memory → Auto-Dream** to convert daily notes into topics with source links. Local rules are the default. Choose model suggestions to send notes and possible matches to the agent’s provider. Run `memory dream <yyyy-MM-dd>` in the CLI and add `--model` for model suggestions. Use `memory evidence <digest-path>` to inspect supporting revisions and `memory topics wiki <query>` for category-specific retrieval.
 
 ### Teams, Creator and mailbox
 
@@ -116,7 +124,7 @@ In **Connections → Mailbox**, configure a [personal mailbox](src/QwenPaw.Mailb
 - [Inbox and background tasks](src/QwenPaw.Inbox/README.md) documents task ownership, artifacts and trace retention.
 - [Coding projects](src/QwenPaw.Coding/README.md) use the local Git executable. [Web search and page retrieval](src/QwenPaw.Web/README.md) are disabled by default.
 - [Browser automation](src/QwenPaw.Browser/README.md) uses an isolated Chromium profile for each chat. In **Connections → Browser**, choose a trusted executable and exact permitted origins. A grant lasts for this app session and every model action still needs approval. In the interactive CLI, repeat `--browser-origin https://example.org` for each origin on the `chat` command. Use `--show-browser` for handoffs, `/browser-resume` after your manual step and `/browser-close` to discard the chat’s browser.
-- Configure Telegram, Slack, Discord, Matrix, Mattermost or OneBot v11 under **Connections → Channels**. Enter exact sender and conversation IDs. A running listener sends replies automatically using a chat isolated from workspace tools. Run `channels list` for credential names. Use `channels configure <name> <senders> <conversations>` with comma-separated IDs. Matrix needs `--server` and `--bot-id`, Mattermost needs `--server` and OneBot needs `--bot-id` with an optional `--port`. Start an authorized connection with `channels listen <name>`.
+- Configure Telegram, Slack, Discord, Matrix, Mattermost, OneBot v11, DingTalk, Feishu/Lark, QQ Bot or WeCom under **Connections → Channels**. Enter exact sender and conversation IDs. A running listener sends replies automatically using a chat isolated from workspace tools. Run `channels list` for credential names. Use `channels configure <name> <senders> <conversations>` with comma-separated IDs. Matrix needs `--server` and `--bot-id`, Mattermost needs `--server` and OneBot needs `--bot-id` with an optional `--port`. Use `--lark` for the Lark service on the Feishu adapter. Start an authorized connection with `channels listen <name>`.
 - [Loopback API](src/QwenPaw.Api/README.md) lists implemented routes and compatibility limits. Set a private `QWENPAW_API_TOKEN` before using `serve`. Only the health endpoints allow anonymous access.
 
 ## Tests
@@ -130,8 +138,9 @@ Automated tests use temporary profiles, local sockets, simulated transports, and
 ```sh
 dotnet run --project tests/QwenPaw.Live -c Release -- codex
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
 dotnet run --project tests/QwenPaw.Live -c Release -- managed --lean
 dotnet run --project tests/QwenPaw.Live -c Release -- local http://127.0.0.1:8080/v1 QwenPaw-Flash-2B
 ```
 
-The `--summary` variant fills a small context window to force automatic compaction and checks that a validated summary retains an exact random identifier. The `managed` test starts the private llama.cpp process from `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF`, with a separate per-launch credential. The `--lean` option enables Scroll only. The last command expects an existing loopback OpenAI-compatible test endpoint.
+The `--visual` variant checks native image capability and verifies an exact phrase that appears only in rendered history. The `--summary` variant fills a small context window to force automatic compaction and checks that a validated summary retains an exact random identifier. The `managed` test starts the private llama.cpp process from `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF`, with a separate per-launch credential. The `--lean` option enables Scroll only. The last command expects an existing loopback OpenAI-compatible test endpoint.

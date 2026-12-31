@@ -143,6 +143,42 @@ public sealed class RuntimeTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task CompactionUsesTheChosenSummaryModelWithoutAChatOrTools()
+    {
+        _store.SaveProvider(new("secondary", "Secondary", ProviderKind.OpenAI, "https://example.invalid", "small"));
+        new ScrollOptions(SummaryProviderId: "secondary").Save(_store, "main");
+        _store.Append(_chat.Id, new(Role.User, "Keep the red box closed"));
+        _store.Append(_chat.Id, new(Role.Assistant, "Understood."));
+        _store.Append(_chat.Id, new(Role.User, "Next question"));
+        _store.Append(_chat.Id, new(Role.Assistant, "Next reply"));
+        var result = await _runtime.CompactAsync(_chat.Id, cancellationToken: Token);
+        Assert.Equal(2, result.Evicted);
+        Assert.NotEmpty(_loop.Helpers);
+        Assert.All(_loop.Helpers, request =>
+        {
+            Assert.Equal("secondary", request.Provider.Id);
+            Assert.Empty(request.Tools);
+            Assert.Null(request.Fallback);
+            Assert.Single(request.History);
+        });
+        Assert.Single(_store.Chats("main"));
+        Assert.Equal(4, _store.History(_chat.Id).Count);
+    }
+
+    [Fact]
+    public async Task VisualCompressionWithoutChallengeRetainsNativeHistory()
+    {
+        var run = _runtime.Start(_chat.Id, "first", options: new(Interactive: false,
+            VisualEffort: QwenPaw.Visual.VisualEffort.High));
+        Assert.Equal(RunState.Completed, (await run.Completion.WaitAsync(Token)).State);
+        Assert.Empty(_loop.Helpers);
+        Assert.Contains(_loop.FirstRequest!, m => m.Text == "first");
+        Assert.DoesNotContain(_loop.FirstRequest!, m => m.ContextTag == "visual_history");
+        Assert.Equal("image_probe_required", _runtime.LastVisualReceipt(_chat.Id)?.Reason);
+        Assert.False(new ChatMessage(Role.User, "image") { ContextTag = "visual_history" }.IsRequest);
+    }
+
+    [Fact]
     public async Task LateSubscriberReceivesOneTerminalFrame()
     {
         var run = _runtime.Start(_chat.Id, "go", options: new(Interactive: false));
@@ -176,6 +212,7 @@ public sealed class RuntimeTests : IAsyncDisposable
     private sealed class TestLoop : IAgentLoop
     {
         public bool Fail { get; set; }
+        public List<TurnRequest> Helpers { get; } = [];
         public IReadOnlyList<ChatMessage>? FirstRequest { get; private set; }
         public IReadOnlyList<ChatMessage>? SecondRequest { get; private set; }
 
@@ -185,7 +222,12 @@ public sealed class RuntimeTests : IAsyncDisposable
         public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            var refresh = request.RefreshContext!;
+            if (request.RefreshContext is not { } refresh)
+            {
+                Helpers.Add(request);
+                yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "No summary."));
+                yield break;
+            }
             FirstRequest = request.History;
             await refresh(false, cancellationToken);
             var call = new ToolCall(Guid.NewGuid().ToString("N"), "write_file",

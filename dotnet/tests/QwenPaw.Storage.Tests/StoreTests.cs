@@ -161,6 +161,36 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void DeletionRemovesOnlyTheMatchingChatStateAndAgentGrants()
+    {
+        var sibling = ChatSpec.Create("main");
+        _store.SaveChat(sibling);
+        string[] prefixes = ["loops:", "scroll:", "visual-receipt:", "creator-chat:main:"];
+        foreach (var prefix in prefixes)
+        {
+            _store.SetSetting(prefix + _chat.Id, "first");
+            _store.SetSetting(prefix + sibling.Id, "second");
+        }
+        _store.SetSetting("last-chat:main", _chat.Id);
+        _store.SetSetting("mail:main", "granted");
+        _store.SetSetting("channel:main:feishu", "granted");
+        _store.SetSetting("channel:main2:feishu", "unrelated");
+        _store.DeleteChat(_chat.Id);
+        Assert.Null(_store.Setting("last-chat:main"));
+        Assert.Equal("granted", _store.Setting("mail:main"));
+        foreach (var prefix in prefixes)
+        {
+            Assert.Null(_store.Setting(prefix + _chat.Id));
+            Assert.Equal("second", _store.Setting(prefix + sibling.Id));
+        }
+        _store.DeleteAgent("main");
+        foreach (var prefix in prefixes) Assert.Null(_store.Setting(prefix + sibling.Id));
+        Assert.Null(_store.Setting("mail:main"));
+        Assert.Null(_store.Setting("channel:main:feishu"));
+        Assert.Equal("unrelated", _store.Setting("channel:main2:feishu"));
+    }
+
+    [Fact]
     public void ScrollSequencesRemainStableAndNeverCrossAgentsOrDeletedChats()
     {
         var draft = new ChatMessage(Role.Assistant, "draft", IsPartial: true);

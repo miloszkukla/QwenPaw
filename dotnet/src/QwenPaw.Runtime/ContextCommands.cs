@@ -1,10 +1,25 @@
 using QwenPaw.Core;
 using QwenPaw.Scroll;
+using QwenPaw.Visual;
 
 namespace QwenPaw.Runtime;
 
 public sealed partial class PawRuntime
 {
+    public VisualCompactService Visual { get; } = new();
+
+    public Task<bool> ProbeImagesAsync(ProviderProfile provider, CancellationToken token) =>
+        Visual.ProbeAsync(provider, _loop, token);
+
+    public VisualCompactReceipt? LastVisualReceipt(string chatId) =>
+        _store.Setting("visual-receipt:" + chatId) is { } value
+            ? System.Text.Json.JsonSerializer.Deserialize<VisualCompactReceipt>(value) : null;
+
+    private ProviderProfile SummaryProvider(ScrollOptions settings, ProviderProfile active) =>
+        settings.SummaryProviderId is not { } id ? active :
+            _store.Providers().FirstOrDefault(p => p.Id == id)
+                ?? throw new InvalidOperationException("The selected summary provider is unavailable.");
+
     // Keep room for the tool catalog and current user request on small CPU models.
     // Full notes and skills remain accessible through guarded workspace tools.
     private static string BoundWorkspace(string context, ProviderProfile provider)
@@ -54,7 +69,7 @@ public sealed partial class PawRuntime
         var context = BoundWorkspace(await workspace.BuildContextAsync("", cancellationToken).ConfigureAwait(false), provider);
         var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
         return await manager.PrepareAsync(provider, prompt, [.. workspace.Tools, RecallHistory.Definition],
-            (input, ct) => GenerateTextAsync(provider, input, ct), force: true, focus: focus,
+            (input, ct) => GenerateTextAsync(SummaryProvider(settings, provider), input, ct), force: true, focus: focus,
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

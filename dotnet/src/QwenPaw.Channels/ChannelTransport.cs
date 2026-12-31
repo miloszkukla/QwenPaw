@@ -91,6 +91,24 @@ internal sealed class ChannelTransport(HttpMessageHandler? handler) : IDisposabl
         return await SendRequestAsync(request, cancellationToken);
     }
 
+    public async Task<JsonElement> SendJsonAsync(HttpMethod method, Uri url, object? body,
+        CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? headers = null)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var request = new HttpRequestMessage(method, url);
+        if (headers != null)
+        {
+            foreach (var (name, value) in headers)
+            {
+                if (value.Any(c => c < 32 || c > 126) || !request.Headers.TryAddWithoutValidation(name, value))
+                    throw new InvalidOperationException("Invalid channel request header.");
+            }
+        }
+        if (body != null)
+            request.Content = JsonContent.Create(body, options: JsonOptions);
+        return await SendRequestAsync(request, cancellationToken);
+    }
+
     private async Task<JsonElement> SendRequestAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         // Telegram credentials are in the URL. Never propagate the request URI or a raw error body.

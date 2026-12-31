@@ -121,6 +121,7 @@ public sealed partial class Program
         var port = Option(list, "--port");
         var mention = !Flag(list, "--no-mention");
         var follow = Flag(list, "--follow-threads");
+        var lark = Flag(list, "--lark");
         switch (list)
         {
             case [] or ["list"]:
@@ -131,7 +132,7 @@ public sealed partial class Program
                 return;
             case ["configure", var name, var senders, var conversations]:
                 host.SaveChannel(agentId, new(name, Values(senders), Values(conversations), mention,
-                    server, account, port == null ? 6199 : int.Parse(port), follow));
+                    server, account, port == null ? 6199 : int.Parse(port), follow, lark));
                 return;
             case ["listen", var name]:
                 await host.ListenAsync(agentId, host.Channel(agentId, name), token);

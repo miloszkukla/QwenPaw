@@ -98,7 +98,8 @@ public sealed class CodexLoop : IAgentLoop
             }
             int current = history.Count - 1;
             while (current > 0 && !history[current].IsRequest) current--;
-            foreach (var attachment in history.Skip(current).SelectMany(m => m.Attachments ?? []))
+            foreach (var attachment in history.Where((m, i) => i >= current || m.ContextTag == "visual_history")
+                .SelectMany(m => m.Attachments ?? []))
             {
                 if (IsText(attachment)) continue;
                 var extension = attachment.MediaType switch

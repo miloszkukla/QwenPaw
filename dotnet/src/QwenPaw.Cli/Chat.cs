@@ -3,6 +3,7 @@ using QwenPaw.Core;
 using QwenPaw.Host;
 using QwenPaw.Runtime;
 using QwenPaw.Scroll;
+using QwenPaw.Visual;
 
 namespace QwenPaw.Cli;
 
@@ -14,6 +15,8 @@ public sealed partial class Program
         var provider = Option(args, "--provider");
         bool plain = Flag(args, "--no-tools");
         bool recall = Flag(args, "--scroll-only");
+        var visual = Option(args, "--visual");
+        if (visual != null && (plain || recall)) throw new ArgumentException("Visual Compact needs full Scroll access.");
         if (plain && recall) throw new ArgumentException("Choose either --no-tools or --scroll-only.");
         var executable = Option(args, "--browser-executable");
         bool visible = Flag(args, "--show-browser");
@@ -33,6 +36,20 @@ public sealed partial class Program
         if (id != null && provider != null && chat.ProviderId != provider)
             Store.SaveChat(chat = chat with { ProviderId = provider });
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
+        if (visual != null)
+        {
+            if (!Enum.TryParse<VisualEffort>(visual, true, out var effort) || !Enum.IsDefined(effort))
+                throw new ArgumentException("Choose low, medium or high for --visual.");
+            var agent = host.Agent(chat.AgentId);
+            if (!agent.ToolsEnabled || agent.DisabledTools?.Contains(RecallHistory.Definition.Name) == true ||
+                !ScrollOptions.Load(Store, agent.Id).Enabled)
+                throw new InvalidOperationException("Enable Scroll and recall_history to use Visual Compact.");
+            var selected = host.Provider(chat.ProviderId ?? agent.ProviderId);
+            Console.Error.WriteLine($"Testing an image with {Clean(selected.Name)}…");
+            if (await host.Runtime.ProbeImagesAsync(selected, token))
+                options = options with { VisualEffort = effort };
+            else Console.Error.WriteLine("The image challenge failed. Keeping history as text.");
+        }
         if (origins.Count != 0)
             host.Browser.Enable(chat.AgentId, new(executable, !visible, origins));
         while (Option(args, "--trust-mcp") is { } name)
@@ -212,6 +229,7 @@ public sealed partial class Program
             [] => current,
             [var value] => current with { Enabled = On(value) },
             ["summaries", var value] => current with { GenerateSummaries = On(value) },
+            ["summary-model", var id] => current with { SummaryProviderId = id == "auto" ? null : host.Provider(id).Id },
             ["budget", var trigger, var reserve] => current with
             {
                 TriggerRatio = double.Parse(trigger, CultureInfo.InvariantCulture),

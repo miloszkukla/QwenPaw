@@ -128,7 +128,7 @@ public sealed partial class ManagementPage
                     var date = DateOnly.ParseExact(Value(day), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
                     var digest = await Host.Memory(_agentId, true).ConsolidateAsync(date, Token);
                     await ReloadAsync(digest == null ? "No digest was generated for that day." : $"Saved {digest.Path}.");
-                })), capture),
+                }), ActionButton("Auto-Dream", AutoDreamAsync)), capture),
             Card(Pair(term, ActionButton("Search", async () =>
             {
                 var hits = await memory.SearchAsync(Value(term), 25, cancellationToken: Token);
@@ -146,6 +146,28 @@ public sealed partial class ManagementPage
             ActionButton("Open", () => EditNoteAsync(memory, note.Path)))), "No memory notes yet."));
     }
 
+    private async Task AutoDreamAsync()
+    {
+        var day = Entry(DateTime.Now.ToString("yyyy-MM-dd"));
+        var hint = Entry(hint: "Optional focus");
+        var model = Toggle("Use " + Host.Provider(Agent.ProviderId).Name + " to suggest changes", false);
+        if (!await WindowActions.DialogAsync(Owner, "Auto-Dream",
+            Stack(Text("Build lasting topics from daily notes. The original notes stay unchanged."),
+                Field("Day (yyyy-MM-dd)", day), Field("Focus", hint), model,
+                Text("Model suggestions send note excerpts and possible matches to the selected provider. Leave unchecked to use local rules.")),
+            "Update topics")) return;
+        var date = DateOnly.ParseExact(Value(day), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var report = await Host.Memory(_agentId, model.IsChecked == true).AutoDreamAsync(date, Optional(hint), Token);
+        var result = Stack(Text($"{report.Changes.Count} changed · {report.Skipped} unchanged · {report.Failures.Count} failed"));
+        foreach (var change in report.Changes)
+            result.Children.Add(Card(Text($"{change.Action} · {change.Path}", "label"),
+                Text($"{change.SourcePath} · {change.EvidenceCount} supporting notes")));
+        foreach (var failure in report.Failures)
+            result.Children.Add(Text($"{failure.SourcePath} · {failure.Error}"));
+        await WindowActions.DialogAsync(Owner, "Topic updates", result, "Close");
+        await ReloadAsync();
+    }
+
     private async Task EditNoteAsync(MemoryService memory, string? path)
     {
         var note = path == null ? null : await memory.LoadAsync(path, Token);
@@ -157,6 +179,14 @@ public sealed partial class ManagementPage
         {
             var links = await memory.BacklinksAsync(note.Path, Token);
             if (links.Count > 0) form.Children.Add(Text("Linked from " + string.Join(", ", links)));
+            if (note.Path.Split('/') is ["digest", "personal" or "procedure" or "wiki", _])
+                foreach (var source in await memory.DreamEvidenceAsync(note.Path, Token))
+                    form.Children.Add(ActionButton($"{source.Action} · {source.Path}", async () =>
+                    {
+                        var evidence = await memory.ResolveDreamEvidenceAsync(note.Path, source.Path, Token);
+                        await WindowActions.DialogAsync((Window)TopLevel.GetTopLevel(form)!, source.Name,
+                            Selectable(evidence.Content), "Close");
+                    }));
         }
         Token.ThrowIfCancellationRequested();
         if (!await WindowActions.DialogAsync(Owner, note == null ? "New note" : note.Name, form, "Save")) return;

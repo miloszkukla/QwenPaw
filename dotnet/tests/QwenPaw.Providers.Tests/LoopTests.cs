@@ -89,6 +89,32 @@ public sealed class LoopTests
     }
 
     [Fact]
+    public async Task FallbackRefreshesTheNativeWindowAfterAnnouncingItsModel()
+    {
+        var handler = new ScriptedHandler((index, _) =>
+        {
+            if (index >= 3) return Task.FromResult(Answer());
+            var failure = Json("{}", 429);
+            failure.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero);
+            return Task.FromResult(failure);
+        });
+        using var client = new HttpClient(handler);
+        var model = Qwen;
+        var request = Turn() with
+        {
+            Fallback = Fallback,
+            RefreshContext = (_, _) => Task.FromResult<IReadOnlyList<ChatMessage>>(
+                [new(Role.User, model == Qwen ? "specialized window" : "native window")])
+        };
+        await foreach (var item in new AgentLoop(client).RunAsync(request, Result))
+            if (item.ActiveProvider != null) model = item.ActiveProvider;
+        Assert.All(handler.Requests.Take(3), r => Assert.Contains("specialized window", r.Body.GetRawText()));
+        var last = handler.Requests[3].Body.GetRawText();
+        Assert.Contains("native window", last);
+        Assert.DoesNotContain("specialized window", last);
+    }
+
+    [Fact]
     public async Task RetriesAreBoundedAndFallbackUsageFollowsActualModel()
     {
         var handler = new ScriptedHandler((index, _) =>

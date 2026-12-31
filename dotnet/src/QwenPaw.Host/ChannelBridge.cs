@@ -8,7 +8,7 @@ using QwenPaw.Scroll;
 namespace QwenPaw.Host;
 
 public sealed record ChannelConfig(string Name, string[] Senders, string[] Conversations, bool RequireMention = true,
-    string? Server = null, string? BotId = null, int Port = 6199, bool FollowThreads = false)
+    string? Server = null, string? BotId = null, int Port = 6199, bool FollowThreads = false, bool UseLark = false)
 {
     public static IReadOnlyList<(string Id, string Title, string Credentials)> Platforms { get; } =
     [
@@ -17,7 +17,11 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
         ("discord", "Discord", "DISCORD_TOKEN"),
         ("matrix", "Matrix", "MATRIX_ACCESS_TOKEN"),
         ("mattermost", "Mattermost", "MATTERMOST_BOT_TOKEN"),
-        ("onebot", "OneBot v11", "ONEBOT_ACCESS_TOKEN")
+        ("onebot", "OneBot v11", "ONEBOT_ACCESS_TOKEN"),
+        ("dingtalk", "DingTalk", "DINGTALK_CLIENT_ID and DINGTALK_CLIENT_SECRET"),
+        ("feishu", "Feishu / Lark", "FEISHU_APP_ID and FEISHU_APP_SECRET"),
+        ("qq", "QQ Bot", "QQ_APP_ID and QQ_CLIENT_SECRET"),
+        ("wecom", "WeCom", "WECOM_BOT_ID and WECOM_SECRET")
     ];
 
     public void Validate()
@@ -41,11 +45,25 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             throw new ArgumentException("This channel discovers its own account ID.");
         if (Name != "mattermost" && FollowThreads)
             throw new ArgumentException("Following group threads is a Mattermost option.");
+        if (Name != "feishu" && UseLark)
+            throw new ArgumentException("Use Lark only with the Feishu adapter.");
     }
 
-    internal string? AccountScope() => Server == null && BotId == null ? null :
-        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-            new[] { Name, Server == null ? null : new Uri(Server).AbsoluteUri.TrimEnd('/'), BotId })));
+    internal string? AccountScope()
+    {
+        var identity = Name switch
+        {
+            "dingtalk" => Environment.GetEnvironmentVariable("DINGTALK_CLIENT_ID"),
+            "feishu" => Environment.GetEnvironmentVariable("FEISHU_APP_ID"),
+            "qq" => Environment.GetEnvironmentVariable("QQ_APP_ID"),
+            "wecom" => Environment.GetEnvironmentVariable("WECOM_BOT_ID"),
+            _ => BotId
+        };
+        if (Server == null && identity == null) return null;
+        var service = UseLark ? "lark" : Name;
+        return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+            new[] { service, Server == null ? null : new Uri(Server).AbsoluteUri.TrimEnd('/'), identity })));
+    }
 
     public ITextChannel Open(string? since = null)
     {
@@ -61,6 +79,10 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
             "matrix" => new MatrixChannel(access, new Uri(Server!), BotId!, RequireMention, since: since),
             "mattermost" => new MattermostChannel(access, new Uri(Server!), FollowThreads),
             "onebot" => new OneBotChannel(access, long.Parse(BotId!), Port, RequireMention),
+            "dingtalk" => new DingTalkChannel(access, RequireMention),
+            "feishu" => new FeishuChannel(access, RequireMention, useLark: UseLark),
+            "qq" => new QQChannel(access, RequireMention),
+            "wecom" => new WeComChannel(access),
             _ => throw new ArgumentException("Unsupported messaging channel.")
         };
     }

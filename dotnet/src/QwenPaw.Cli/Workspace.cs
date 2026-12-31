@@ -125,6 +125,23 @@ public sealed partial class Program
             case ["digest", var day]:
                 Json(await notes.ConsolidateAsync(DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), token));
                 return;
+            case ["dream", var target, .. var rest]:
+                var options = rest.ToList();
+                var model = Flag(options, "--model");
+                var hint = options.Count == 0 ? null : string.Join(" ", options);
+                var date = DateOnly.ParseExact(target, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                Json(await host.Memory(agentId, model).AutoDreamAsync(date, hint, token));
+                return;
+            case ["topics", var category, .. var words] when words.Length > 0:
+                Json(await notes.SearchDigestAsync(string.Join(" ", words), category == "all" ? null : category,
+                    cancellationToken: token));
+                return;
+            case ["evidence", var digest]:
+                Json(await notes.DreamEvidenceAsync(digest, token));
+                return;
+            case ["evidence", var digest, var source]:
+                Json(await notes.ResolveDreamEvidenceAsync(digest, source, token));
+                return;
             default: throw new ArgumentException("See qwenpaw help for memory.");
         }
     }

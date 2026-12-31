@@ -131,6 +131,7 @@ public sealed class WindowTests
     [InlineData("Connections", "Web tools", "Save web settings")]
     [InlineData("Connections", "Channels", "Start listener")]
     [InlineData("Connections", "Mailbox", "Save mailbox")]
+    [InlineData("Models", "Context", "Test and enable")]
     [InlineData("Connections", "Plugins", "Copy path")]
     [InlineData("Skills", "Catalog", "Search catalog")]
     [InlineData("Inbox", "Unread", "Mark all as read")]

@@ -88,7 +88,7 @@ Discovery is required before calls. An empty `AllowedTools` denies every tool. A
 
 ## Messaging channels
 
-All six adapters implement `ITextChannel`. Create one instance per configured bot and keep it alive for both receiving and sending. Pass the receiving instance to the reply path, especially for OneBot, where API acknowledgements arrive on the inbound socket. The host owns the mapping between bot instance, workspace and user.
+All ten adapters implement `ITextChannel`. Create one instance per configured bot and keep it alive for both receiving and sending. Pass the receiving instance to the reply path, especially for OneBot, where API acknowledgements arrive on the inbound socket. The host owns the mapping between bot instance, workspace and user.
 
 `ChannelAccess` compares exact, case-sensitive platform IDs. Inbound messages must match both the sender and conversation allowlists. Outbound calls check the destination conversation. Empty lists deny access. Replace the sample IDs with your own. Resolve credentials from the environment, with separate variable names per bot when needed.
 
@@ -110,6 +110,11 @@ public sealed class Bot(Func<IncomingMessage, CancellationToken, Task> enqueue) 
             new Uri("https://chat.example.org")),
         "onebot" => new OneBotChannel(new ChannelAccess(["42"], ["42", "group:17"]),
             selfId: 123, port: 6199, requireMention: true),
+        "dingtalk" => new DingTalkChannel(new ChannelAccess(["sender-id"], ["dm:staff-id", "group:cid123"])),
+        "feishu" => new FeishuChannel(new ChannelAccess(["ou_alice"], ["ou_alice", "oc_group"]),
+            requireMention: true, ignoreMentionAll: true),
+        "qq" => new QQChannel(new ChannelAccess(["memberID"], ["qq:group:groupID"]), requireMention: true),
+        "wecom" => new WeComChannel(new ChannelAccess(["alice"], ["alice", "groupChatID"])),
         _ => throw new ArgumentOutOfRangeException(nameof(service))
     };
 
@@ -134,6 +139,10 @@ public sealed class Bot(Func<IncomingMessage, CancellationToken, Task> enqueue) 
 | Matrix | `MATRIX_ACCESS_TOKEN` | Supply a homeserver base URI, the bot's full user ID, exact sender IDs and joined unencrypted room IDs. The account must match `whoami`. |
 | Mattermost | `MATTERMOST_BOT_TOKEN` | Supply a server base URI including any deployment subpath. The adapter appends `api/v4/`. Use user and channel IDs. Group replies retain the original root post. |
 | OneBot v11 | `ONEBOT_ACCESS_TOKEN` | Configure a Universal reverse WebSocket peer at `ws://127.0.0.1:6199/ws`. Supply the bot's numeric QQ ID as `selfId` and send the same `X-Self-ID` header. Allowlist direct QQ IDs and `group:<id>` separately. |
+| DingTalk | `DINGTALK_CLIENT_ID`, `DINGTALK_CLIENT_SECRET`, optional `DINGTALK_ROBOT_CODE` | Enable an enterprise Stream robot and REST send permissions. Match senders by `senderId`. Allowlist `dm:<senderStaffId>` and `group:<conversationId>` separately. |
+| Feishu or Lark | `FEISHU_APP_ID`, `FEISHU_APP_SECRET` | Enable the bot, long connection, [message receipt and send scopes](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/reference/im-v1), and the `im.message.receive_v1` event. Match sender open IDs. Direct targets use `ou_…` open IDs, groups use `oc_…` chat IDs. |
+| QQ | `QQ_APP_ID`, `QQ_CLIENT_SECRET` | Configure Gateway events and any required IP allowlist. Match the actual user or member open ID, or guild author ID. Conversation keys are `qq:c2c:<user>`, `qq:group:<group>`, `qq:guild:<channel>` or `qq:dm:<guild>`. |
+| WeCom AI Bot | `WECOM_BOT_ID`, `WECOM_SECRET` | Enable a WebSocket AI Bot. Allowlist actual sender user IDs, direct and group chat IDs, and direct user IDs when a direct chat ID is absent or for proactive sends. |
 
 ### Protocol options
 
@@ -141,6 +150,12 @@ public sealed class Bot(Func<IncomingMessage, CancellationToken, Task> enqueue) 
 - `MatrixChannel(access, homeserver, userId, requireMention: true, accessTokenVariable: "MATRIX_ACCESS_TOKEN", since: null)` skips the initial historical batch on a fresh start. Save `NextBatch` per homeserver, account and device, then pass it as `since` to resume. Handle duplicate event IDs after a failed batch. The adapter checks room state before each send and refuses encrypted or incomplete room state. It does not join invites, decrypt messages or backfill truncated timelines.
 - `MattermostChannel(access, endpoint, threadFollowWithoutMention: false, botTokenVariable: "MATTERMOST_BOT_TOKEN")` checks REST identity and authenticates a WebSocket. Group messages require a mention. Opting into thread following allows later posts in a previously accepted group thread without another mention. Direct messages keep a channel session.
 - `OneBotChannel(access, selfId, port: 6199, requireMention: false, shareSessionInGroup: false, accessTokenVariable: "ONEBOT_ACCESS_TOKEN", apiTimeout: null)` binds IPv4 loopback at `/ws` or `/ws/`. Use an Authorization header with the Bearer or Token scheme. Query credentials are rejected. The adapter accepts one peer at a time, parses CQ strings and segment arrays, and uses per-sender group sessions unless sharing is enabled. Send on the connected instance. Each action needs a matching echo and receipt within 30 seconds by default. A disconnect or timeout can leave delivery uncertain.
+- `DingTalkChannel(access, requireMention: false, shareSessionInGroup: false)` supports [Stream callbacks](https://opensource.dingtalk.com/developerpedia/docs/learn/stream/protocol/) and REST text delivery on `dingtalk.com`. It acknowledges a handled message after the callback returns. The robot code defaults to the client ID. Use `clientIdVariable`, `clientSecretVariable` and `robotCodeVariable` for separate bots. A direct sender needs a staff ID. Scope short legacy session IDs by full destination, bot and principal. Session webhooks and cards are unsupported.
+- `FeishuChannel(access, requireMention: false, ignoreMentionAll: false, useLark: false)` uses Feishu by default. Choose `useLark: true` for Lark. Pass `appIdVariable` and `appSecretVariable` for isolated accounts. The [binary event protocol](https://github.com/larksuite/oapi-sdk-python/blob/v2_main/lark_oapi/ws/client.py) uses heartbeat frames and multipart reassembly. The adapter limits events to 1 MiB and retains 4,096 recent message bindings. A thread reply uses the incoming source message ID. Sessions include the full destination and optional thread ID. Only self-built app text events are supported.
+- `QQChannel(access, requireMention: false)` uses [Tencent's bot API](https://github.com/tencent-connect/qqbot-nodejs/blob/main/USAGE.md). Customize `appIdVariable` and `clientSecretVariable` for each bot. Forward the complete incoming target for a passive reply. The 1,000 most recent source bindings and their reply sequences live in memory. A bare conversation target requests proactive delivery, subject to provider permissions. The adapter sends completed text messages and omits QR binding and incremental updates.
+- `WeComChannel(access)` uses the [WeCom AI Bot WebSocket protocol](https://github.com/WecomTeam/wecom-aibot-python-sdk/blob/master/aibot/ws.py). Customize `botIdVariable` and `secretVariable` per bot. Only use the optional `endpoint` override with an operator-approved WSS server that may receive both credentials. Wait for `IsConnected` before proactive Markdown delivery. Forward the incoming target for a native reply. Its opaque route expires at disconnect or eviction from the last 2,000 callbacks. A receipt can contain a request or stream ID if the server omits a message ID. Incoming text and voice transcripts are supported. Uploads and cards are outside this adapter.
+
+DingTalk, Feishu and QQ cache short-lived tokens per adapter instance and serialize refreshes. Recreate an adapter after rotating its environment credentials. For QQ, Feishu and WeCom, keep the full incoming `ChannelTarget` on the same instance. Its `ThreadId` can carry reply metadata and must never be reconstructed from user text.
 
 For Matrix and Mattermost, use a trusted HTTPS server or loopback HTTP endpoint. Credentials stay on the configured service and HTTP redirects are disabled. Keep tokens out of URLs, logs and stored routing data.
 

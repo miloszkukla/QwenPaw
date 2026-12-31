@@ -280,6 +280,27 @@ public sealed class HostTests : IAsyncDisposable
     }
 
     [Fact]
+    public void EveryChannelAdvertisesItsCredentialsAndValidatesConfigurationWithoutAConnection()
+    {
+        Assert.Equal(10, ChannelConfig.Platforms.Select(p => p.Id).Distinct().Count());
+        foreach (var (id, _, credentials) in ChannelConfig.Platforms)
+        {
+            Assert.NotEmpty(credentials);
+            var config = new ChannelConfig(id, ["sender"], ["conversation"],
+                Server: id is "matrix" or "mattermost" ? "https://example.org" : null,
+                BotId: id switch { "matrix" => "@bot:example.org", "onebot" => "1234", _ => null },
+                UseLark: id == "feishu");
+            _host.SaveChannel("default", config);
+            var copy = _host.Channel("default", id);
+            Assert.Equal(config.UseLark, copy.UseLark);
+            Assert.Equal(config.Senders, copy.Senders);
+            Assert.Equal(config.Conversations, copy.Conversations);
+            Assert.Throws<ArgumentException>(() => (copy with { Senders = [] }).Open());
+            if (id != "feishu") Assert.Throws<ArgumentException>(() => (copy with { UseLark = true }).Validate());
+        }
+    }
+
+    [Fact]
     public async Task ReusedIdsFromDifferentChannelServersDoNotMixHistoryOrDeliveries()
     {
         using var channel = new FakeChannel();

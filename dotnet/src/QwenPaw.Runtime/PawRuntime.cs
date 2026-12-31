@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using QwenPaw.Core;
 using QwenPaw.Scroll;
+using QwenPaw.Visual;
 
 namespace QwenPaw.Runtime;
 
@@ -12,7 +13,8 @@ public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
 }
 
 public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
-    bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true)
+    bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true,
+    VisualEffort? VisualEffort = null)
 {
     public static RunOptions ScrollOnly(bool interactive = true) =>
         new(interactive, AllowDelegation: false, IncludeWorkspace: false, AllowedTools: [RecallHistory.Definition.Name]);
@@ -170,6 +172,12 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 foreach (var name in agent.DisabledTools ?? []) tools.Remove(name);
             }
             if (scroll != null) tools.Add(RecallHistory.Definition.Name, new(RecallHistory.Definition, scroll.Recall.ExecuteAsync));
+            VisualRecall? visualRecall = null;
+            if (scroll != null && options.VisualEffort != null && Visual.SupportsImages(provider) &&
+                agent.DisabledTools?.Contains(VisualRecall.Definition.Name) != true)
+                tools.TryAdd(VisualRecall.Definition.Name, new(VisualRecall.Definition, (call, ct) =>
+                    visualRecall?.ExecuteAsync(call, ct) ?? Task.FromResult(new ChatMessage(Role.Tool,
+                        "This request has no visual history.", ToolCallId: call.Id, ToolName: call.Name, IsError: true))));
             if (allowed != null)
                 foreach (var name in tools.Keys.Where(name => !allowed.Contains(name)).ToArray()) tools.Remove(name);
             var definitions = tools.Values.Select(t => t.Definition).ToArray();
@@ -195,11 +203,19 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     (input, stop) =>
                     {
                         run.Update(s => s with { Status = "Updating continuation summary…" });
-                        return GenerateTextAsync(activeProvider, input, stop, Usage);
+                        return GenerateTextAsync(SummaryProvider(settings, activeProvider), input, stop, Usage);
                     }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
                 run.Update(s => s with { Status = window.Evicted > 0
                     ? $"Scroll archived {window.Evicted} messages" : "Waiting for model…" });
-                return window.Messages;
+                if (options.VisualEffort is not { } effort) return window.Messages;
+                visualRecall = null;
+                var result = await Visual.PrepareAsync(activeProvider, window.Messages, new(true, effort), ct)
+                    .ConfigureAwait(false);
+                visualRecall = result.Recall;
+                _store.SetSetting("visual-receipt:" + chat.Id, JsonSerializer.Serialize(result.Receipt));
+                if (result.Receipt.Applied)
+                    run.Update(s => s with { Status = $"Visual Compact saved about {result.Receipt.SavedTokens:N0} tokens" });
+                return result.Messages;
             }
 
             // Even a transport that inspects History before its first refresh must
@@ -216,6 +232,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 initial = false;
                 return cached ? Task.FromResult(history) : Refresh(recoverOverflow, ct);
             }
+            if (visualRecall == null && options.VisualEffort != null && tools.Remove(VisualRecall.Definition.Name))
+                definitions = tools.Values.Select(t => t.Definition).ToArray();
             var request = new TurnRequest(provider, history, definitions, Math.Clamp(agent.MaxSteps, 1, 100),
                 fallback, scroll == null ? null : Window);
 

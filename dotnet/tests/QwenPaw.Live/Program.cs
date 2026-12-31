@@ -9,10 +9,11 @@ using QwenPaw.Workspace;
 // Explicit live smoke check. No network or Codex request is made by dotnet test.
 bool lean = args.Contains("--lean");
 bool summary = args.Contains("--summary");
-args = args.Where(option => option is not ("--lean" or "--summary")).ToArray();
+bool visual = args.Contains("--visual");
+args = args.Where(option => option is not ("--lean" or "--summary" or "--visual")).ToArray();
 if (args is not (["codex" or "managed"] or ["local", _, _]))
 {
-    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean or --summary.");
+    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary or --visual.");
     return 2;
 }
 
@@ -35,6 +36,7 @@ try
     var workspace = new WorkspaceService(Path.Combine(temp.FullName, "workspace"));
     workspace.InitializeAgentFiles();
     using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+    if (visual) return await VisualCheck.RunAsync(temp.FullName, profile, model, workspace, timeout.Token);
     using (var seed = new PawStore(temp.FullName))
     {
         seed.SaveProvider(profile);

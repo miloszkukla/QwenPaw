@@ -7,7 +7,8 @@ namespace QwenPaw.Scroll;
 public sealed record ScrollOptions(
     bool Enabled = true, double TriggerRatio = .8, double ReserveRatio = .1,
     bool GenerateSummaries = true, double SummaryTimeoutSeconds = 300,
-    int ToolPreviewBytes = 50_000, int RecallPageBytes = 12_000, bool AllowCrossAgentRecall = false)
+    int ToolPreviewBytes = 50_000, int RecallPageBytes = 12_000, bool AllowCrossAgentRecall = false,
+    string? SummaryProviderId = null)
 {
     public static ScrollOptions Load(IPawStore store, string agentId) =>
         store.Setting("scroll-options:" + agentId) is { } json

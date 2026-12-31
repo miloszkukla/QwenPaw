@@ -148,6 +148,26 @@ internal static class MemoryMarkdown
             sources.Order(StringComparer.Ordinal).ToArray());
     }
 
+    // Keep source line numbers stable while hiding references beyond a retrieval scope.
+    internal static string ScopedContent(string content, Func<string, bool> include)
+    {
+        var lines = Lines(content);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            foreach (Match link in Wiki.Matches(lines[i]))
+            {
+                string target = link.Groups[1].Value.Trim().Replace('\\', '/');
+                if (!target.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) target += ".md";
+                if (!include(target))
+                {
+                    lines[i] = "";
+                    break;
+                }
+            }
+        }
+        return string.Join('\n', lines);
+    }
+
     public static bool IsFence(string line) => line.StartsWith("```", StringComparison.Ordinal) ||
         line.StartsWith("~~~", StringComparison.Ordinal);
 

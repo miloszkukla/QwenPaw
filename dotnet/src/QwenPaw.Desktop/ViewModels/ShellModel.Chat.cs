@@ -1,11 +1,29 @@
 using CommunityToolkit.Mvvm.Input;
 using QwenPaw.Core;
 using QwenPaw.Runtime;
+using QwenPaw.Visual;
 
 namespace QwenPaw.Desktop.ViewModels;
 
 public sealed partial class ShellModel
 {
+    private readonly Dictionary<(string Agent, ProviderProfile Provider), VisualEffort> _visual = [];
+
+    public VisualEffort? VisualMode => Host.Runtime.Visual.SupportsImages(Provider) &&
+        _visual.TryGetValue((Agent.Id, Provider), out var value) ? value : null;
+
+    public async Task<bool> EnableVisualAsync(VisualEffort effort, CancellationToken token)
+    {
+        var target = (Agent.Id, Provider);
+        _visual.Remove(target);
+        if (!await Host.Runtime.ProbeImagesAsync(target.Provider, token)) return false;
+        token.ThrowIfCancellationRequested();
+        _visual[target] = effort;
+        return true;
+    }
+
+    public void DisableVisual() => _visual.Remove((Agent.Id, Provider));
+
     [RelayCommand]
     private void Prompt(string text)
     {
@@ -115,7 +133,8 @@ public sealed partial class ShellModel
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
             var options = ScrollOnly ? RunOptions.ScrollOnly() :
-                PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) : null;
+                PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
+                new RunOptions(VisualEffort: VisualMode);
             var run = Host.Runtime.Start(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
             _drafts.Remove(key);
             Draft = "";

@@ -107,15 +107,28 @@ public sealed partial class MemoryService
         return chunks;
     }
 
-    public async Task<IReadOnlyList<MemoryHit>> SearchAsync(string query, int limit = 5,
-        IReadOnlyList<string>? tags = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<MemoryHit>> SearchAsync(string query, int limit = 5,
+        IReadOnlyList<string>? tags = null, CancellationToken cancellationToken = default) =>
+        SearchScopedAsync(query, limit, tags, null, cancellationToken);
+
+    /// <summary>Restrict retrieval and optional embedding to a digest category or to all durable topics.</summary>
+    public Task<IReadOnlyList<MemoryHit>> SearchDigestAsync(string query, string? category = null, int limit = 5,
+        CancellationToken cancellationToken = default)
+    {
+        if (category != null && !Category(category))
+            throw new ArgumentException("Choose personal, procedure or wiki.", nameof(category));
+        return SearchScopedAsync(query, limit, null, path => IsDigest(path, category), cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<MemoryHit>> SearchScopedAsync(string query, int limit,
+        IReadOnlyList<string>? tags, Func<string, bool>? scope, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
         string phrase = Clip(query.Trim(), 2000);
         if (WorkspaceService.ContainsCredentials(phrase))
             return [];
 
-        var corpus = await CorpusAsync(cancellationToken).ConfigureAwait(false);
+        var corpus = await CorpusAsync(cancellationToken, scope).ConfigureAwait(false);
         var passages = corpus.Where(n => tags is not { Count: > 0 } ||
                 n.Document.Tags.Intersect(tags, StringComparer.OrdinalIgnoreCase).Any())
             .SelectMany(n => n.Passages).ToArray();

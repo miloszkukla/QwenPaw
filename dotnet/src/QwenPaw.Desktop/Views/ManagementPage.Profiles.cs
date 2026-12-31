@@ -12,8 +12,9 @@ public sealed partial class ManagementPage
 
     private void Models()
     {
-        switch (Tabs("Chat models", "Embeddings", "Voice"))
+        switch (Tabs("Chat models", "Context", "Embeddings", "Voice"))
         {
+            case "Context": ContextSettings(); return;
             case "Embeddings": Embeddings(); return;
             case "Voice": Voice(); return;
         }

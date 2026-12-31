@@ -90,6 +90,8 @@ public sealed class AgentLoop(HttpClient client) : IAgentLoop
                 attempt = 0;
                 yield return new(TurnEventKind.Status, $"Switching to {endpoint.Profile.Name} · {endpoint.Profile.Model}",
                     ActiveProvider: endpoint.Profile);
+                if (request.RefreshContext is { } reselect)
+                    history = PrepareHistory(await reselect(false, cancellationToken).ConfigureAwait(false));
             }
 
             cancellationToken.ThrowIfCancellationRequested();

@@ -208,6 +208,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
 
         init | doctor                                  Show profile and model readiness
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
+        chat --visual low|medium|high [prompt]       Test image support and enable Visual Compact
         tui [--resume <chat id>]                      Open the full-screen terminal
         chat --browser-origin <origin> [--browser-executable <path>] [--show-browser] [prompt]
         embeddings show | check | off
@@ -225,12 +226,15 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
         chats fork <id> <seq> [title]
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
+        scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
         history <chat> [search <words>|expand <lo> <hi>|tool <call-id>|sessions] [--cursor <value>]
         files list [path] | read <path> | put <source> <path> | mkdir <path> | delete <path> --confirm
         checkpoints list | save <name> | diff <id> | restore <id> --confirm [paths...]
         skills list | show|enable|disable <skill> | add <name> <file.md> | delete <name> --confirm
         skills search <catalog> [query] | preview <zip> | install|update <zip> <sha256>
         memory list | search <words> | tags | links <path> | capture <chat> | digest <yyyy-MM-dd> | auto on|off
+        memory dream <yyyy-MM-dd> [--model] [hint] | evidence <digest-path> [source-path]
+        memory topics <all|personal|procedure|wiki> <words>
         cron list | add <title> <cron> <zone> <prompt> | once <title> <timestamp> <prompt>
         cron history|pause|resume|run|delete <id> | serve | tools on|off
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
@@ -249,7 +253,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         heartbeat set <interval-or-cron> [--target main|inbox|last] [--timezone <zone>]
                       [--start HH:mm --end HH:mm] [--timeout <seconds>] [--enable]
         channels configure <channel> <sender-ids> <conversation-ids> [--server <url>] [--bot-id <id>]
-                           [--port <port>] [--no-mention] [--follow-threads]
+                           [--port <port>] [--no-mention] [--follow-threads] [--lark]
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]
         inbox list [unread] | read <id> | clear-unread | trace <run-id> | notifications
         task list | show <id> | run <caller-chat> <target-agent> <prompt>

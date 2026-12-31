@@ -122,6 +122,7 @@ public sealed partial class ManagementPage
             var conversations = Entry(string.Join(", ", config.Conversations));
             var mention = Toggle("Require a mention in groups", config.RequireMention);
             var follow = Toggle("Follow accepted threads without another mention", config.FollowThreads);
+            var lark = Toggle("Connect through Lark", config.UseLark);
             var server = Entry(config.Server, "https://example.org");
             var account = Entry(config.BotId, name == "matrix" ? "@bot:example.org" : "Numeric QQ account ID");
             var port = Entry(config.Port.ToString());
@@ -130,10 +131,12 @@ public sealed partial class ManagementPage
             if (name == "matrix") form.Children.Add(Field("Matrix bot ID", account));
             if (name == "onebot")
                 form.Children.Add(Columns(Field("Bot account", account), Field("Loopback WebSocket port", port)));
-            form.Children.Add(name == "mattermost" ? follow : mention);
+            if (name == "feishu") form.Children.Add(lark);
+            if (name == "wecom") form.Children.Add(Text("WeCom delivers messages addressed to this bot."));
+            else form.Children.Add(name == "mattermost" ? follow : mention);
             form.IsEnabled = owner == null;
             ChannelConfig Read() => new(name, Values(senders), Values(conversations), mention.IsChecked == true,
-                Optional(server), Optional(account), int.Parse(Value(port)), follow.IsChecked == true);
+                Optional(server), Optional(account), int.Parse(Value(port)), follow.IsChecked == true, lark.IsChecked == true);
             var control = ActionButton(owner == null ? "Start listener" : "Stop listener", async () =>
             {
                 if (owner == null)

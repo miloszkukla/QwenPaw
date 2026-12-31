@@ -164,7 +164,20 @@ public sealed partial class PawStore : IPawStore
             WHERE chats.agent_id = $1 AND runs.state IN ('Running', 'WaitingForApproval') LIMIT 1
             """, id) is not null)
             throw new InvalidOperationException("Stop this agent's active runs before deleting it.");
-        db.Execute("DELETE FROM settings WHERE key IN (SELECT 'scroll:' || id FROM chats WHERE agent_id = $1)", id);
+        db.Execute("""
+            DELETE FROM settings WHERE key IN (
+                SELECT prefix || id FROM chats CROSS JOIN
+                    (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:')
+                WHERE agent_id = $1
+            ) OR key IN (
+                'mail:' || $1, 'team-tools:' || $1, 'scheduling-tools:' || $1,
+                'embeddings:' || $1, 'voice:' || $1, 'memory-auto:' || $1, 'memory-error:' || $1,
+                'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1
+            ) OR (key = 'active-agent' AND value = $1)
+              OR instr(key, 'creator-chat:' || $1 || ':') = 1
+              OR instr(key, 'channel:' || $1 || ':') = 1
+              OR instr(key, 'matrix-since:' || $1 || ':') = 1
+            """, id);
         db.Execute("DELETE FROM agents WHERE id = $1", id);
     });
 

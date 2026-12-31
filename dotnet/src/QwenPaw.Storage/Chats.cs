@@ -54,7 +54,11 @@ public sealed partial class PawStore
     public void DeleteChat(string id) => Write(db =>
     {
         RequireIdle(db, id);
-        db.Execute("DELETE FROM settings WHERE key = 'scroll:' || $1", id);
+        db.Execute("""
+            DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1)
+                OR key IN (SELECT 'creator-chat:' || agent_id || ':' || id FROM chats WHERE id = $1)
+                OR (value = $1 AND key IN (SELECT 'last-chat:' || agent_id FROM chats WHERE id = $1))
+            """, id);
         db.Execute("DELETE FROM chats WHERE id = $1", id);
     });
 

@@ -79,7 +79,7 @@ public sealed partial class MemoryService : IWorkspace
         }
     }
 
-    private async Task<IReadOnlyList<IndexedNote>> CorpusAsync(CancellationToken token)
+    private async Task<IReadOnlyList<IndexedNote>> CorpusAsync(CancellationToken token, Func<string, bool>? scope = null)
     {
         var entries = await Task.Run(workspace.ListMemory, token).ConfigureAwait(false);
         var selected = new List<IndexedNote>();
@@ -94,6 +94,8 @@ public sealed partial class MemoryService : IWorkspace
             // The core MEMORY.md goes into the host context directly, outside the knowledge index.
             if (!item.Path.Contains('/') || item.Size > MaxNoteBytes || item.Size > remaining)
                 continue;
+            if (scope != null && !scope(item.Path))
+                continue;
             remaining -= item.Size;
             try
             {
@@ -102,6 +104,15 @@ public sealed partial class MemoryService : IWorkspace
                 string content = await workspace.ReadTextAsync(item.Path, token).ConfigureAwait(false);
                 if (Encoding.UTF8.GetByteCount(content) > MaxNoteBytes)
                     continue;
+                if (scope != null)
+                {
+                    if (WorkspaceService.ContainsCredentials(content)) continue;
+                    var scoped = Parse(item.Path, ScopedContent(content, scope));
+                    var chunks = Chunk(scoped);
+                    selected.Add(new IndexedNote(scoped, chunks));
+                    passages += chunks.Count;
+                    continue;
+                }
                 string revision = Revision(content);
                 if (!index.TryGetValue(item.Path, out var note) || note.Document.Revision != revision)
                 {
@@ -119,6 +130,7 @@ public sealed partial class MemoryService : IWorkspace
                 // Skip a note that became unavailable during the scan.
             }
         }
+        if (scope != null) return selected;
         foreach (string key in index.Keys)
             if (!visible.Contains(key))
                 index.TryRemove(key, out _);
