@@ -1,0 +1,104 @@
+using System.Diagnostics;
+using System.Text;
+
+namespace QwenPaw.Workspace;
+
+public sealed partial class WorkspaceService
+{
+    // This is an explicitly approved HOST command. Setting a working directory
+    // and filtering inherited variables does not confine a process to that directory.
+    private async Task<(string Text, bool Error)> ShellAsync(string command, string cwd,
+        double timeout, CancellationToken token)
+    {
+        if (!allowShell)
+            throw new UnauthorizedAccessException("Shell commands are disabled.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(command);
+        if (command.Length > 16_000 || command.Contains('\0'))
+            throw new ArgumentException("Enter a command of at most 16,000 characters.");
+        if (!double.IsFinite(timeout) || timeout <= 0 || timeout > 120)
+            throw new ArgumentOutOfRangeException(nameof(timeout), "Choose a timeout between 0 and 120 seconds.");
+        using var directory = new WorkspacePath(Root, cwd);
+        if (!Directory.Exists(directory.FullName))
+            throw new DirectoryNotFoundException("Choose a workspace folder for the command.");
+
+        bool windows = OperatingSystem.IsWindows();
+        var info = new ProcessStartInfo
+        {
+            FileName = windows ? Path.Combine(Environment.SystemDirectory, "cmd.exe") : "/bin/sh",
+            WorkingDirectory = Path.Combine(Root, directory.Relative),
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+            UseShellExecute = false
+        };
+        info.Environment.Clear();
+        if (windows)
+        {
+            info.Arguments = $"/d /s /c \"{command}\"";
+            info.Environment["SystemRoot"] = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            info.Environment["PATH"] = Environment.SystemDirectory;
+            info.Environment["USERPROFILE"] = Root;
+            info.Environment["COMSPEC"] = info.FileName;
+        }
+        else
+        {
+            info.ArgumentList.Add("-c");
+            info.ArgumentList.Add(command);
+            info.Environment["PATH"] = "/usr/local/bin:/usr/bin:/bin";
+            info.Environment["HOME"] = Root;
+            info.Environment["LANG"] = "C.UTF-8";
+        }
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(TimeSpan.FromSeconds(timeout));
+        deadline.Token.ThrowIfCancellationRequested();
+        using var process = Process.Start(info) ?? throw new IOException("The host shell did not start.");
+        process.StandardInput.Close();
+        var stdout = DrainAsync(process.StandardOutput, deadline.Token);
+        var stderr = DrainAsync(process.StandardError, deadline.Token);
+        try
+        {
+            await Task.WhenAll(process.WaitForExitAsync(deadline.Token), stdout, stderr).ConfigureAwait(false);
+            string output = $"Exit code {process.ExitCode}\n{await stdout.ConfigureAwait(false)}";
+            string errors = await stderr.ConfigureAwait(false);
+            if (errors.Length != 0)
+                output += "\nStandard error\n" + errors;
+            return (output, process.ExitCode != 0);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            return ($"Command timed out after {timeout} seconds.", true);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException) when (process.HasExited) { }
+            }
+        }
+    }
+
+    private static async Task<string> DrainAsync(StreamReader reader, CancellationToken token)
+    {
+        const int cap = MaxToolChars / 2 - 100;
+        var output = new StringBuilder();
+        var buffer = new char[4096];
+        bool truncated = false;
+        int count;
+        while ((count = await reader.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+        {
+            int take = Math.Min(cap - output.Length, count);
+            output.Append(buffer, 0, take);
+            truncated |= take != count;
+        }
+        if (truncated)
+            output.Append("\n[Output truncated.]");
+        return output.ToString();
+    }
+}

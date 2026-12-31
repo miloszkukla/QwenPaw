@@ -1,0 +1,88 @@
+using System.Text.Json.Serialization;
+
+namespace QwenPaw.Scheduling;
+
+/// <summary>A zoned cron rule or an absolute instant optionally repeated every N elapsed days.</summary>
+public sealed record JobSchedule
+{
+    public string? Expression { get; }
+    public string TimeZoneId { get; }
+    public DateTimeOffset? RunAt { get; }
+    public int? RepeatEveryDays { get; }
+    public int? RepeatCount { get; }
+    public DateTimeOffset? RepeatUntil { get; }
+
+    [JsonConstructor]
+    private JobSchedule(string? expression, string timeZoneId, DateTimeOffset? runAt,
+        int? repeatEveryDays, int? repeatCount, DateTimeOffset? repeatUntil)
+    {
+        if ((expression == null) == (runAt == null))
+            throw new ArgumentException("Specify either a cron expression or a run time.");
+        if (expression != null)
+            _ = new CronExpression(expression, timeZoneId);
+        else
+            _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        if (repeatEveryDays is <= 0 or > 3652059 || repeatCount is <= 0
+            || repeatUntil <= runAt || repeatCount != null && repeatUntil != null
+            || repeatEveryDays == null && (repeatCount != null || repeatUntil != null)
+            || expression != null && repeatEveryDays != null)
+            throw new ArgumentException("Invalid day interval or repeat limit.");
+
+        Expression = expression;
+        TimeZoneId = timeZoneId;
+        RunAt = runAt?.ToUniversalTime();
+        RepeatEveryDays = repeatEveryDays;
+        RepeatCount = repeatCount;
+        RepeatUntil = repeatUntil?.ToUniversalTime();
+    }
+
+    public static JobSchedule Cron(string expression, string timeZoneId = "UTC") =>
+        new(expression, timeZoneId, null, null, null, null);
+
+    public static JobSchedule Once(DateTimeOffset runAt, int? repeatEveryDays = null,
+        int? repeatCount = null, DateTimeOffset? repeatUntil = null) =>
+        new(null, "UTC", runAt, repeatEveryDays, repeatCount, repeatUntil);
+
+    public static JobSchedule OnceLocal(DateTime localTime, string timeZoneId, int? repeatEveryDays = null,
+        int? repeatCount = null, DateTimeOffset? repeatUntil = null)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        if (localTime.Kind != DateTimeKind.Unspecified || zone.IsInvalidTime(localTime)
+            || zone.IsAmbiguousTime(localTime))
+            throw new ArgumentException("Use an unambiguous wall time or Once with an explicit offset.", nameof(localTime));
+        return new(null, timeZoneId, new DateTimeOffset(localTime, zone.GetUtcOffset(localTime)),
+            repeatEveryDays, repeatCount, repeatUntil);
+    }
+
+    /// <summary>Returns the next UTC instant strictly after the argument, or null when exhausted.</summary>
+    public DateTimeOffset? NextAfter(DateTimeOffset instant)
+    {
+        if (Expression != null)
+            return new CronExpression(Expression, TimeZoneId).Find(instant, forward: true);
+        if (instant < RunAt)
+            return RunAt;
+        return Due(instant).Next;
+    }
+
+    internal (DateTimeOffset Latest, DateTimeOffset? Next) Due(DateTimeOffset now)
+    {
+        if (Expression != null)
+        {
+            var cron = new CronExpression(Expression, TimeZoneId);
+            var latest = cron.Find(now, forward: false) ?? throw new InvalidDataException("No prior cron occurrence.");
+            return (latest, cron.Find(now, forward: true));
+        }
+
+        DateTimeOffset start = RunAt!.Value;
+        if (RepeatEveryDays == null)
+            return (start, null);
+
+        long interval = TimeSpan.TicksPerDay * RepeatEveryDays.Value;
+        long last = ((RepeatUntil ?? DateTimeOffset.MaxValue) - start).Ticks / interval;
+        if (RepeatCount.HasValue)
+            last = Math.Min(last, RepeatCount.Value - 1);
+        long index = Math.Min(last, (now - start).Ticks / interval);
+        var latestRun = start.AddTicks(index * interval);
+        return (latestRun, index < last ? latestRun.AddTicks(interval) : null);
+    }
+}

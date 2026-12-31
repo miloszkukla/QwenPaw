@@ -1,0 +1,51 @@
+using QwenPaw.Core;
+
+namespace QwenPaw.Runtime;
+
+public static class ConversationContext
+{
+    // Keep turns whole. In particular, never replay a tool call without all its results
+    // after a process was stopped, a user cancelled a request or a chat was forked.
+    public static IReadOnlyList<ChatMessage> Build(IReadOnlyList<ChatMessage> history,
+        string instructions, string context, int characterBudget = 96_000)
+    {
+        var prompt = string.Join("\n\n", new[] { instructions.Trim(), context.Trim() }
+            .Where(s => s.Length > 0));
+        List<ChatMessage> result = [];
+        if (prompt.Length > 0) result.Add(new(Role.System, prompt));
+        var turns = new List<List<ChatMessage>>();
+        for (var index = 0; index < history.Count; index++)
+        {
+            var message = history[index];
+            if (message.IsPartial || message.Role == Role.System) continue;
+            if (message.Role == Role.User) turns.Add([]);
+            if (turns.Count == 0 || message.Role == Role.Tool) continue;
+            if (message.ToolCalls is not { Length: > 0 } calls)
+            {
+                turns[^1].Add(message);
+                continue;
+            }
+            var expected = calls.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+            var end = index + 1;
+            while (end < history.Count && history[end] is { Role: Role.Tool, IsPartial: false } tool
+                && tool.ToolCallId is { } id && expected.Remove(id)) end++;
+            if (expected.Count != 0 || end - index != calls.Length + 1) continue;
+            for (; index < end; index++) turns[^1].Add(history[index]);
+            index--;
+        }
+
+        var first = turns.Count;
+        var remaining = characterBudget - prompt.Length;
+        while (first > 0)
+        {
+            var size = turns[first - 1].Sum(m => (long)m.Text.Length +
+                (m.ToolCalls?.Sum(c => c.Arguments.Length) ?? 0) +
+                (m.Attachments?.Sum(a => a.DataBase64.Length) ?? 0));
+            if (first < turns.Count && size > remaining) break;
+            first--;
+            remaining -= (int)Math.Min(int.MaxValue, size);
+        }
+        for (var i = first; i < turns.Count; i++) result.AddRange(turns[i]);
+        return result;
+    }
+}

@@ -1,0 +1,369 @@
+using System.Collections.Concurrent;
+using System.Text;
+using System.Text.Json;
+using QwenPaw.Core;
+using QwenPaw.Scroll;
+
+namespace QwenPaw.Runtime;
+
+public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute);
+
+public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
+    bool IncludeWorkspace = true);
+
+public sealed class ChatBusyException() : InvalidOperationException("This chat is already running.");
+
+/// <summary>Single admission, persistence and tool policy boundary for local and external clients.</summary>
+public sealed partial class PawRuntime : IAsyncDisposable
+{
+    private readonly object _gate = new();
+    private readonly string _profile;
+    private readonly IPawStore _store;
+    private readonly IAgentLoop _loop;
+    private readonly Func<AgentProfile, IWorkspace> _workspace;
+    private readonly Func<ChatSpec, CancellationToken, Task<IReadOnlyList<ToolBinding>>>? _extensions;
+    private readonly ConcurrentDictionary<string, LiveRun> _active = new();
+    private bool _disposed;
+
+    public TimeSpan ApprovalTimeout { get; init; } = TimeSpan.FromMinutes(5);
+    public Func<ChatSpec, CancellationToken, Task>? AfterTurn { get; init; }
+    public IReadOnlyList<LiveRun> Active => _active.Values.ToArray();
+
+    public PawRuntime(string profile, IPawStore store, IAgentLoop loop, Func<AgentProfile, IWorkspace> workspace,
+        Func<ChatSpec, CancellationToken, Task<IReadOnlyList<ToolBinding>>>? extensions = null)
+    {
+        _profile = Path.GetFullPath(profile);
+        _store = store;
+        _loop = loop;
+        _workspace = workspace;
+        _extensions = extensions;
+        foreach (var run in store.Runs().Where(IsActive))
+        {
+            using var lease = RunLease.TryAcquire(_profile, run.ChatId);
+            if (lease != null) Recover(run.ChatId);
+        }
+    }
+
+    private static bool IsActive(RunInfo run) => run.State is RunState.Running or RunState.WaitingForApproval;
+
+    private void Recover(string chatId)
+    {
+        foreach (var run in _store.Runs(chatId).Where(IsActive))
+            _store.SaveRun(run with
+            {
+                State = RunState.Interrupted,
+                EndedAt = DateTimeOffset.UtcNow,
+                Error = "The host stopped before this run finished. Check any side effects before retrying."
+            });
+    }
+
+    public LiveRun? Find(string chatId) => _active.GetValueOrDefault(chatId);
+
+    public bool Stop(string chatId, string runId) =>
+        Find(chatId) is { } run && run.Snapshot.Info.Id == runId && run.Stop();
+
+    public bool Decide(string chatId, string runId, string approvalId, bool approved) =>
+        Find(chatId) is { } run && run.Snapshot.Info.Id == runId && run.Resolve(approvalId, approved);
+
+    public LiveRun Start(string chatId, string prompt, Attachment[]? attachments = null, RunOptions? options = null)
+    {
+        if (string.IsNullOrWhiteSpace(prompt) && attachments is not { Length: > 0 })
+            throw new ArgumentException("Enter a message or attach a file.");
+        if (prompt.Length > 1_000_000 || attachments is { Length: > 10 }
+            || attachments?.Sum(a => (long)a.DataBase64.Length) > 24 * 1024 * 1024)
+            throw new ArgumentException("Message or attachments exceed the upload limit.");
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_active.ContainsKey(chatId)) throw new ChatBusyException();
+            var lease = RunLease.TryAcquire(_profile, chatId) ?? throw new ChatBusyException();
+            try
+            {
+                var chat = _store.GetChat(chatId) ?? throw new KeyNotFoundException("Chat not found.");
+                if (chat.Archived) throw new InvalidOperationException("Restore this archived chat before sending.");
+                var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
+                var providers = _store.Providers();
+                var provider = providers.FirstOrDefault(p => p.Id == (chat.ProviderId ?? agent.ProviderId))
+                    ?? throw new InvalidOperationException("Choose a model for this agent.");
+                var fallback = providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id);
+                Recover(chatId);
+                if (chat.Name is "New chat" or "New Chat" && _store.History(chatId).Count == 0)
+                {
+                    var title = string.Join(' ', prompt.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+                    if (title.Length == 0) title = attachments![0].Name;
+                    if (title.Length > 72) title = title[..(char.IsHighSurrogate(title[71]) ? 71 : 72)] + "…";
+                    _store.SaveChat(chat = chat with { Name = title, UpdatedAt = DateTimeOffset.UtcNow });
+                }
+
+                var info = new RunInfo(Guid.NewGuid().ToString("N"), chatId, provider.Id, provider.Model,
+                    RunState.Running, DateTimeOffset.UtcNow);
+                var run = new LiveRun(info);
+                _store.SaveRun(info);
+                try
+                {
+                    _store.Append(chatId, new(Role.User, prompt.Trim(), Attachments: attachments?.ToArray()), info.Id);
+                }
+                catch
+                {
+                    _store.SaveRun(info with { State = RunState.Failed, EndedAt = DateTimeOffset.UtcNow,
+                        Error = "Could not save your message." });
+                    throw;
+                }
+                _active[chatId] = run;
+                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new()));
+                return run;
+            }
+            catch
+            {
+                lease.Dispose();
+                throw;
+            }
+        }
+    }
+
+    private async Task ExecuteAsync(LiveRun run, FileStream lease, ChatSpec chat, AgentProfile agent,
+        ProviderProfile provider, ProviderProfile? fallback, RunOptions options)
+    {
+        var info = run.Snapshot.Info;
+        var token = run.Token;
+        var state = RunState.Completed;
+        string? error = null;
+        var text = new StringBuilder();
+        var reasoning = new StringBuilder();
+        ChatMessage? draft = null;
+        var lastSaved = DateTimeOffset.MinValue;
+        var savedTools = new HashSet<string>();
+        var seenCalls = new HashSet<string>();
+        using var toolGate = new SemaphoreSlim(1);
+        try
+        {
+            using var workspaceLease = options.IncludeWorkspace ? WorkspaceLease.Acquire(_profile, agent.Id) : null;
+            var history = _store.History(chat.Id);
+            var workspace = options.IncludeWorkspace ? _workspace(agent) : null;
+            var context = workspace == null ? "" : BoundWorkspace(
+                await workspace.BuildContextAsync(history[^1].Text, token).ConfigureAwait(false), provider);
+            var settings = ScrollOptions.Load(_store, agent.Id);
+            var scroll = settings.Enabled && options.EnableTools && agent.ToolsEnabled &&
+                agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true
+                ? new ScrollContextManager(_store, chat, settings) : null;
+            var tools = new Dictionary<string, ToolBinding>(StringComparer.Ordinal);
+            if (agent.ToolsEnabled && options.EnableTools && workspace != null)
+            {
+                foreach (var tool in workspace.Tools) tools.Add(tool.Name, new(tool, workspace.ExecuteAsync));
+                foreach (var binding in NativeTools(chat, agent, options))
+                    tools.TryAdd(binding.Definition.Name, binding);
+                if (_extensions is not null && options.Interactive)
+                    foreach (var binding in await _extensions(chat, token).ConfigureAwait(false))
+                        tools.Add(binding.Definition.Name, binding);
+                if (!agent.ShellEnabled) tools.Remove("execute_shell_command");
+                foreach (var name in agent.DisabledTools ?? []) tools.Remove(name);
+            }
+            if (scroll != null) tools.Add(RecallHistory.Definition.Name, new(RecallHistory.Definition, scroll.Recall.ExecuteAsync));
+            var definitions = tools.Values.Select(t => t.Definition).ToArray();
+            var activeProvider = provider;
+
+            void Usage(TokenUsage usage)
+            {
+                var previous = run.Snapshot.Info.Usage ?? new();
+                var updated = run.Snapshot.Info with
+                {
+                    ProviderId = activeProvider.Id, Model = activeProvider.Model,
+                    Usage = new(previous.InputTokens + usage.InputTokens,
+                        previous.OutputTokens + usage.OutputTokens, previous.CachedTokens + usage.CachedTokens)
+                };
+                _store.SaveRun(updated);
+                run.Update(s => s with { Info = updated });
+            }
+
+            async Task<IReadOnlyList<ChatMessage>> Refresh(bool recoverOverflow, CancellationToken ct)
+            {
+                var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
+                var window = await scroll!.PrepareAsync(activeProvider, prompt, definitions,
+                    (input, stop) =>
+                    {
+                        run.Update(s => s with { Status = "Updating continuation summary…" });
+                        return GenerateTextAsync(activeProvider, input, stop, Usage);
+                    }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
+                run.Update(s => s with { Status = window.Evicted > 0
+                    ? $"Scroll archived {window.Evicted} messages" : "Waiting for model…" });
+                return window.Messages;
+            }
+
+            var request = new TurnRequest(provider, scroll == null
+                ? ConversationContext.Build(history, agent.Instructions, context, provider.ContextSize * 3) : history,
+                definitions, Math.Clamp(agent.MaxSteps, 1, 100), fallback, scroll == null ? null : Refresh);
+
+            async Task<ChatMessage> Invoke(ToolCall call, CancellationToken ct)
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, ct);
+                var stop = linked.Token;
+                await toolGate.WaitAsync(stop).ConfigureAwait(false);
+                try
+                {
+                    ChatMessage Denied(string message) => new(Role.Tool, message,
+                        ToolCallId: call.Id, ToolName: call.Name, IsError: true);
+                    async Task<ChatMessage> Execute()
+                    {
+                        if (string.IsNullOrWhiteSpace(call.Id) || !seenCalls.Add(call.Id))
+                            return Denied("Missing or repeated tool call identifier.");
+                        if (!tools.TryGetValue(call.Name, out var binding)) return Denied("Tool is disabled or unknown.");
+                        if (binding.Definition.RequiresApproval || call.Name == "execute_shell_command")
+                        {
+                            if (!options.Interactive) return Denied("This tool requires interactive approval.");
+                            var approval = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
+                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout));
+                            if (!await run.AskAsync(approval, _store.SaveRun, stop).ConfigureAwait(false))
+                                return Denied("Permission declined or expired. Do not retry this action.");
+                        }
+                        stop.ThrowIfCancellationRequested();
+                        run.Update(s => s with { Status = $"Running {call.Name}" });
+                        try
+                        {
+                            var result = await binding.Execute(call, stop).ConfigureAwait(false);
+                            return result with { Role = Role.Tool, ToolCallId = call.Id, ToolName = call.Name };
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            return Denied(ex.Message);
+                        }
+                    }
+
+                    var message = await Execute().ConfigureAwait(false);
+                    // Persist the outcome before control returns to a provider, even if the next
+                    // network request is cancelled or the process is killed between rounds.
+                    _store.Append(chat.Id, message, info.Id);
+                    savedTools.Add(message.Id);
+                    run.Update(s => s with { Status = null, Messages = s.Messages + 1 });
+                    return message;
+                }
+                finally
+                {
+                    toolGate.Release();
+                }
+            }
+
+            await foreach (var ev in _loop.RunAsync(request, Invoke, token).WithCancellation(token).ConfigureAwait(false))
+            {
+                token.ThrowIfCancellationRequested();
+                if (ev.ActiveProvider != null) activeProvider = ev.ActiveProvider;
+                switch (ev.Kind)
+                {
+                    case TurnEventKind.Text:
+                    case TurnEventKind.Reasoning:
+                        if (ev.Kind == TurnEventKind.Text) text.Append(ev.Text);
+                        else reasoning.Append(ev.Text);
+                        draft ??= new(Role.Assistant, "", IsPartial: true);
+                        draft = draft with { Text = text.ToString(), Reasoning = reasoning.Length > 0 ? reasoning.ToString() : null };
+                        if (DateTimeOffset.UtcNow - lastSaved >= TimeSpan.FromMilliseconds(500))
+                        {
+                            _store.Append(chat.Id, draft, info.Id);
+                            lastSaved = DateTimeOffset.UtcNow;
+                        }
+                        run.Update(s => s with { Partial = draft, Status = null });
+                        break;
+                    case TurnEventKind.Message when ev.Message is { } message:
+                        if (message.Role == Role.Tool && savedTools.Contains(message.Id)) break;
+                        if (message.Role == Role.Assistant && draft != null)
+                        {
+                            message = message with { Id = draft.Id, CreatedAt = draft.CreatedAt };
+                            draft = null;
+                            text.Clear();
+                            reasoning.Clear();
+                            lastSaved = DateTimeOffset.MinValue;
+                        }
+                        _store.Append(chat.Id, message, info.Id);
+                        if (message.Role == Role.Assistant) scroll?.Acknowledge(message.Id, ev.Message.Id);
+                        run.Update(s => s with { Partial = null, Messages = s.Messages + 1 });
+                        break;
+                    case TurnEventKind.Usage when ev.Usage is { } usage:
+                        Usage(usage);
+                        break;
+                    case TurnEventKind.Status:
+                        run.Update(s => s with { Status = ev.Text });
+                        break;
+                }
+            }
+            token.ThrowIfCancellationRequested();
+            if (draft != null) throw new InvalidDataException("Response ended without a final message.");
+            if (AfterTurn != null && options.IncludeWorkspace && options.Interactive)
+                await AfterTurn(chat, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            state = RunState.Cancelled;
+        }
+        catch (Exception ex)
+        {
+            state = RunState.Failed;
+            error = ex.Message;
+        }
+        finally
+        {
+            info = run.Snapshot.Info with { State = state, EndedAt = DateTimeOffset.UtcNow, Error = error };
+            try
+            {
+                if (draft != null) _store.Append(chat.Id, draft, info.Id);
+                _store.SaveRun(info);
+            }
+            catch (Exception ex)
+            {
+                info = info with { State = RunState.Failed, Error = $"Could not save this response. {ex.Message}" };
+            }
+            lock (_gate)
+            {
+                lease.Dispose();
+                _active.TryRemove(chat.Id, out _);
+                run.Finish(info);
+            }
+        }
+    }
+
+    private IEnumerable<ToolBinding> NativeTools(ChatSpec chat, AgentProfile agent, RunOptions options)
+    {
+        static Task<ChatMessage> Result(object value) =>
+            Task.FromResult(new ChatMessage(Role.Tool, JsonSerializer.Serialize(value)));
+        yield return new(new("get_token_usage", "Get model token usage for this conversation.", """{"type":"object","properties":{}}"""),
+            (_, _) =>
+            {
+                var runs = _store.Runs(chat.Id);
+                return Result(new { input = runs.Sum(r => r.Usage?.InputTokens ?? 0), output = runs.Sum(r => r.Usage?.OutputTokens ?? 0) });
+            });
+        if (!options.AllowDelegation || !options.Interactive) yield break;
+        var others = _store.Agents().Where(a => a.Id != agent.Id).Select(a => new { a.Id, a.Name }).ToArray();
+        if (others.Length == 0) yield break;
+        yield return new(new("list_agents", "List other local QwenPaw agents.", """{"type":"object","properties":{}}"""),
+            (_, _) => Result(others));
+        yield return new(new("delegate_to_agent", "Ask another local agent to work on an independent task.",
+            """{"type":"object","properties":{"agent_id":{"type":"string"},"task":{"type":"string"}},"required":["agent_id","task"]}""", true),
+            async (call, token) =>
+            {
+                using var json = JsonDocument.Parse(call.Arguments);
+                var id = json.RootElement.GetProperty("agent_id").GetString();
+                var task = json.RootElement.GetProperty("task").GetString();
+                if (string.IsNullOrWhiteSpace(task) || !others.Any(a => a.Id == id))
+                    throw new ArgumentException("Choose a different agent and provide a task.");
+                var child = ChatSpec.Create(id!, source: "subagent") with { GroupId = "subagents" };
+                _store.SaveChat(child);
+                var nested = Start(child.Id, task, options: new(Interactive: false, AllowDelegation: false));
+                using var registration = token.Register(() => Stop(child.Id, nested.Snapshot.Info.Id));
+                var outcome = await nested.Completion.ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                var answer = _store.History(child.Id).LastOrDefault(m => m.Role == Role.Assistant)?.Text;
+                return new(Role.Tool, outcome.Error ?? answer ?? outcome.State.ToString(),
+                    IsError: outcome.State != RunState.Completed);
+            });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        LiveRun[] pending;
+        lock (_gate)
+        {
+            _disposed = true;
+            pending = _active.Values.ToArray();
+        }
+        foreach (var run in pending) run.Stop();
+        await Task.WhenAll(pending.Select(r => r.Completion)).ConfigureAwait(false);
+    }
+}

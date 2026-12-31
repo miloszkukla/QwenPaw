@@ -1,0 +1,228 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Security.Cryptography;
+using System.Text.Json;
+using QwenPaw.Core;
+using QwenPaw.Providers;
+
+namespace QwenPaw.Local;
+
+/// <summary>One isolated llama-server process with an ephemeral loopback port and credential.</summary>
+public sealed class LocalModelServer : IAsyncDisposable
+{
+    private readonly Process _process;
+    private readonly TaskCompletionSource<int> _port = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly object _gate = new();
+    private LoopbackCredential? _credential;
+    private Task? _shutdown;
+    private ProviderProfile? _profile;
+    private bool _started;
+
+    private LocalModelServer(ProcessStartInfo start)
+    {
+        _process = new Process { StartInfo = start, EnableRaisingEvents = true };
+        _process.OutputDataReceived += OnOutput;
+        _process.ErrorDataReceived += OnOutput;
+        _process.Exited += (_, _) =>
+        {
+            _port.TrySetResult(0);
+            _credential?.Dispose();
+        };
+    }
+
+    public ProviderProfile Profile => _profile ?? throw new InvalidOperationException("The local model is starting.");
+    public bool IsRunning => _started && _shutdown == null && !_process.HasExited;
+    public int ProcessId => _process.Id;
+
+    public static async Task<LocalModelServer> StartAsync(LocalModelFiles files, LocalModelOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        options ??= new();
+        if (string.IsNullOrWhiteSpace(options.Model) || options.Model[0] == '-'
+            || options.Model.Any(c => c == ',' || char.IsControl(c)))
+            throw new ArgumentException("Choose a single model alias.", nameof(options));
+        if (options.ContextSize < 512 || options.MaxTokens < 1 || options.MaxTokens >= options.ContextSize || options.Threads < 0)
+            throw new ArgumentException("Use a positive token budget smaller than the model context and a nonnegative thread count.", nameof(options));
+
+        var executable = Path.GetFullPath(files.ServerPath);
+        var model = Path.GetFullPath(files.ModelPath);
+        if (!File.Exists(executable))
+            throw new FileNotFoundException("The llama-server executable is missing.", executable);
+        if (!File.Exists(model))
+            throw new FileNotFoundException("The local model is missing.", model);
+        if (files.Release is { } release && (Path.GetFileName(executable) != release.Executable
+            || !await RuntimeArchive.VerifyAsync(release, Path.GetDirectoryName(executable)!, cancellationToken).ConfigureAwait(false)))
+            throw new InvalidDataException("Local runtime verification failed. Reinstall llama.cpp.");
+        if (files.VerifyFlash
+            && !await LocalModelInstaller.IsVerifiedAsync(model, RuntimeRelease.Flash, cancellationToken).ConfigureAwait(false))
+            throw new InvalidDataException("Local model verification failed. Reinstall QwenPaw-Flash.");
+
+        await using (var stream = File.OpenRead(model))
+        {
+            var header = new byte[8];
+            if (stream.Length < 24)
+                throw new InvalidDataException("The selected GGUF file is incomplete.");
+            await stream.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
+            if (!header.AsSpan(0, 4).SequenceEqual("GGUF"u8) || BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4)) is not (2 or 3))
+                throw new InvalidDataException("Select a GGUF v2 or v3 model.");
+        }
+
+        var key = RandomNumberGenerator.GetHexString(64);
+        var start = CreateStartInfo(executable, model, options);
+        var server = new LocalModelServer(start);
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            start.Environment["LLAMA_API_KEY"] = key;
+            if (!server._process.Start())
+                throw new InvalidOperationException("Could not start llama-server.");
+            server._started = true;
+            AppDomain.CurrentDomain.ProcessExit += server.OnHostExit;
+            server._process.BeginOutputReadLine();
+            server._process.BeginErrorReadLine();
+            await server.WaitForModelAsync(options, key, cancellationToken).ConfigureAwait(false);
+            return server;
+        }
+        catch
+        {
+            await server.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+        finally
+        {
+            start.Environment.Remove("LLAMA_API_KEY");
+        }
+    }
+
+    private static ProcessStartInfo CreateStartInfo(string executable, string model, LocalModelOptions options)
+    {
+        // setpriv arms Linux's parent-death signal before exec. Other platforms still
+        // get explicit process-tree cleanup on normal host exit and disposal.
+        var useParentSignal = OperatingSystem.IsLinux() && File.Exists("/usr/bin/setpriv");
+        var start = new ProcessStartInfo(useParentSignal ? "/usr/bin/setpriv" : executable)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Path.GetDirectoryName(executable)!,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+
+        // Avoid inherited LLAMA_ARG_*, cloud tokens, proxy or library search overrides.
+        start.Environment.Clear();
+        foreach (var name in new[] { "PATH", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LOCALAPPDATA", "LANG" })
+            if (Environment.GetEnvironmentVariable(name) is { } value)
+                start.Environment[name] = value;
+
+        if (useParentSignal)
+        {
+            start.ArgumentList.Add("--pdeathsig=TERM");
+            start.ArgumentList.Add("--");
+            start.ArgumentList.Add(executable);
+        }
+        var threads = options.Threads == 0 ? Math.Clamp(Environment.ProcessorCount - 1, 1, 8) : options.Threads;
+        foreach (var argument in new[]
+        {
+            "--host", "127.0.0.1", "--port", "0", "--model", model, "--alias", options.Model,
+            "--ctx-size", options.ContextSize.ToString(CultureInfo.InvariantCulture),
+            "--threads", threads.ToString(CultureInfo.InvariantCulture), "--parallel", "1",
+            "--reasoning", options.Thinking ? "on" : "off", "--jinja", "--offline",
+            "--no-webui", "--no-agent", "--no-slots", "--no-webui-mcp-proxy", "--no-warmup"
+        })
+            start.ArgumentList.Add(argument);
+        return start;
+    }
+
+    private void OnOutput(object sender, DataReceivedEventArgs args)
+    {
+        // Let llama-server bind port zero itself. Never parse ports from model metadata
+        // or persist the server log, which may contain model prompts and paths.
+        const string marker = "listening on http://";
+        if (args.Data is not { } line || _port.Task.IsCompleted)
+            return;
+        var index = line.IndexOf(marker, StringComparison.Ordinal);
+        if (index >= 0 && Uri.TryCreate(line[(index + "listening on ".Length)..].Trim(), UriKind.Absolute, out var address)
+            && address.Host is "127.0.0.1" or "localhost" && address.Port > 0)
+            _port.TrySetResult(address.Port);
+    }
+
+    private async Task WaitForModelAsync(LocalModelOptions options, string key, CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(3));
+        try
+        {
+            var port = await _port.Task.WaitAsync(timeout.Token).ConfigureAwait(false);
+            if (port == 0 || _process.HasExited)
+                throw new InvalidOperationException("llama-server stopped during startup. Check the runtime, GGUF and available memory.");
+            var url = $"http://127.0.0.1:{port}/v1";
+            using var anonymous = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
+            while (true)
+            {
+                if (_process.HasExited)
+                    throw new InvalidOperationException("llama-server stopped while loading the model.");
+                using var health = await anonymous.GetAsync(url + "/health", timeout.Token).ConfigureAwait(false);
+                if (health.IsSuccessStatusCode)
+                    break;
+                if (health.StatusCode != HttpStatusCode.ServiceUnavailable)
+                    throw new InvalidOperationException("The local model health check failed.");
+                await Task.Delay(150, timeout.Token).ConfigureAwait(false);
+            }
+            using var denied = await anonymous.GetAsync(url + "/models", timeout.Token).ConfigureAwait(false);
+            if (denied.StatusCode is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden))
+                throw new InvalidOperationException("llama-server did not require authentication. The server was stopped.");
+
+            _credential = new LoopbackCredential(port, key);
+            using var authorized = await _credential.Client.GetAsync(url + "/models", timeout.Token).ConfigureAwait(false);
+            if (!authorized.IsSuccessStatusCode)
+                throw new InvalidOperationException("The local model did not accept its session credential.");
+            using var models = JsonDocument.Parse(await authorized.Content.ReadAsByteArrayAsync(timeout.Token).ConfigureAwait(false));
+            if (!models.RootElement.GetProperty("data").EnumerateArray().Any(m => m.GetProperty("id").GetString() == options.Model))
+                throw new InvalidOperationException("The local runtime did not load the requested model.");
+            token.ThrowIfCancellationRequested();
+            _profile = new("qwenpaw-local", "QwenPaw Local", ProviderKind.OpenAI, url,
+                options.Model, _credential.Name, options.MaxTokens, ContextSize: options.ContextSize);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            throw new TimeoutException("Timed out while starting the local model.");
+        }
+    }
+
+    private void OnHostExit(object? sender, EventArgs args) => Kill();
+
+    private void Kill()
+    {
+        try
+        {
+            if (_started && !_process.HasExited)
+                _process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException) { } // The child exited concurrently.
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        lock (_gate)
+            return new(_shutdown ??= StopAsync());
+    }
+
+    private async Task StopAsync()
+    {
+        AppDomain.CurrentDomain.ProcessExit -= OnHostExit;
+        _credential?.Dispose();
+        try
+        {
+            Kill();
+            if (_started)
+                await _process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(8)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _process.Dispose();
+        }
+    }
+}

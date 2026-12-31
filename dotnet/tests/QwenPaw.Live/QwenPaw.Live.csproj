@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/QwenPaw.Harness/QwenPaw.Harness.csproj" />
+    <ProjectReference Include="../../src/QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
+    <ProjectReference Include="../../src/QwenPaw.Storage/QwenPaw.Storage.csproj" />
+    <ProjectReference Include="../../src/QwenPaw.Workspace/QwenPaw.Workspace.csproj" />
+    <ProjectReference Include="../../src/QwenPaw.Providers/QwenPaw.Providers.csproj" />
+  </ItemGroup>
+</Project>

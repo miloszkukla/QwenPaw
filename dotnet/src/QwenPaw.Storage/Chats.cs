@@ -1,0 +1,179 @@
+using System.Globalization;
+using System.Text.Json;
+using QwenPaw.Core;
+
+namespace QwenPaw.Storage;
+
+public sealed partial class PawStore
+{
+    public IReadOnlyList<ChatSpec> Chats(string agentId, bool includeArchived = false) => Read(db =>
+        List<ChatSpec>(db, """
+            SELECT payload FROM chats WHERE agent_id = $1 AND ($2 OR archived = 0)
+            ORDER BY pinned DESC, updated DESC, id
+            """, agentId, includeArchived));
+
+    public ChatSpec? GetChat(string id) => Read(db => ById<ChatSpec>(db, "chats", id));
+
+    private static ChatSpec RequireChat(Database db, string id) =>
+        ById<ChatSpec>(db, "chats", id) ?? throw new KeyNotFoundException("Chat not found.");
+
+    private static void RequireIdle(Database db, string chatId)
+    {
+        if (db.Scalar("""
+            SELECT 1 FROM runs WHERE chat_id = $1 AND state IN ('Running', 'WaitingForApproval')
+            """, chatId) is not null)
+            throw new InvalidOperationException("The chat has an active run.");
+    }
+
+    public void SaveChat(ChatSpec chat) => Write(db => SaveChat(db, chat));
+
+    private static void SaveChat(Database db, ChatSpec chat)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(chat.StorageId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(chat.SessionId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(chat.Channel);
+        if (ById<ChatSpec>(db, "chats", chat.Id) is { } existing)
+        {
+            if (existing.StorageId != chat.StorageId || existing.AgentId != chat.AgentId ||
+                existing.SessionId != chat.SessionId || existing.UserId != chat.UserId ||
+                existing.Channel != chat.Channel || existing.ParentChatId != chat.ParentChatId ||
+                existing.CreatedAt != chat.CreatedAt || existing.Source != chat.Source)
+                throw new InvalidOperationException("A chat's ownership, source and storage identity cannot change.");
+            if (!existing.Archived && chat.Archived)
+                RequireIdle(db, chat.Id);
+            if (chat.UpdatedAt < existing.UpdatedAt)
+                chat = chat with { UpdatedAt = existing.UpdatedAt };
+        }
+        Save(db, "chats", chat.Id, chat with
+        {
+            CreatedAt = chat.CreatedAt.ToUniversalTime(),
+            UpdatedAt = chat.UpdatedAt.ToUniversalTime()
+        });
+    }
+
+    public void DeleteChat(string id) => Write(db =>
+    {
+        RequireIdle(db, id);
+        db.Execute("DELETE FROM settings WHERE key = 'scroll:' || $1", id);
+        db.Execute("DELETE FROM chats WHERE id = $1", id);
+    });
+
+    public ChatSpec Fork(string chatId, string throughMessageId, string name) => Write(db =>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var parent = RequireChat(db, chatId);
+        var boundary = db.Scalar("""
+            SELECT seq FROM messages WHERE chat_id = $1 AND message_id = $2
+            """, chatId, throughMessageId) ?? throw new KeyNotFoundException("Fork message not found.");
+        if (db.Scalar("""
+            SELECT 1 FROM messages m LEFT JOIN runs r ON r.id = m.run_id
+            WHERE m.chat_id = $1 AND m.seq <= $2 AND (
+                r.state IN ('Running', 'WaitingForApproval') OR
+                (m.seq = $2 AND json_extract(m.payload, '$.IsPartial')))
+            LIMIT 1
+            """, chatId, boundary) is not null)
+            throw new InvalidOperationException("Choose a settled message as the fork boundary.");
+
+        // Do not hand a provider half of a tool exchange at the next turn.
+        if (db.Scalar("""
+            SELECT 1 FROM messages m, json_each(m.payload, '$.ToolCalls') call
+            WHERE m.chat_id = $1 AND m.seq <= $2 AND call.type = 'object'
+            AND NOT EXISTS (
+                SELECT 1 FROM messages result WHERE result.chat_id = $1
+                AND result.seq > m.seq AND result.seq <= $2
+                AND json_extract(result.payload, '$.ToolCallId') = json_extract(call.value, '$.Id')
+            ) LIMIT 1
+            """, chatId, boundary) is not null)
+            throw new InvalidOperationException("A fork cannot omit a pending tool result.");
+
+        var child = ChatSpec.Create(parent.AgentId, name, userId: parent.UserId, channel: parent.Channel) with
+        {
+            ParentChatId = chatId,
+            GroupId = parent.GroupId,
+            ProviderId = parent.ProviderId
+        };
+        SaveChat(db, child);
+        // Keep stable message IDs within the new chat without double-counting provider usage.
+        db.Execute("""
+            INSERT INTO messages(chat_id, message_id, payload)
+            SELECT $1, message_id, payload FROM messages
+            WHERE chat_id = $2 AND seq <= $3 ORDER BY seq
+            """, child.Id, chatId, boundary);
+        return child;
+    });
+
+    public IReadOnlyList<ChatMessage> History(string chatId) => Read(db =>
+        List<ChatMessage>(db, "SELECT payload FROM messages WHERE chat_id = $1 ORDER BY seq", chatId));
+
+    public IReadOnlyList<HistoryRow> Rows(string chatId, long fromSeq = 1, long toSeq = long.MaxValue) => Read(db =>
+        db.Query("""
+            SELECT seq, payload FROM messages
+            WHERE chat_id = $1 AND seq BETWEEN $2 AND $3 ORDER BY seq
+            """, row => new HistoryRow(row.GetInt64(0), Decode<ChatMessage>(row.GetString(1))),
+            chatId, fromSeq, toSeq).ToArray());
+
+    public IReadOnlyList<ChatMessage> HistoryPage(string chatId, string? beforeMessageId = null, int limit = 100)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, 1000);
+        return Read(db => List<ChatMessage>(db, """
+            SELECT payload FROM (
+                SELECT seq, payload FROM messages
+                WHERE chat_id = $1 AND ($2 IS NULL OR seq < (
+                    SELECT seq FROM messages WHERE chat_id = $1 AND message_id = $2
+                )) ORDER BY seq DESC LIMIT $3
+            ) ORDER BY seq
+            """, chatId, beforeMessageId, limit));
+    }
+
+    public IReadOnlyList<ChatSpec> Search(string agentId, string query, bool includeArchived = false, int limit = 100)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, 1000);
+        return Read(db => List<ChatSpec>(db, """
+            SELECT c.payload FROM chats c WHERE c.agent_id = $1 AND ($2 OR c.archived = 0)
+            AND (contains_text(json_extract(c.payload, '$.Name'), $3) OR EXISTS (
+                SELECT 1 FROM messages m WHERE m.chat_id = c.id
+                AND contains_text(json_extract(m.payload, '$.Text'), $3)
+            )) ORDER BY c.pinned DESC, c.updated DESC, c.id LIMIT $4
+            """, agentId, includeArchived, query.Trim(), limit));
+    }
+
+    public void Append(string chatId, ChatMessage message, string? runId = null) => Write(db =>
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(message.Id);
+        var payload = JsonSerializer.Serialize(message, Json);
+        var previous = db.Query("""
+            SELECT payload, run_id FROM messages WHERE chat_id = $1 AND message_id = $2
+            """, row => new
+        {
+            Payload = row.GetString(0),
+            RunId = row.IsDBNull(1) ? null : row.GetString(1)
+        }, chatId, message.Id).SingleOrDefault();
+        if (previous is not null)
+        {
+            if (previous.RunId != runId)
+                throw new InvalidOperationException("A message cannot move between runs.");
+            if (previous.Payload == payload)
+                return;
+            var old = Decode<ChatMessage>(previous.Payload);
+            if (!old.IsPartial || old.Role != message.Role)
+                throw new InvalidOperationException("A completed message cannot be replaced.");
+        }
+
+        if (runId is not null && db.Scalar("""
+            SELECT 1 FROM runs WHERE id = $1 AND chat_id = $2 AND state IN ('Running', 'WaitingForApproval')
+            """, runId, chatId) is null)
+            throw new InvalidOperationException("The run is not active in this chat.");
+
+        if (previous is null)
+            db.Execute("INSERT INTO messages(chat_id, message_id, run_id, payload) VALUES ($1, $2, $3, $4)",
+                chatId, message.Id, runId, payload);
+        else
+            db.Execute("UPDATE messages SET payload = $1 WHERE chat_id = $2 AND message_id = $3",
+                payload, chatId, message.Id);
+        db.Execute("""
+            UPDATE chats SET payload = json_set(payload, '$.UpdatedAt', $1) WHERE id = $2 AND updated < $1
+            """, DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture), chatId);
+    });
+}

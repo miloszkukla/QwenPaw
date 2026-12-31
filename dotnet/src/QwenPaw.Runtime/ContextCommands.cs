@@ -1,0 +1,60 @@
+using QwenPaw.Core;
+using QwenPaw.Scroll;
+
+namespace QwenPaw.Runtime;
+
+public sealed partial class PawRuntime
+{
+    // Keep room for the tool catalog and current user request on small CPU models.
+    // Full notes and skills remain accessible through guarded workspace tools.
+    private static string BoundWorkspace(string context, ProviderProfile provider)
+    {
+        int budget = Math.Max(128, provider.ContextSize / 6);
+        var counter = QwenTokenCounter.Instance;
+        if (context.Length < budget || counter.Count(context) <= budget) return context;
+        int lo = 0, hi = context.Length;
+        while (lo < hi)
+        {
+            int mid = lo + (hi - lo + 1) / 2;
+            if (counter.Count(context[..mid]) <= budget) lo = mid;
+            else hi = mid - 1;
+        }
+        return TextBounds.Clip(context, lo);
+    }
+
+    // Summary and memory calls use the selected transport but have no tools, chat
+    // side effects or nested compaction policy.
+    public async Task<string> GenerateTextAsync(ProviderProfile provider, string prompt, CancellationToken token,
+        Action<TokenUsage>? onUsage = null)
+    {
+        var request = new TurnRequest(provider with { MaxTokens = Math.Min(4000, provider.MaxTokens) },
+            [new(Role.User, prompt)], [], MaxSteps: 1);
+        string? text = null;
+        await foreach (var ev in _loop.RunAsync(request, (_, _) =>
+            throw new InvalidOperationException("Tools are unavailable."), token).ConfigureAwait(false))
+        {
+            if (ev.Kind == TurnEventKind.Usage && ev.Usage != null) onUsage?.Invoke(ev.Usage);
+            if (ev is { Kind: TurnEventKind.Message, Message.Role: Role.Assistant }) text = ev.Message.Text;
+        }
+        return text ?? throw new InvalidDataException("The model returned no text.");
+    }
+
+    public async Task<ScrollWindow> CompactAsync(string chatId, string? focus = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var lease = RunLease.TryAcquire(_profile, chatId) ?? throw new ChatBusyException();
+        var chat = _store.GetChat(chatId) ?? throw new KeyNotFoundException("Chat not found.");
+        var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
+        var provider = _store.Providers().Single(p => p.Id == (chat.ProviderId ?? agent.ProviderId));
+        var settings = ScrollOptions.Load(_store, chat.AgentId);
+        if (!agent.ToolsEnabled || !settings.Enabled || agent.DisabledTools?.Contains(RecallHistory.Definition.Name) == true)
+            throw new InvalidOperationException("Enable Scroll and recall_history before compacting this chat.");
+        var manager = new ScrollContextManager(_store, chat, settings);
+        var workspace = _workspace(agent);
+        var context = BoundWorkspace(await workspace.BuildContextAsync("", cancellationToken).ConfigureAwait(false), provider);
+        var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
+        return await manager.PrepareAsync(provider, prompt, [.. workspace.Tools, RecallHistory.Definition],
+            (input, ct) => GenerateTextAsync(provider, input, ct), force: true, focus: focus,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+}

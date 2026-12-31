@@ -1,0 +1,185 @@
+using System.Runtime.CompilerServices;
+using QwenPaw.Core;
+using QwenPaw.Scroll;
+using QwenPaw.Storage;
+
+namespace QwenPaw.Runtime.Tests;
+
+public sealed class RuntimeTests : IAsyncDisposable
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("paw-runtime-");
+    private readonly PawStore _store;
+    private readonly ChatSpec _chat = ChatSpec.Create("main");
+    private readonly TestLoop _loop = new();
+    private readonly TestWorkspace _workspace = new();
+    private readonly PawRuntime _runtime;
+
+    public RuntimeTests()
+    {
+        _store = new(_root.FullName);
+        _store.SaveProvider(new("fixture", "Fixture", ProviderKind.OpenAI, "https://example.invalid", "test"));
+        _store.SaveAgent(new("main", "Main", "Welcome", "fixture"));
+        _store.SaveChat(_chat);
+        _runtime = new(_root.FullName, _store, _loop, _ => _workspace);
+    }
+
+    private static async Task<ToolApproval> WaitForApprovalAsync(LiveRun run)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        limit.CancelAfter(TimeSpan.FromSeconds(15));
+        await foreach (var frame in run.WatchAsync(limit.Token))
+            if (frame.Approval != null) return frame.Approval;
+        throw new InvalidOperationException(run.Snapshot.Info.Error ?? "Expected an approval.");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApprovedCallRunsOnceAndRebuildsFromSqlite(bool approve)
+    {
+        var run = _runtime.Start(_chat.Id, "first message");
+        var approval = await WaitForApprovalAsync(run);
+        Assert.Equal(RunState.WaitingForApproval, _store.Runs().Single().State);
+        Assert.Equal("write_file", approval.Call.Name);
+        Assert.Equal("""{"file_path":"output.md","content":"checked"}""", approval.Call.Arguments);
+        Assert.False(_runtime.Decide("other", approval.RunId, approval.Id, true));
+        Assert.False(_runtime.Decide(_chat.Id, "other", approval.Id, true));
+        Assert.False(_runtime.Decide(_chat.Id, approval.RunId, "other", true));
+        Assert.True(_runtime.Decide(_chat.Id, approval.RunId, approval.Id, approve));
+        Assert.False(_runtime.Decide(_chat.Id, approval.RunId, approval.Id, true));
+        var result = await run.Completion.WaitAsync(Token);
+        Assert.Equal(RunState.Completed, result.State);
+        Assert.Equal(approve ? 1 : 0, _workspace.Invocations);
+        var saved = _store.History(_chat.Id);
+        Assert.Equal([Role.User, Role.Assistant, Role.Tool, Role.Assistant], saved.Select(m => m.Role));
+        Assert.Equal(!approve, saved[2].IsError);
+        Assert.Equal("Hello world", EvictionIndex.VisibleText(saved[3]));
+        Assert.False(saved[3].IsPartial);
+        Assert.Equal(saved[2].Text, _loop.SecondRequest!.Last().Text);
+        Assert.Equal(new TokenUsage(20, 7, 2), result.Usage);
+        Assert.Equal("first message", _store.GetChat(_chat.Id)!.Name);
+        Assert.True(run.Snapshot.IsTerminal);
+        Assert.Null(_runtime.Find(_chat.Id));
+    }
+
+    [Fact]
+    public async Task ObserverDetachmentDoesNotStopWorkAndStaleCancelCannotStopSuccessor()
+    {
+        var run = _runtime.Start(_chat.Id, "first");
+        var pending = await WaitForApprovalAsync(run);
+        Assert.Throws<ChatBusyException>(() => _runtime.Start(_chat.Id, "concurrent"));
+        await using var other = new PawRuntime(_root.FullName, _store, _loop, _ => _workspace);
+        Assert.Throws<ChatBusyException>(() => other.Start(_chat.Id, "concurrent from another process"));
+        Assert.Equal(RunState.WaitingForApproval, _store.Runs().Single().State);
+        Assert.True(_runtime.Stop(_chat.Id, pending.RunId));
+        Assert.False(_runtime.Decide(_chat.Id, pending.RunId, pending.Id, true));
+        Assert.Equal(RunState.Cancelled, (await run.Completion.WaitAsync(Token)).State);
+        var next = _runtime.Start(_chat.Id, "second");
+        var nextApproval = await WaitForApprovalAsync(next);
+        Assert.False(_runtime.Stop(_chat.Id, pending.RunId));
+        Assert.True(_runtime.Decide(_chat.Id, nextApproval.RunId, nextApproval.Id, false));
+        Assert.Equal(RunState.Completed, (await next.Completion.WaitAsync(Token)).State);
+        Assert.Equal(0, _workspace.Invocations);
+    }
+
+    [Fact]
+    public async Task ExpirationAndUnattendedCallsDenyMutations()
+    {
+        await using var runtime = new PawRuntime(_root.FullName, _store, _loop, _ => _workspace)
+        {
+            ApprovalTimeout = TimeSpan.FromMilliseconds(30)
+        };
+        var first = runtime.Start(_chat.Id, "test");
+        Assert.Equal(RunState.Completed, (await first.Completion.WaitAsync(Token)).State);
+        var next = _runtime.Start(_chat.Id, "cron", options: new(Interactive: false));
+        Assert.Equal(RunState.Completed, (await next.Completion.WaitAsync(Token)).State);
+        Assert.Equal(0, _workspace.Invocations);
+        Assert.All(_store.History(_chat.Id).Where(m => m.Role == Role.Tool), m => Assert.True(m.IsError));
+    }
+
+    [Fact]
+    public async Task LostProcessKeepsPartialAndNeverReplaysTheTool()
+    {
+        _store.SaveRun(new("lost", _chat.Id, "fixture", "test", RunState.WaitingForApproval, DateTimeOffset.UtcNow));
+        _store.Append(_chat.Id, new(Role.User, "old"), "lost");
+        _store.Append(_chat.Id, new(Role.Assistant, "unfinished", IsPartial: true), "lost");
+        await using var recovered = new PawRuntime(_root.FullName, _store, _loop, _ => _workspace);
+        Assert.Equal(RunState.Interrupted, _store.Runs().Single().State);
+        Assert.True(_store.History(_chat.Id).Last().IsPartial);
+        Assert.Equal(0, _workspace.Invocations);
+    }
+
+    [Fact]
+    public async Task StreamFailureSavesPartialAndLeavesItOutOfTheNextPrompt()
+    {
+        _loop.Fail = true;
+        var run = _runtime.Start(_chat.Id, "go", options: new(Interactive: false));
+        Assert.Equal(RunState.Failed, (await run.Completion.WaitAsync(Token)).State);
+        Assert.True(_store.History(_chat.Id).Last().IsPartial);
+        Assert.Equal("Hello ", _store.History(_chat.Id).Last().Text);
+        _loop.Fail = false;
+        var next = _runtime.Start(_chat.Id, "another", options: new(Interactive: false));
+        Assert.Equal(RunState.Completed, (await next.Completion.WaitAsync(Token)).State);
+        Assert.DoesNotContain(_loop.SecondRequest!, message => message.IsPartial);
+    }
+
+    [Fact]
+    public async Task LateSubscriberReceivesOneTerminalFrame()
+    {
+        var run = _runtime.Start(_chat.Id, "go", options: new(Interactive: false));
+        await run.Completion.WaitAsync(Token);
+        var frames = await run.WatchAsync(Token).ToListAsync(Token);
+        Assert.True(Assert.Single(frames).IsTerminal);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _runtime.DisposeAsync();
+        _store.Dispose();
+        _root.Delete(true);
+    }
+
+    private sealed class TestWorkspace : IWorkspace
+    {
+        public string Root => ".";
+        public int Invocations { get; private set; }
+        public IReadOnlyList<ToolDefinition> Tools => [new("write_file", "Write", "{}", true)];
+        public Task<string> BuildContextAsync(string query, CancellationToken cancellationToken) => Task.FromResult("Context");
+
+        public Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Invocations++;
+            return Task.FromResult(new ChatMessage(Role.Tool, "Done"));
+        }
+    }
+
+    private sealed class TestLoop : IAgentLoop
+    {
+        public bool Fail { get; set; }
+        public IReadOnlyList<ChatMessage>? SecondRequest { get; private set; }
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(["test"]);
+
+        public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            var refresh = request.RefreshContext!;
+            await refresh(false, cancellationToken);
+            var call = new ToolCall(Guid.NewGuid().ToString("N"), "write_file",
+                """{"file_path":"output.md","content":"checked"}""");
+            yield return new(TurnEventKind.Usage, Usage: new(12, 3));
+            yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "", [call]));
+            var result = await execute(call, cancellationToken);
+            yield return new(TurnEventKind.Message, Message: result);
+            SecondRequest = await refresh(false, cancellationToken);
+            yield return new(TurnEventKind.Text, "Hello ");
+            if (Fail) throw new InvalidDataException("Disconnected");
+            yield return new(TurnEventKind.Text, "world");
+            yield return new(TurnEventKind.Usage, Usage: new(8, 4, 2));
+            yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "Hello world\n⟦ Test | done ⟧"));
+        }
+    }
+}
