@@ -112,6 +112,57 @@ public sealed class HostTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task HeartbeatReadsTheEditedFileAtRunTimeAndItsOwnHistoryAfterRestart()
+    {
+        var files = _host.Workspace("default");
+        var job = _host.SaveHeartbeat("default", new("90s", HeartbeatTarget.Inbox), true);
+        Assert.Empty(_host.Jobs("default"));
+        Assert.Equal(90, job.Schedule.RepeatEverySeconds);
+        await _host.Scheduler.RunNowAsync(job.Id, Token);
+        Assert.Equal(JobStatus.Skipped, Assert.Single(_host.Scheduler.GetHistory(job.Id)).Status);
+        Assert.False(_loop.Started.Task.IsCompleted);
+        await files.WriteTextAsync("HEARTBEAT.md", "Report on my pending checklist", Token);
+        await _host.Scheduler.RunNowAsync(job.Id, Token);
+        Assert.Equal(JobStatus.Success, _host.Scheduler.GetHistory(job.Id)[0].Status);
+        var item = Assert.Single(_host.Inbox.Query("default").Events);
+        Assert.Equal(("heartbeat", "heartbeat_result", "answer"), (item.SourceType, item.EventType, item.Body));
+        Assert.NotNull(_host.Inbox.GetTrace("default", item.RunId!));
+        Assert.Equal("Report on my pending checklist", _loop.Input[^1].Text);
+        var next = _host.Heartbeat("default")!.NextRunAt;
+        await _host.DisposeAsync();
+        await using var reopened = new PawHost(_root.FullName, _loop);
+        Assert.Equal(next, reopened.Heartbeat("default")!.NextRunAt);
+        var update = reopened.SaveHeartbeat("default", new("90s"), true);
+        Assert.Equal(next, reopened.Heartbeat("default")!.NextRunAt);
+        await reopened.Workspace("default").WriteTextAsync("HEARTBEAT.md", "Run the second check", Token);
+        await reopened.Scheduler.RunNowAsync(update.Id, Token);
+        Assert.Equal("Run the second check", _loop.Input[^1].Text);
+        Assert.Single(reopened.Inbox.Query("default").Events);
+        Assert.Equal("heartbeat", Assert.Single(reopened.Store.Chats("default")).Source);
+    }
+
+    [Fact]
+    public async Task LastHeartbeatUsesASuccessfulChannelAndWithholdsTheLocalChecklistHistory()
+    {
+        var files = _host.Workspace("default");
+        await files.WriteTextAsync("HEARTBEAT.md", "private local reminder", Token);
+        var job = _host.SaveHeartbeat("default", new(), false);
+        await _host.Scheduler.RunNowAsync(job.Id, Token);
+        using var channel = new FakeChannel();
+        var bridge = new ChannelBridge(_host, "default", channel);
+        await bridge.HandleAsync(new("telegram", "evt1", "sender", "session", new("room", "thread"), "hello", true), Token);
+        Assert.Single(channel.Sent);
+        await files.WriteTextAsync("HEARTBEAT.md", "Check public status", Token);
+        _host.SaveHeartbeat("default", new(Target: HeartbeatTarget.Last), true);
+        await _host.Scheduler.RunNowAsync(job.Id, Token);
+        Assert.Equal(2, channel.Sent.Count);
+        Assert.Equal(channel.Sent[0], channel.Sent[1]);
+        Assert.DoesNotContain(_loop.Input, m => m.Text.Contains("private local reminder", StringComparison.Ordinal));
+        Assert.Empty(_loop.Tools);
+        Assert.Equal("Check public status", Assert.Single(_loop.Input, m => m.IsRequest).Text);
+    }
+
+    [Fact]
     public async Task ScheduledJobsAreDurableIsolatedAndRunWithoutInteractiveExtensions()
     {
         var job = _host.SaveJob(new("default", "Briefing", "Write the briefing"),

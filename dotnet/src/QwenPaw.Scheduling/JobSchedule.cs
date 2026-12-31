@@ -2,19 +2,21 @@ using System.Text.Json.Serialization;
 
 namespace QwenPaw.Scheduling;
 
-/// <summary>A zoned cron rule or an absolute instant optionally repeated every N elapsed days.</summary>
+/// <summary>A zoned cron rule or an absolute instant optionally repeated on an elapsed interval.</summary>
 public sealed record JobSchedule
 {
     public string? Expression { get; }
     public string TimeZoneId { get; }
     public DateTimeOffset? RunAt { get; }
     public int? RepeatEveryDays { get; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? RepeatEverySeconds { get; }
     public int? RepeatCount { get; }
     public DateTimeOffset? RepeatUntil { get; }
 
     [JsonConstructor]
     private JobSchedule(string? expression, string timeZoneId, DateTimeOffset? runAt,
-        int? repeatEveryDays, int? repeatCount, DateTimeOffset? repeatUntil)
+        int? repeatEveryDays, int? repeatCount, DateTimeOffset? repeatUntil, int? repeatEverySeconds = null)
     {
         if ((expression == null) == (runAt == null))
             throw new ArgumentException("Specify either a cron expression or a run time.");
@@ -22,22 +24,27 @@ public sealed record JobSchedule
             _ = new CronExpression(expression, timeZoneId);
         else
             _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        if (repeatEveryDays is <= 0 or > 3652059 || repeatCount is <= 0
+        if (repeatEveryDays is <= 0 or > 3652059 || repeatEverySeconds is <= 0 || repeatCount is <= 0
             || repeatUntil <= runAt || repeatCount != null && repeatUntil != null
-            || repeatEveryDays == null && (repeatCount != null || repeatUntil != null)
-            || expression != null && repeatEveryDays != null)
-            throw new ArgumentException("Invalid day interval or repeat limit.");
+            || repeatEveryDays == null && repeatEverySeconds == null && (repeatCount != null || repeatUntil != null)
+            || expression != null && (repeatEveryDays != null || repeatEverySeconds != null)
+            || repeatEveryDays != null && repeatEverySeconds != null)
+            throw new ArgumentException("Invalid interval or repeat limit.");
 
         Expression = expression;
         TimeZoneId = timeZoneId;
         RunAt = runAt?.ToUniversalTime();
         RepeatEveryDays = repeatEveryDays;
+        RepeatEverySeconds = repeatEverySeconds;
         RepeatCount = repeatCount;
         RepeatUntil = repeatUntil?.ToUniversalTime();
     }
 
     public static JobSchedule Cron(string expression, string timeZoneId = "UTC") =>
         new(expression, timeZoneId, null, null, null, null);
+
+    public static JobSchedule Every(DateTimeOffset first, int seconds) =>
+        new(null, "UTC", first, null, null, null, seconds);
 
     public static JobSchedule Once(DateTimeOffset runAt, int? repeatEveryDays = null,
         int? repeatCount = null, DateTimeOffset? repeatUntil = null) =>
@@ -74,10 +81,11 @@ public sealed record JobSchedule
         }
 
         DateTimeOffset start = RunAt!.Value;
-        if (RepeatEveryDays == null)
+        if (RepeatEveryDays == null && RepeatEverySeconds == null)
             return (start, null);
 
-        long interval = TimeSpan.TicksPerDay * RepeatEveryDays.Value;
+        long interval = RepeatEverySeconds is { } seconds
+            ? TimeSpan.TicksPerSecond * seconds : TimeSpan.TicksPerDay * RepeatEveryDays!.Value;
         long last = ((RepeatUntil ?? DateTimeOffset.MaxValue) - start).Ticks / interval;
         if (RepeatCount.HasValue)
             last = Math.Min(last, RepeatCount.Value - 1);

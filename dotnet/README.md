@@ -22,7 +22,15 @@ The first launch creates a separate local profile under the platform's local app
 
 Open **Models** to download QwenPaw-Flash 2B, use your existing Codex login, or set up another provider. Pick an agent from the top left. Use **Context** in chat to inspect Scroll, search earlier conversations, recover a tool result, or request compaction. **Workspace** includes files, memory notes, daily digests and checkpoints.
 
-The composer starts with the agent's configured tools. **Chat only** temporarily omits tools, automatic workspace context and Scroll. Prior chat messages, including earlier tool results, remain conversation history. Use a new chat for a clean start. From the CLI, use `chat --no-tools "Reply with a short greeting."` for the same behavior. This is especially useful on a CPU where processing a large tool catalog can take longer than producing the answer.
+The composer starts with the agent's configured tools. Click the tool mode to cycle between the modes available to that agent. Prior chat messages, including earlier tool results, remain conversation history. Use a new chat for a clean start.
+
+| Composer mode | CLI flag | What the model receives |
+| --- | --- | --- |
+| Tools on | Default | The agent's tools, workspace context and Scroll when enabled |
+| Chat only | `--no-tools` | Recent conversation without tools or automatic workspace context |
+| Scroll only | `--scroll-only` | Conversation and the recall tool, without other tools or automatic workspace context |
+
+On a CPU, a large tool catalog can take longer to process than the answer takes to generate. Try **Scroll only** for conversations that need history recall. The managed Flash model uses a 64-token reasoning budget to help llama.cpp separate reasoning from the visible answer.
 
 Use Enter to send, Shift+Enter for another line and Escape to stop a response. Ctrl+N creates a chat, Ctrl+K focuses search, Ctrl+B toggles the sidebar and Ctrl+, opens settings. Use Command on macOS. Choose System, Light or Dark under **Settings**.
 
@@ -76,6 +84,19 @@ dotnet run --project src/QwenPaw.Cli -- scroll budget 0.8 0.1
 
 The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. The agent has no general-purpose Python history evaluator.
 
+### Heartbeat
+
+Open **Schedules → Heartbeat** to edit the agent’s `HEARTBEAT.md` and choose an interval such as `2h30m` or a five-field cron expression. Empty and comment-only checklists skip model calls. Time windows use the selected time zone and can cross midnight. Automatic checks start disabled. To keep them running, leave the desktop open or use `cron serve`.
+
+The **Main** destination keeps results in a dedicated local chat. **Inbox** also records a trace and inbox event. **Last** can post automatically to the latest recipient on a connected channel in this process. It runs without workspace tools and keeps replies local if no channel is connected. Review the checklist for private content before using this destination.
+
+```sh
+dotnet run --project src/QwenPaw.Cli -- heartbeat show
+dotnet run --project src/QwenPaw.Cli -- heartbeat set 2h30m --target inbox --timezone Europe/Warsaw --start 08:00 --end 20:00
+dotnet run --project src/QwenPaw.Cli -- heartbeat run
+dotnet run --project src/QwenPaw.Cli -- heartbeat on
+```
+
 ### Data and integrations
 
 - [Storage and migration](src/QwenPaw.Storage/README.md) covers chat import from an upstream agent directory, interrupted runs and SQLite backups. Use `import <upstream-workspace>` after selecting the destination agent. The `backup` and `restore` commands transfer the conversation database only.
@@ -100,7 +121,9 @@ Automated tests use temporary profiles, local sockets, simulated transports, and
 
 ```sh
 dotnet run --project tests/QwenPaw.Live -c Release -- codex
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
+dotnet run --project tests/QwenPaw.Live -c Release -- managed --lean
 dotnet run --project tests/QwenPaw.Live -c Release -- local http://127.0.0.1:8080/v1 QwenPaw-Flash-2B
 ```
 
-The second command expects an existing loopback OpenAI-compatible test endpoint. The built-in private model process uses a separate per-launch credential.
+The `--summary` variant fills a small context window to force automatic compaction and checks that a validated summary retains an exact random identifier. The `managed` test starts the private llama.cpp process from `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF`, with a separate per-launch credential. The `--lean` option enables Scroll only. The last command expects an existing loopback OpenAI-compatible test endpoint.

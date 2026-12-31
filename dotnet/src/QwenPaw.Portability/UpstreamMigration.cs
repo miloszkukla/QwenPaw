@@ -86,11 +86,14 @@ public static partial class UpstreamMigration
         var metadata = Path.Combine(root, "agent.json");
         var name = agent.Id;
         var description = "";
+        var heartbeats = 0;
         var included = new List<string>();
         if (File.Exists(metadata))
         {
             using var config = Document(metadata);
             var entry = config.RootElement;
+            if (entry.TryGetProperty("heartbeat", out var heartbeat) && heartbeat.ValueKind == JsonValueKind.Object)
+                heartbeats = ImportHeartbeat(stage, heartbeat, agent.Id, scheduler, warnings);
             if (Field(entry, "id") is { } id && id != agent.Id)
                 throw new InvalidDataException("Agent metadata conflicts with the selected workspace.");
             var label = Field(entry, "name");
@@ -143,7 +146,7 @@ public static partial class UpstreamMigration
                 }
             }
         }
-        var jobs = ImportJobs(root, agent.Id, scheduler, warnings, included, token);
+        var jobs = heartbeats + ImportJobs(root, agent.Id, scheduler, warnings, included, token);
         int chats = 0, messages = 0;
         if (File.Exists(Path.Combine(root, "chats.json")) || File.Exists(Path.Combine(root, "history.db")))
         {

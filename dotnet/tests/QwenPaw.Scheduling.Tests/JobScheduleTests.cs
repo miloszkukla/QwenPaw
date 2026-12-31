@@ -5,6 +5,50 @@ namespace QwenPaw.Scheduling.Tests;
 public class JobScheduleTests
 {
     [Theory]
+    [InlineData("30m", 1800)]
+    [InlineData("2h30m", 9000)]
+    [InlineData("1h25s", 3625)]
+    [InlineData(" 90s ", 90)]
+    public void HeartbeatDurationsAndOvernightWindows(string value, int seconds)
+    {
+        var now = DateTimeOffset.Parse("2026-03-08T03:30:00Z");
+        var rule = new HeartbeatRule(value, TimeZoneId: "America/New_York", Start: new(22, 0), End: new(7, 30));
+        var job = rule.Create("main", false, now);
+        Assert.Equal(now.AddSeconds(seconds), job.Schedule.RunAt);
+        Assert.True(rule.Active(now));
+        Assert.True(rule.Active(now.AddHours(8)));
+        Assert.False(rule.Active(now.AddHours(8).AddSeconds(1)));
+        Assert.False(rule.Active(now.AddHours(12)));
+        Assert.True(rule.Active(now.AddHours(23)));
+    }
+
+    [Fact]
+    public void HeartbeatRejectsMalformedConfigurationAndSchedulesZonedCron()
+    {
+        var now = DateTimeOffset.Parse("2026-02-02T10:00:00Z");
+        var rule = new HeartbeatRule("0 9 * * mon-fri", TimeZoneId: "America/New_York");
+        Assert.Equal(now.AddHours(4), rule.Create("main", true, now).Schedule.NextAfter(now));
+        foreach (var invalid in new[] { "0", "0h", "1m-2s", "5h5h", "1 2 3", "999999999h" })
+            Assert.Throws<ArgumentException>(() => new HeartbeatRule(invalid).Create("main", true, now));
+        Assert.Throws<ArgumentException>(() => new HeartbeatRule(Start: new(20, 0)).Create("main", true, now));
+        Assert.Throws<ArgumentException>(() => new HeartbeatRule(TimeoutSeconds: 3601).Create("main", true, now));
+    }
+
+    [Fact]
+    public void ElapsedIntervalsStayAlignedAndSurviveSerialization()
+    {
+        var first = DateTimeOffset.Parse("2026-03-08T01:59:30-05:00");
+        var schedule = JobSchedule.Every(first, 90);
+        var json = System.Text.Json.JsonSerializer.Serialize(schedule);
+        Assert.Equal(schedule, System.Text.Json.JsonSerializer.Deserialize<JobSchedule>(json));
+        Assert.Equal(first, schedule.NextAfter(first.AddSeconds(-1)));
+        Assert.Equal(first.AddSeconds(90), schedule.NextAfter(first));
+        Assert.Equal(first.AddSeconds(270), schedule.NextAfter(first.AddSeconds(240)));
+        Assert.Null(schedule.NextAfter(DateTimeOffset.MaxValue));
+        Assert.Throws<ArgumentException>(() => JobSchedule.Every(first, 0));
+    }
+
+    [Theory]
     [InlineData("0 9 * * 1-5", 5, 9, 0)]
     [InlineData("9 * * mon", 5, 9, 0)]
     [InlineData("* * 2", 6, 0, 0)]

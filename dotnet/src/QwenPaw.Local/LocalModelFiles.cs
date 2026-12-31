@@ -13,7 +13,7 @@ public sealed record LocalModelFiles(string ServerPath, string ModelPath)
 }
 
 public sealed record LocalModelOptions(string Model = "QwenPaw-Flash-2B", int ContextSize = 8192,
-    int MaxTokens = 1024, int Threads = 0, bool Thinking = false);
+    int MaxTokens = 1024, int Threads = 0, bool Thinking = false, int? ReasoningBudget = null);
 
 public sealed record LocalProgress(string Stage, long Bytes, long TotalBytes)
 {

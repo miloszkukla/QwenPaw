@@ -11,6 +11,19 @@ public sealed class LocalBoundaryTests : IDisposable
     public void Dispose() => _root.Delete(true);
 
     [Fact]
+    public async Task ReasoningMustBeEnabledAndLeaveRoomForAVisibleReply()
+    {
+        var files = new LocalModelFiles("missing", "missing");
+        foreach (var options in new LocalModelOptions[]
+        {
+            new(ReasoningBudget: 8),
+            new(Thinking: true, ReasoningBudget: 0),
+            new(MaxTokens: 64, Thinking: true, ReasoningBudget: 64)
+        })
+            await Assert.ThrowsAsync<ArgumentException>(() => LocalModelServer.StartAsync(files, options));
+    }
+
+    [Fact]
     public async Task RefusesInvalidGgufBeforeStartingAnExecutable()
     {
         var model = Path.Combine(_root.FullName, "bad.gguf");

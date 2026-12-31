@@ -131,6 +131,21 @@ public sealed class ScrollTests : IDisposable
     }
 
     [Fact]
+    public void PlainChatSelectsOnlyTheRecentCompleteTurnsFromTheReverseStream()
+    {
+        IEnumerable<HistoryRow> NewestFirst()
+        {
+            yield return new(5, new(Role.User, "continue") { ContextTag = "auto_continue" });
+            yield return new(4, new(Role.Assistant, "working"));
+            yield return new(3, new(Role.User, "request"));
+            yield return new(2, new(Role.Assistant, new string('x', 500)));
+            throw new InvalidOperationException("The read should have stopped at the previous turn.");
+        }
+        var context = ConversationContext.Recent(NewestFirst(), "system", "", 200, Token);
+        Assert.Equal(["system", "request", "working", "continue"], context.Select(m => m.Text));
+    }
+
+    [Fact]
     public async Task ExactlyAtTriggerKeepsEverything()
     {
         Add(Role.User, new string('a', 1500));

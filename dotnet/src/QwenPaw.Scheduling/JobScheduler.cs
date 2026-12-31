@@ -57,7 +57,7 @@ public sealed class JobScheduler : IDisposable
             var schedule = job.Schedule;
             var next = prior?.Job.Schedule == schedule ? prior.NextRunAt
                 : schedule.RunAt ?? schedule.NextAfter(_clock.GetUtcNow());
-            if (schedule.Expression != null && job.Enabled && prior?.Job.Enabled == false)
+            if ((schedule.Expression != null || schedule.RepeatEverySeconds != null) && job.Enabled && prior?.Job.Enabled == false)
                 next = schedule.NextAfter(_clock.GetUtcNow());
             _store.Update(new StoredJob(job, next, prior?.Running, prior?.History ?? []));
         }
@@ -200,6 +200,10 @@ public sealed class JobScheduler : IDisposable
                 await _execute(new JobExecution(job, trigger, run.ScheduledAt), linked.Token).ConfigureAwait(false);
                 linked.Token.ThrowIfCancellationRequested();
                 run = run with { Status = JobStatus.Success };
+            }
+            catch (SkipJobException ex)
+            {
+                run = run with { Status = JobStatus.Skipped, Error = ex.Message };
             }
             catch (OperationCanceledException) when (timeout.IsCancellationRequested && !lifetime.IsCancellationRequested)
             {

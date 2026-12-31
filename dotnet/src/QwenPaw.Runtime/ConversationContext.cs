@@ -4,6 +4,29 @@ namespace QwenPaw.Runtime;
 
 public static class ConversationContext
 {
+    public static IReadOnlyList<ChatMessage> Recent(IEnumerable<HistoryRow> newestFirst, string instructions,
+        string context, int characterBudget, CancellationToken token)
+    {
+        // A tools-off chat may still have years of raw history. Stop as soon
+        // as a previous complete turn can no longer fit in the requested suffix.
+        var tail = new List<ChatMessage>();
+        long remaining = characterBudget - instructions.Length - context.Length;
+        bool haveRequest = false;
+        foreach (var (_, message) in newestFirst)
+        {
+            token.ThrowIfCancellationRequested();
+            if (message.IsPartial || message.Role == Role.System || message.ContextTag == "scroll_memory") continue;
+            remaining -= 8 + (long)message.Text.Length + (message.Reasoning?.Length ?? 0) +
+                (message.ToolCalls?.Sum(c => (long)c.Arguments.Length) ?? 0) +
+                (message.Attachments?.Sum(a => (long)a.DataBase64.Length) ?? 0);
+            if (remaining < 0 && haveRequest) break;
+            tail.Add(message);
+            haveRequest |= message.IsRequest;
+        }
+        tail.Reverse();
+        return Build(tail, instructions, context, characterBudget);
+    }
+
     // Keep turns whole. In particular, never replay a tool call without all its results
     // after a process was stopped, a user cancelled a request or a chat was forked.
     public static IReadOnlyList<ChatMessage> Build(IReadOnlyList<ChatMessage> history,

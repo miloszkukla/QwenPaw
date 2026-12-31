@@ -13,18 +13,21 @@ public sealed partial class Program
         var id = Option(args, "--chat");
         var provider = Option(args, "--provider");
         bool plain = Flag(args, "--no-tools");
+        bool recall = Flag(args, "--scroll-only");
+        if (plain && recall) throw new ArgumentException("Choose either --no-tools or --scroll-only.");
         var executable = Option(args, "--browser-executable");
         bool visible = Flag(args, "--show-browser");
         var origins = new List<string>();
         while (Option(args, "--browser-origin") is { } origin) origins.Add(origin);
         if ((executable != null || visible) && origins.Count == 0)
             throw new ArgumentException("Supply at least one --browser-origin for browser access.");
-        if (origins.Count != 0 && (plain || Console.IsInputRedirected))
+        if (origins.Count != 0 && (plain || recall || Console.IsInputRedirected))
             throw new ArgumentException("Browser access needs an interactive terminal and tools enabled.");
-        var options = new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
+        var options = recall ? RunOptions.ScrollOnly(!Console.IsInputRedirected) :
+            new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
             EnableTools: !plain, IncludeWorkspace: !plain);
-        if (plain && args.Contains("--trust-mcp"))
-            throw new ArgumentException("Cannot connect an MCP server in a tools-off conversation.");
+        if ((plain || recall) && args.TakeWhile(x => x != "--").Contains("--trust-mcp"))
+            throw new ArgumentException("MCP servers require full tool access.");
         if (provider != null) host.Provider(provider);
         var chat = id != null ? host.Chat(id) : host.CreateChat(Agent.Id, providerId: provider);
         if (id != null && provider != null && chat.ProviderId != provider)

@@ -100,6 +100,7 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
             // Record the delivery claim before sending. A transport failure may represent partial delivery.
             host.Store.SetSetting(key, outcome.Id);
             await channel.SendAsync(message.Target, EvictionIndex.VisibleText(reply), cancellationToken).ConfigureAwait(false);
+            host.RememberDestination(agentId, channel, message.Target, chat.Id);
         }
         finally { _queue.Release(); }
     }
@@ -186,6 +187,7 @@ public sealed partial class PawHost
         try { await channel.RunAsync(new ChannelBridge(this, agentId, channel, scope), linked.Token).ConfigureAwait(false); }
         finally
         {
+            ForgetDestination(agentId, channel);
             if (channel is MatrixChannel { NextBatch: { } since }) Store.SetSetting(cursor, since);
         }
     }

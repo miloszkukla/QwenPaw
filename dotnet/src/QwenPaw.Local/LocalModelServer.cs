@@ -49,6 +49,8 @@ public sealed class LocalModelServer : IAsyncDisposable
             throw new ArgumentException("Choose a single model alias.", nameof(options));
         if (options.ContextSize < 512 || options.MaxTokens < 1 || options.MaxTokens >= options.ContextSize || options.Threads < 0)
             throw new ArgumentException("Use a positive token budget smaller than the model context and a nonnegative thread count.", nameof(options));
+        if (options.ReasoningBudget is { } budget && (!options.Thinking || budget < 1 || budget >= options.MaxTokens))
+            throw new ArgumentException("A reasoning budget requires thinking and must leave room for the reply.", nameof(options));
 
         var executable = Path.GetFullPath(files.ServerPath);
         var model = Path.GetFullPath(files.ModelPath);
@@ -170,6 +172,13 @@ public sealed class LocalModelServer : IAsyncDisposable
             "--no-webui", "--no-agent", "--no-slots", "--no-webui-mcp-proxy", "--no-warmup"
         })
             start.ArgumentList.Add(argument);
+        if (options.ReasoningBudget is { } budget)
+        {
+            start.ArgumentList.Add("--reasoning-format");
+            start.ArgumentList.Add("deepseek");
+            start.ArgumentList.Add("--reasoning-budget");
+            start.ArgumentList.Add(budget.ToString(CultureInfo.InvariantCulture));
+        }
         return start;
     }
 

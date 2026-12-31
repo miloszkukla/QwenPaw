@@ -6,6 +6,37 @@ namespace QwenPaw.Portability;
 
 public static partial class UpstreamMigration
 {
+    private static int ImportHeartbeat(Stage stage, JsonElement item, string agentId, JobScheduler scheduler,
+        List<string> warnings)
+    {
+        try
+        {
+            var zone = "UTC";
+            var config = Path.Combine(stage.Scratch, "config.json");
+            if (File.Exists(config))
+            {
+                using var settings = Document(config);
+                zone = Field(settings.RootElement, "user_timezone") ?? "UTC";
+            }
+            if (!Enum.TryParse<HeartbeatTarget>(Field(item, "target") ?? "main", true, out var target))
+                throw new InvalidDataException("Unknown heartbeat destination.");
+            if (!item.TryGetProperty("activeHours", out var window)) item.TryGetProperty("active_hours", out window);
+            TimeOnly? Hour(string key) => window.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ? null :
+                TimeOnly.ParseExact(Field(window, key) ?? "", "HH:mm", CultureInfo.InvariantCulture);
+            var rule = new HeartbeatRule(Field(item, "every") ?? "6h", target, zone, Hour("start"), Hour("end"),
+                Number(item, "timeoutSeconds") ?? Number(item, "timeout_seconds") ?? 300);
+            scheduler.Upsert(rule.Create(agentId, false, DateTimeOffset.UtcNow));
+            warnings.Add($"Imported {agentId} heartbeat paused. Review the checklist, time zone and destination before enabling.");
+            return 1;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException or
+            FormatException or TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            warnings.Add($"Skipped invalid heartbeat settings for {agentId}.");
+            return 0;
+        }
+    }
+
     private static int ImportJobs(string root, string agentId, JobScheduler scheduler, List<string> warnings,
         List<string> included, CancellationToken token)
     {

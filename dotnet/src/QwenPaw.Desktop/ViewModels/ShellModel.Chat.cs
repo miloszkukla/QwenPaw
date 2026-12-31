@@ -25,7 +25,7 @@ public sealed partial class ShellModel
         foreach (var file in picked) Attachments.Add(file);
     });
 
-    [RelayCommand]
+    [RelayCommand(IncludeCancelCommand = true)]
     private Task TranscribeAsync(CancellationToken cancellationToken) => GuardAsync(async () =>
     {
         var key = DraftKey;
@@ -114,7 +114,8 @@ public sealed partial class ShellModel
             if (ShowSetup) { Navigate("Models"); return; }
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
-            var options = PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) : null;
+            var options = ScrollOnly ? RunOptions.ScrollOnly() :
+                PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) : null;
             var run = Host.Runtime.Start(Chat.Id, input, HasFiles ? [.. Attachments] : null, options);
             _drafts.Remove(key);
             Draft = "";

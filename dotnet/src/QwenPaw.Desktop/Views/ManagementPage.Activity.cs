@@ -136,6 +136,11 @@ public sealed partial class ManagementPage
 
     private void Schedules()
     {
+        if (Tabs("Scheduled tasks", "Heartbeat") == "Heartbeat")
+        {
+            Heartbeat();
+            return;
+        }
         Add(Pair(Text("Scheduled tasks", "title"), Row(ActionButton("Refresh", () => ReloadAsync()),
             ActionButton("New schedule", () => EditScheduleAsync(null), "primary"))),
             Text("Tasks run while the scheduler is active. Each schedule has its own chat and reports to the inbox."));

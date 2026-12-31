@@ -59,10 +59,13 @@ public sealed class ModelRouter : IAgentLoop, IAsyncDisposable
             if (!IsRunning)
             {
                 if (_server != null) await _server.DisposeAsync().ConfigureAwait(false);
+                // Flash can emit a closing thought tag in plain content when reasoning
+                // is disabled. Let llama.cpp separate a short reasoning pass on the wire.
                 _server = await LocalModelServer.StartAsync(_custom ?? Installer.Location, new(profile.Model,
-                    profile.ContextSize, profile.MaxTokens), ct).ConfigureAwait(false);
+                    profile.ContextSize, profile.MaxTokens, Thinking: profile.MaxTokens > 64,
+                    ReasoningBudget: profile.MaxTokens > 64 ? 64 : null), ct).ConfigureAwait(false);
             }
-            return _server!.Profile with { Temperature = profile.Temperature };
+            return _server!.Profile with { Temperature = profile.Temperature ?? 0 };
         }
         finally { _start.Release(); }
     }

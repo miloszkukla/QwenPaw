@@ -19,6 +19,8 @@ public sealed record ScheduledJob(string Id, JobSchedule Schedule, string Payloa
 public enum JobTrigger { Scheduled, Manual }
 public enum JobStatus { Running, Success, Error, Cancelled, Skipped }
 
+public sealed class SkipJobException(string reason) : Exception(reason);
+
 public sealed record JobExecution(ScheduledJob Job, JobTrigger Trigger, DateTimeOffset ScheduledAt);
 
 public sealed record JobRun(JobTrigger Trigger, DateTimeOffset ScheduledAt, DateTimeOffset StartedAt,

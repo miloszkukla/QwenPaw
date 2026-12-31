@@ -213,6 +213,27 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
+    public void ImportedHeartbeatIsPausedUntilTheNewOwnerReviewsIt()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Put("agent.json", """
+            {"id":"solo","heartbeat":{"every":"2h30m","target":"last","enabled":true,
+             "timeoutSeconds":45,"activeHours":{"start":"20:00","end":"08:00"}}}
+            """);
+        Put("HEARTBEAT.md", "Example checklist");
+        var review = UpstreamMigration.Preview(Source, token);
+        Assert.Equal(1, Assert.Single(review.Agents).Jobs);
+        UpstreamMigration.Apply(Source, Destination, review.Fingerprint, token);
+        using var scheduler = new JobScheduler(Path.Combine(Destination, "jobs.json"), (_, _) => Task.CompletedTask);
+        var info = Assert.Single(scheduler.ListJobs());
+        Assert.False(info.Job.Enabled);
+        Assert.Equal(HeartbeatRule.JobId("solo"), info.Job.Id);
+        Assert.Equal(9000, info.Job.Schedule.RepeatEverySeconds);
+        Assert.Equal(45, info.Job.TimeoutSeconds);
+        Assert.Null(info.NextRunAt);
+    }
+
+    [Fact]
     public void LegacySessionIsBoundToTheReviewedCopy()
     {
         var token = TestContext.Current.CancellationToken;

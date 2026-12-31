@@ -9,7 +9,11 @@ namespace QwenPaw.Runtime;
 public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute);
 
 public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = true, bool EnableTools = true,
-    bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true);
+    bool IncludeWorkspace = true, string[]? AllowedTools = null, bool IncludeWorkspaceContext = true)
+{
+    public static RunOptions ScrollOnly(bool interactive = true) =>
+        new(interactive, AllowDelegation: false, IncludeWorkspace: false, AllowedTools: [RecallHistory.Definition.Name]);
+}
 
 public sealed class ChatBusyException() : InvalidOperationException("This chat is already running.");
 
@@ -197,7 +201,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
             // Even a transport that inspects History before its first refresh must
             // see only the selected window, never the evicted transcript.
             var history = scroll == null
-                ? ConversationContext.Build(_store.History(chat.Id), agent.Instructions, context, provider.ContextSize * 3)
+                ? ConversationContext.Recent(_store.Scan(chat.Id, newestFirst: true), agent.Instructions, context,
+                    provider.ContextSize * 3, token)
                 : await Refresh(false, token).ConfigureAwait(false);
             bool initial = true;
             Task<IReadOnlyList<ChatMessage>> Window(bool recoverOverflow, CancellationToken ct)

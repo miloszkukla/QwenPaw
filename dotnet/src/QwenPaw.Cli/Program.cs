@@ -136,6 +136,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["cron" or "jobs", .. var jobs]:
                 await JobsAsync(jobs);
                 return;
+            case ["heartbeat", .. var heartbeat]:
+                await HeartbeatAsync([.. heartbeat]);
+                return;
             case ["mcp", .. var mcp]:
                 await McpAsync(mcp);
                 return;
@@ -195,7 +198,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         qwenpaw [--profile <directory>] [--agent <id>] <command>
 
         init | doctor                                  Show profile and model readiness
-        chat [--chat <id>] [--provider <id>] [prompt]  Omit prompt to chat interactively
+        chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
         tui [--resume <chat id>]                      Open the full-screen terminal
         chat --browser-origin <origin> [--browser-executable <path>] [--show-browser] [prompt]
         embeddings show | check | off
@@ -224,6 +227,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
         mcp discover <name> --trust | remove <name>
         channels list | show|listen <channel>
+        heartbeat show | on | off | run | history
+        heartbeat set <interval-or-cron> [--target main|inbox|last] [--timezone <zone>]
+                      [--start HH:mm --end HH:mm] [--timeout <seconds>] [--enable]
         channels configure <channel> <sender-ids> <conversation-ids> [--server <url>] [--bot-id <id>]
                            [--port <port>] [--no-mention] [--follow-threads]
         web [search on|off [AnySearch|Tavily|Firecrawl]|fetch on|off]

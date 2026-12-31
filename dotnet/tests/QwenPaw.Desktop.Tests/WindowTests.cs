@@ -127,6 +127,7 @@ public sealed class WindowTests
     [InlineData("Models", "Embeddings", "Test connection")]
     [InlineData("Models", "Voice", "Save voice settings")]
     [InlineData("Connections", "Browser", "Enable for this session")]
+    [InlineData("Schedules", "Heartbeat", "Save heartbeat")]
     [InlineData("Connections", "Web tools", "Save web settings")]
     [InlineData("Connections", "Channels", "Start listener")]
     [InlineData("Connections", "Plugins", "Copy path")]
@@ -173,6 +174,17 @@ public sealed class WindowTests
             Assert.Null(loop.Last.RefreshContext);
             Assert.DoesNotContain(loop.Last.History, x => x.Text.Contains("UNRELATED_SENTINEL"));
             Assert.True(host.CurrentAgent.ToolsEnabled);
+            shell.ToggleToolsCommand.Execute(null);
+            Assert.True(shell.ScrollOnly);
+            shell.Draft = "A history request";
+            await shell.SendCommand.ExecuteAsync(null);
+            await UntilAsync(() => !shell.Busy);
+            Assert.False(shell.Error, shell.Notice);
+            Assert.NotNull(loop.Last.RefreshContext);
+            Assert.Equal("recall_history", Assert.Single(loop.Last.Tools).Name);
+            Assert.DoesNotContain(loop.Last.History, x => x.Text.Contains("UNRELATED_SENTINEL"));
+            shell.ToggleToolsCommand.Execute(null);
+            Assert.False(shell.ScrollOnly || shell.PlainChat);
         }, loop);
     }
 

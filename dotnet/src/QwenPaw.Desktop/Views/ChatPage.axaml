@@ -120,6 +120,11 @@
                                     ToolTip.Tip="Transcribe audio to draft" AutomationProperties.Name="Transcribe audio">
                                 <LucideIcon Kind="AudioLines" Size="19" />
                             </Button>
+                            <Button Classes="icon" IsVisible="{Binding TranscribeCommand.IsRunning}"
+                                    Command="{Binding TranscribeCancelCommand}" AutomationProperties.Name="Cancel transcription"
+                                    ToolTip.Tip="Cancel transcription">
+                                <LucideIcon Kind="X" Size="17" />
+                            </Button>
                         </StackPanel>
                         <Button Grid.Column="1" x:Name="ModelPicker" Classes="flat" HorizontalAlignment="Left"
                                 HorizontalContentAlignment="Stretch" IsEnabled="{Binding !Busy}"

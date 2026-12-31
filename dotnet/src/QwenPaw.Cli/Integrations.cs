@@ -6,6 +6,46 @@ namespace QwenPaw.Cli;
 
 public sealed partial class Program
 {
+    private async Task HeartbeatAsync(List<string> args)
+    {
+        var info = host.Heartbeat(Agent.Id);
+        var current = info == null ? new HeartbeatRule() : JobPlan.From(info.Job).Heartbeat!;
+        switch (args)
+        {
+            case [] or ["show"]:
+                Json(new { enabled = info?.Job.Enabled == true, rule = current, next = info?.NextRunAt, last = info?.LastRun,
+                    file = Path.Combine(host.Workspace(Agent.Id).Root, "HEARTBEAT.md") });
+                return;
+            case ["set", ..]:
+                var target = Option(args, "--target") ?? "main";
+                var zone = Option(args, "--timezone") ?? "UTC";
+                var timeout = Option(args, "--timeout");
+                var enabled = Flag(args, "--enable");
+                TimeOnly? Hour(string option) => Option(args, option) is { } time
+                    ? TimeOnly.ParseExact(time, "HH:mm", CultureInfo.InvariantCulture) : null;
+                var rule = new HeartbeatRule(args.Count >= 2 ? args[1] : "",
+                    Enum.Parse<HeartbeatTarget>(target, true), zone, Hour("--start"), Hour("--end"),
+                    timeout == null ? 300 : int.Parse(timeout, CultureInfo.InvariantCulture));
+                if (args.Count != 2) throw new ArgumentException("Supply an interval or a quoted five-field cron rule.");
+                Json(host.SaveHeartbeat(Agent.Id, rule, enabled));
+                return;
+            case ["on" or "off"]:
+                Json(host.SaveHeartbeat(Agent.Id, current, args[0] == "on"));
+                return;
+            case ["run"]:
+                var id = info?.Job.Id ?? host.SaveHeartbeat(Agent.Id, current, false).Id;
+                await host.Scheduler.RunNowAsync(id, token);
+                var result = host.Scheduler.GetHistory(id)[0];
+                Json(result);
+                if (result.Status == JobStatus.Error) throw new InvalidOperationException(result.Error);
+                return;
+            case ["history"]:
+                Json(info == null ? [] : host.Scheduler.GetHistory(info.Job.Id));
+                return;
+            default: throw new ArgumentException("See qwenpaw help for heartbeat commands.");
+        }
+    }
+
     private async Task JobsAsync(string[] args)
     {
         switch (args)

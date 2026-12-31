@@ -60,6 +60,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string Draft { get; set; } = "";
     [ObservableProperty] public partial bool Busy { get; private set; }
     [ObservableProperty] public partial bool PlainChat { get; private set; }
+    [ObservableProperty] public partial bool ScrollOnly { get; private set; }
     [ObservableProperty] public partial string? Status { get; private set; }
     [ObservableProperty] public partial ToolApproval? Approval { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<SidebarChat> Recent { get; private set; } = [];
@@ -68,11 +69,20 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ObservableCollection<MessageModel> Messages { get; } = [];
     public ObservableCollection<Attachment> Attachments { get; } = [];
     public bool HasFiles => Attachments.Count > 0;
-    public string ToolLabel => PlainChat ? "Chat only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
-    public string ToolHint => PlainChat ? "Restore this agent’s tools and workspace context" :
+    public string ToolLabel => PlainChat ? "Chat only" : ScrollOnly ? "Scroll only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
+    public string ToolHint => ScrollOnly ? "Restore this agent’s tools and workspace context" :
+        PlainChat ? "Use Scroll recall without other tools or automatic workspace context" :
         "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
     partial void OnPlainChatChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
-    [RelayCommand] private void ToggleTools() => PlainChat = !PlainChat;
+    partial void OnScrollOnlyChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
+    [RelayCommand]
+    private void ToggleTools()
+    {
+        var recall = PlainChat && Agent.ToolsEnabled && ScrollOptions.Load(Host.Store, Agent.Id).Enabled &&
+            Agent.DisabledTools?.Contains(RecallHistory.Definition.Name) != true;
+        PlainChat = !PlainChat && !ScrollOnly;
+        ScrollOnly = recall;
+    }
     public bool CanSend => !Busy && !Archived && (HasFiles || !string.IsNullOrWhiteSpace(Draft));
     public bool ShowSetup => Provider.Id == ModelRouter.Local.Id && !Host.Models.IsReady;
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
