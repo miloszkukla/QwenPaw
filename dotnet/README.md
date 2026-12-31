@@ -18,6 +18,18 @@ dotnet run --project src/QwenPaw.Cli -c Release -- help
 
 The first launch creates a separate local profile under the platform's local application data directory in `QwenPaw.NET`. Pass `--profile <directory>` or set `QWENPAW_DOTNET_HOME` to select another one. Keep profiles private. Databases, workspaces, job payloads, checkpoints and exports can contain personal data.
 
+### Build a portable copy
+
+From `dotnet/`, run the packager for the machine that will run QwenPaw.
+
+```sh
+dotnet run --project tools/QwenPaw.Package -c Release -- linux-x64
+dotnet run --project tools/QwenPaw.Package -c Release -- win-x64
+dotnet run --project tools/QwenPaw.Package -c Release -- osx-arm64
+```
+
+The tool accepts x64 and arm64 for Linux, Windows and macOS. Omit the target to use the current runtime identifier. The optional second argument selects the output directory, which defaults to `artifacts/`. It publishes both entry points into a clean temporary directory, verifies shared files match and writes a self-contained archive with a SHA-256 checksum. Extract the complete archive. No SDK, weights, credentials or profile files are bundled. These development builds are unsigned. See the [launch instructions](tools/QwenPaw.Package/README.md).
+
 ### Desktop
 
 Open **Models** to download QwenPaw-Flash 2B, use your existing Codex login, or set up another provider. Pick an agent from the top left. Use **Context** in chat to inspect Scroll, search earlier conversations, recover a tool result, or request compaction. **Workspace** includes files, memory notes, daily digests and checkpoints.
