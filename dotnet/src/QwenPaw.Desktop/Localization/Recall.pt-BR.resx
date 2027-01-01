@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>Informe um número de sequência positivo.</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>Informe palavras, uma data ou o ID da chamada.</value></data>
   <data name="SqlScope" xml:space="preserve"><value>Limpe o filtro de agente para executar SQL neste agente.</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>Ler sessão</value></data>
+  <data name="Agents" xml:space="preserve"><value>Totais por agente</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>Digite o ID mostrado na lista de sessões.</value></data>
 </root>

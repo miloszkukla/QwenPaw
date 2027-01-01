@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>Nhập số thứ tự kết quả dương.</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>Nhập từ khóa, ngày hoặc ID lệnh gọi công cụ.</value></data>
   <data name="SqlScope" xml:space="preserve"><value>Xóa bộ lọc tác nhân để chạy SQL cho tác nhân này.</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>Đọc phiên</value></data>
+  <data name="Agents" xml:space="preserve"><value>Thống kê tác nhân</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>Nhập ID được hiển thị trong danh sách phiên.</value></data>
 </root>

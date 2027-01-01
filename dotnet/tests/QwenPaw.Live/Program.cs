@@ -11,6 +11,8 @@ if (args is ["codex", "--openui"])
     return await InteractiveCheck.RunAsync();
 if (args is ["codex" or "managed", "--read-file"])
     return await SelectedToolCheck.RunAsync(args[0] == "managed");
+if (args is ["codex" or "managed", "--session"])
+    return await SessionRecallCheck.RunAsync(args[0] == "managed");
 if (args is ["managed-decision"])
     return await DecisionSmoke.RunManagedAsync();
 if (args is ["decision", var endpoint, var alias])

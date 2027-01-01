@@ -38,26 +38,4 @@ public sealed partial class RecallHistory
             yield return (chat, cutoff);
         }
     }
-
-    private IEnumerable<ChatSpec> RetainedSessions(RecallQuery query, CancellationToken token)
-    {
-        foreach (var (chat, cutoff) in RetainedScope(query))
-        {
-            token.ThrowIfCancellationRequested();
-            if (cutoff == DateTimeOffset.MinValue)
-            {
-                yield return chat;
-                continue;
-            }
-
-            // An import, rename or pin may update the chat without adding a recent message.
-            foreach (var row in store.Scan(chat.Id, newestFirst: true))
-            {
-                token.ThrowIfCancellationRequested();
-                if (row.Message.IsPartial || row.Message.CreatedAt < cutoff) continue;
-                yield return chat;
-                break;
-            }
-        }
-    }
 }

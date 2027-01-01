@@ -43,6 +43,12 @@
                                 <TextBox Text="{Binding SourceAgent}" PlaceholderText="{DynamicResource Loc.Recall.Agent}"
                                          AutomationProperties.AutomationId="RecallSource" AutomationProperties.Name="{DynamicResource Loc.Recall.Agent}"
                                          IsVisible="{Binding CanChooseSource}" />
+                                <WrapPanel>
+                                    <Button Command="{Binding RecallCommand}" CommandParameter="session" Content="{DynamicResource Loc.Recall.ReadSession}"
+                                            AutomationProperties.AutomationId="ReadSession" />
+                                    <Button Command="{Binding RecallCommand}" CommandParameter="agents" Content="{DynamicResource Loc.Recall.Agents}"
+                                            AutomationProperties.AutomationId="RecallAgents" Classes="flat" />
+                                </WrapPanel>
                                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource Loc.Recall.Dates}" />
                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="6" RowDefinitions="Auto,Auto" RowSpacing="4">
                                     <TextBlock Classes="label" Text="{DynamicResource Loc.Recall.From}" />

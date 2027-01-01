@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>結果の連番には正の整数を指定してください。</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>キーワード、日付、ツール呼び出し ID のいずれかを入力してください。</value></data>
   <data name="SqlScope" xml:space="preserve"><value>現在のエージェントで SQL を実行するには、エージェントの絞り込みを解除してください。</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>セッションを読む</value></data>
+  <data name="Agents" xml:space="preserve"><value>エージェント集計</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>セッション一覧にある ID を入力してください。</value></data>
 </root>

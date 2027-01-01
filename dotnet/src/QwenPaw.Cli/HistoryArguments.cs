@@ -50,12 +50,16 @@ internal static class HistoryArguments
             "tool" when words.Count == 1 => new("recall_tool", ToolCallId: words[0],
                 Seq: Value("--seq") is { } sequence ? Sequence(sequence) : null),
             "sessions" when words.Count == 0 => new("sessions", K: Limit()),
+            "session" when words.Count == 1 && !string.IsNullOrWhiteSpace(words[0]) =>
+                new("session", SessionId: words[0], Lo: Value("--lo") is { } lo ? Sequence(lo) : null,
+                    Hi: Value("--hi") is { } hi ? Sequence(hi) : null),
+            "agents" when words.Count == 0 => new("agents", K: Limit()),
             "days" when words.Count == 2 => new("days_between", Start: words[0], End: words[1],
                 Inclusive: options.Remove("--inclusive")),
             _ => throw Usage()
         };
         if (op != "days")
-            query = query with { SessionId = Value("--session"), AgentId = Value("--source-agent"),
+            query = query with { SessionId = query.SessionId ?? Value("--session"), AgentId = Value("--source-agent"),
                 AllAgents = options.Remove("--all-agents"), Cursor = Value("--cursor") };
         if (options.Count != 0) throw new ArgumentException($"Unsupported option for {op}. See qwenpaw help.");
         if (query.AgentId != null && query.AllAgents) throw new ArgumentException("Choose one source agent or all agents.");
@@ -67,6 +71,6 @@ internal static class HistoryArguments
         if (query.Lo > query.Hi) throw new ArgumentException("Use ascending sequence numbers.");
         return (query, json);
 
-        static ArgumentException Usage() => new("Use search, expand, tool, sessions or days. See qwenpaw help.");
+        static ArgumentException Usage() => new("Use search, expand, tool, sessions, session, agents or days. See qwenpaw help.");
     }
 }

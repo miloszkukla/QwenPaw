@@ -371,7 +371,7 @@ dotnet run --project src/QwenPaw.Cli -- scroll retention 30
 
 The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. See the [Scroll guide](src/QwenPaw.Scroll/README.md) for the pressure pipeline, agent boundaries, and the optional `recall_history_sql` tool. **Analyze history** runs read-only SQLite on an in-memory projection, including turn-local scratch results. No Python evaluator is required.
 
-In **Context → Recall → Filters**, narrow a search by date, session or message type. **Sessions** shows the IDs to use. For repeated tool call IDs, enter the result sequence from the transcript and select **Tool**. Editing filters cancels a running lookup and discards the old page cursor.
+In **Context → Recall → Filters**, narrow a search by date, session or message type. **Sessions** shows the IDs and retained sequence ranges. Enter a session ID and choose **Read session** for chronological replay or **Agent counts** for totals in the chosen scope. For repeated tool call IDs, enter the result sequence from the transcript and select **Tool**. Editing filters cancels a running lookup and discards the old page cursor.
 
 **Models → Context → Recall access** limits Scroll history searches, expansions, tool results and SQL queries to a rolling number of days. Set `scroll retention 0` for unlimited recall, the native default. Cross-agent recall uses the shorter applicable period. The limit preserves your transcript, the live context, prior summaries and any information already shared. You can still find older messages with **Find in chat**.
 
@@ -687,9 +687,12 @@ dotnet run --project tests/QwenPaw.Live -c Release -- codex
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --read-file
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --session
 dotnet run --project tests/QwenPaw.Live -c Release -- managed --read-file
 dotnet run --project tests/QwenPaw.Live -c Release -- managed --lean
 dotnet run --project tests/QwenPaw.Live -c Release -- local http://127.0.0.1:8080/v1 QwenPaw-Flash-2B
 ```
+
+The `--session` check opens a new profile twice, lists sessions, then looks up a random identifier in an archived chat. It checks the model's actual session choice and excludes a scheduled task from the results.
 
 The `--read-file` variant checks for a successful read of a randomly generated code and an exact final answer. The `--visual` variant checks native image capability and verifies an exact phrase that appears only in rendered history. The `--summary` variant fills a small context window to force automatic compaction and checks that a validated summary retains an exact random identifier. The `managed` test starts the private llama.cpp process from `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF`, with a separate per-launch credential. The `--lean` option enables Scroll only. The last command expects an existing loopback OpenAI-compatible test endpoint.

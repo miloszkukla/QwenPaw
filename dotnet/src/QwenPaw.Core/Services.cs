@@ -59,6 +59,9 @@ public interface IPawStore : IDisposable
         var rows = Rows(chatId, fromSeq, toSeq);
         return newestFirst ? rows.Reverse() : rows;
     }
+    IEnumerable<HistoryPoint> Timeline(string chatId) =>
+        Scan(chatId, newestFirst: true).Select(row => new HistoryPoint(row.Seq, row.Message.CreatedAt,
+            row.Message.IsRequest, row.Message.IsPartial));
     void Append(string chatId, ChatMessage message, string? runId = null);
     void SaveRun(RunInfo run);
     IReadOnlyList<RunInfo> Runs(string? chatId = null);

@@ -58,6 +58,8 @@ qwenpaw history "$chat" search --on 2026-01-12 --session "$session" --json
 qwenpaw history "$chat" expand 12 18
 qwenpaw history "$chat" tool call-7 --seq 26
 qwenpaw history "$chat" sessions
+qwenpaw history "$chat" session "$session" --lo 12 --hi 36
+qwenpaw history "$chat" agents
 qwenpaw history "$chat" days 2024-02-28 2024-03-01 --inclusive
 ```
 
@@ -74,8 +76,14 @@ The structured model tool is `recall_history`. It supports the following operati
 | `expand` | `lo`, `hi` or `seq` | Read a sequence range. The default is this chat. |
 | `recall_tool` | `tool_call_id`, optional `seq` | Recover the tool request and result. Use the result sequence to distinguish repeated provider IDs. |
 | `search` | `query`, `k`, optional kind and date filters | Return matching sequences with the surrounding turn. Separate alternatives with uppercase `OR`. Terms within a group must all match. |
-| `sessions` | `k`, optional `session_id` | List recent conversations within the authorized scope. |
+| `sessions` | `k`, optional `session_id` | List recent conversations with retained row counts and first and last sequence numbers. |
+| `session` | `session_id`, optional `lo` and `hi` | Read one named conversation in sequence order. |
+| `agents` | `k`, optional `session_id` | Count sessions and retained rows for each permitted agent with local history. |
 | `days_between` | `start`, `end`, optional `inclusive` | Calculate signed calendar days using the written ISO dates. |
+
+To read a past session, copy its exact ID from **Sessions**, then use **Filters → Read session**. **Agent counts** summarizes the selected scope. The structured operations replace the upstream Python helpers `ms.session()` and `ms.agents()`. Choose the source agent when multiple agents use the same session ID. An explicit all-agent read merges up to 32 matching conversations in sequence order. Each lookup checks the current grants and retention limits again.
+
+The model's session listing and replay leave out its active turn so calling the tool does not move the cursor. An owner inspecting an idle conversation can read its latest completed turn. Counts refer to stored rows, including tool receipts. Interrupted partial rows never count. Named replay shares the normal UTF-8 page limit and one eight-second scan budget per lookup. For very long sessions, the last page of a partial result gives the next lower sequence bound for a fresh read.
 
 Search skips the active model turn, incomplete responses and the recall tools’ own calls and results. Exact tool replay and expansion intentionally read original rows. Use the returned `next_cursor` with the same arguments. Cursors are bound to the operation, reader, parameters and snapshot. If the underlying history changes, restart the query. A repeated model page in the same turn is rejected.
 

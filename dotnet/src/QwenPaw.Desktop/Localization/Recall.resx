@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>Enter a positive result sequence.</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>Enter words, a date filter or a tool call ID.</value></data>
   <data name="SqlScope" xml:space="preserve"><value>Clear the agent filter to run SQL on this agent.</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>Read session</value></data>
+  <data name="Agents" xml:space="preserve"><value>Agent counts</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>Enter the session ID shown in Sessions.</value></data>
 </root>

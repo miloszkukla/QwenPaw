@@ -64,11 +64,14 @@ public sealed record ChatMessage(
 
     // Model-facing user messages can be continuation instructions within an active turn.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsRequest => Role == Role.User && ContextTag is not
+    public bool IsRequest => IsUserRequest(Role, ContextTag);
+
+    public static bool IsUserRequest(Role role, string? tag) => role == Role.User && tag is not
         ("auto_continue" or "loop_continuation" or "rubric_evaluation" or "task_notification" or "scroll_memory" or "visual_history" or "tool_media");
 }
 
 public sealed record HistoryRow(long Seq, ChatMessage Message);
+public readonly record struct HistoryPoint(long Seq, DateTimeOffset CreatedAt, bool IsRequest, bool IsPartial);
 public sealed record TokenUsage(int InputTokens = 0, int OutputTokens = 0, int CachedTokens = 0);
 public enum RunState { Running, WaitingForApproval, Completed, Cancelled, Failed, Interrupted }
 public sealed partial record RunInfo(

@@ -418,6 +418,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         proactive <chat-id> [status|on|off|1-1440|check]   Suggestions go to the local inbox
         history <chat> [search [words] [--on DATE|--from DATE --to DATE] [--kind <kind>] [--limit N]]
         history <chat> expand <lo> [hi] | tool <call-id> [--seq N] | sessions [--limit N]
+        history <chat> session <session-id> [--lo N] [--hi N] | agents [--limit N]
           Use --session <id> --source-agent <agent-id>|--all-agents --cursor <value> --json for structured reads
           Kinds are model_turn, context_msg and tool_result. Use -- before literal search words starting with --.
         history <chat> days <start> <end> [--inclusive] [--json]

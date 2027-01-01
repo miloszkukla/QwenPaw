@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>请输入正整数结果序号。</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>请输入关键词、日期条件或工具调用 ID。</value></data>
   <data name="SqlScope" xml:space="preserve"><value>请清除智能体筛选条件，再对当前智能体运行 SQL。</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>读取会话</value></data>
+  <data name="Agents" xml:space="preserve"><value>智能体统计</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>请输入会话列表中的会话 ID。</value></data>
 </root>

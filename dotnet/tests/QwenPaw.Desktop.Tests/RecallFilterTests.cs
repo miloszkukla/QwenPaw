@@ -31,6 +31,13 @@ public sealed partial class WindowTests
             window.UpdateLayout();
             Assert.False(Element<TextBox>(window, "RecallSource").IsVisible);
             Element<TextBox>(window, "RecallSession").Text = earlier.SessionId;
+            await panel.RecallCommand.ExecuteAsync("session");
+            Assert.Contains("Old request", panel.Results);
+            Assert.Contains("Train at 09:30", panel.Results);
+            Assert.DoesNotContain("Other session", panel.Results);
+            await panel.RecallCommand.ExecuteAsync("agents");
+            Assert.Contains("default · 1 session · 5 rows", panel.Results);
+            Assert.DoesNotContain("June travel", panel.Results);
             Element<TextBox>(window, "RecallFrom").Text = "2025-06-07";
             Element<TextBox>(window, "RecallThrough").Text = "2025-06-07";
             Element<ComboBox>(window, "RecallKind").SelectedIndex = 1;

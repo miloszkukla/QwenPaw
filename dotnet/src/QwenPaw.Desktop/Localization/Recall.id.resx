@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>Masukkan nomor urut hasil positif.</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>Masukkan kata, filter tanggal, atau ID panggilan alat.</value></data>
   <data name="SqlScope" xml:space="preserve"><value>Hapus filter agen untuk menjalankan SQL pada agen ini.</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>Baca sesi</value></data>
+  <data name="Agents" xml:space="preserve"><value>Jumlah per agen</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>Masukkan ID dari daftar sesi.</value></data>
 </root>

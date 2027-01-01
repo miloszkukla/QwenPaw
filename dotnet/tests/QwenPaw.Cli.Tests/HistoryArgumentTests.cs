@@ -26,6 +26,11 @@ public sealed class HistoryArgumentTests
         Assert.Equal(new RecallQuery("expand", 5, 6), HistoryArguments.Parse(["expand", "5", "6"]).Query);
         Assert.Equal(new RecallQuery("sessions", K: 100, AllAgents: true),
             HistoryArguments.Parse(["sessions", "--limit", "100", "--all-agents"]).Query);
+        Assert.Equal(new RecallQuery("session", Lo: 10, Hi: 24, SessionId: "project", AgentId: "team", Cursor: "cursor"),
+            HistoryArguments.Parse(["session", "project", "--lo", "10", "--hi", "24", "--source-agent", "team",
+                "--cursor", "cursor"]).Query);
+        Assert.Equal(new RecallQuery("agents", K: 3, AllAgents: true),
+            HistoryArguments.Parse(["agents", "--limit", "3", "--all-agents"]).Query);
         Assert.Equal(new RecallQuery("days_between", Start: "2026-03-01", End: "2026-03-02", Inclusive: true),
             HistoryArguments.Parse(["days", "2026-03-01", "2026-03-02", "--inclusive"]).Query);
     }
@@ -40,6 +45,15 @@ public sealed class HistoryArgumentTests
     [InlineData("sessions --limit 1 --limit 2")]
     [InlineData("sessions --session --all-agents")]
     [InlineData("sessions --json --json")]
+    [InlineData("session")]
+    [InlineData("session project --session other")]
+    [InlineData("session project --lo 2 --hi 1")]
+    [InlineData("session project --hi 0")]
+    [InlineData("session project extra")]
+    [InlineData("session project --limit 10")]
+    [InlineData("agents --all-agents --source-agent a")]
+    [InlineData("agents --limit 0")]
+    [InlineData("agents --lo 123")]
     [InlineData("expand 2 1")]
     [InlineData("expand -1")]
     [InlineData("expand 2 --limit 1")]

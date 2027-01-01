@@ -24,4 +24,7 @@
   <data name="InvalidSequence" xml:space="preserve"><value>Введите положительный номер результата.</value></data>
   <data name="MissingQuery" xml:space="preserve"><value>Укажите слова, дату или ID вызова.</value></data>
   <data name="SqlScope" xml:space="preserve"><value>Уберите фильтр по агенту для SQL-запроса по текущему агенту.</value></data>
+  <data name="ReadSession" xml:space="preserve"><value>Прочитать сеанс</value></data>
+  <data name="Agents" xml:space="preserve"><value>Статистика агентов</value></data>
+  <data name="SupplySession" xml:space="preserve"><value>Введите ID из списка сеансов.</value></data>
 </root>

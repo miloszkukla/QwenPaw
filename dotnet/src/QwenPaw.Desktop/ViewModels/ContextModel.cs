@@ -142,7 +142,9 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
         More = _cursor != null;
         ResultLabel = query.Op switch
         {
-            "sessions" => "Recent sessions",
+            "sessions" => Loc.Get("Workspace.Sessions"),
+            "session" => Loc.Get("Recall.ReadSession"),
+            "agents" => Loc.Get("Recall.Agents"),
             "expand" => $"Messages {query.Lo}–{query.Hi}",
             "recall_tool" => "Tool call and result",
             _ => "Matching turns"

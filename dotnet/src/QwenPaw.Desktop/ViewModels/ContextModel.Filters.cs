@@ -57,6 +57,9 @@ public sealed partial class ContextModel
         var query = op switch
         {
             "sessions" => new RecallQuery("sessions", K: (int)Limit),
+            "session" when Filter(SessionId) == null => throw new ArgumentException(Loc.Get("Recall.SupplySession")),
+            "session" => new RecallQuery("session"),
+            "agents" => new RecallQuery("agents", K: (int)Limit),
             "expand" => Range(),
             "tool" when Filter(Search) is { } call => new RecallQuery("recall_tool", ToolCallId: call,
                 Seq: Filter(ResultSequence) is not { } raw ? null :

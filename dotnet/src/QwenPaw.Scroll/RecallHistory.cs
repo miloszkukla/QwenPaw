@@ -38,10 +38,11 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
     public static ToolDefinition Definition { get; } = new("recall_history",
         "Read verbatim history. expand: lo..hi in this chat. search: words (uppercase AND, OR, NOT), optional dates, k matches with complete user turns. " +
         "recall_tool: exact tool_call_id and optional result seq for repeated IDs. days_between: ISO dates. Continue using the same parameters and returned cursor. " +
-        "Do not repeat a page. Search excludes the current turn. Use sessions to find past conversations.",
+        "Do not repeat a page. Use sessions for conversation ranges, session with session_id for past rows oldest first, " +
+        "or agents for counts in the permitted scope. Search and session omit the active turn.",
         """
         {"type":"object","properties":{
-          "op":{"type":"string","enum":["expand","search","recall_tool","days_between","sessions"]},
+          "op":{"type":"string","enum":["expand","search","recall_tool","days_between","sessions","session","agents"]},
           "lo":{"type":"integer"},"hi":{"type":"integer"},"seq":{"type":"integer"},"query":{"type":"string"},
           "tool_call_id":{"type":"string"},"k":{"type":"integer"},"cursor":{"type":"string"},
           "session_id":{"type":"string"},"agent_id":{"type":"string"},"all_agents":{"type":"boolean"},
@@ -112,7 +113,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
 
     /// <summary>Owner inspection retains sequence and session metadata, including the last completed turn.</summary>
     public RecallPage ReadForInspection(RecallQuery query, bool active, CancellationToken token = default) =>
-        ReadCore(query, false, !active && query.Op == "search", token);
+        ReadCore(query, false, !active && query.Op is "search" or "session" or "sessions" or "agents", token);
 
     private static bool Excluded(ChatMessage message)
     {
@@ -172,9 +173,13 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         switch (query.Op)
         {
             case "sessions":
-                foreach (var chat in RetainedSessions(query, token).Take(query.K))
-                    result.AppendLine(display ? $"{chat.Name} · {chat.UpdatedAt.LocalDateTime:g}\n{chat.AgentId} · {chat.SessionId}" :
-                        $"{chat.UpdatedAt:O} agent_id={chat.AgentId} session_id={chat.SessionId} {chat.Name}");
+                WriteSessions(query, result, display, includeCurrentTurn, token);
+                break;
+            case "agents":
+                WriteAgents(query, result, display, includeCurrentTurn, token);
+                break;
+            case "session":
+                WriteSession(query, result, display, includeCurrentTurn, token);
                 break;
             case "expand":
                 var lo = query.Lo ?? query.Seq;
@@ -229,7 +234,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 Search(query, result, display, includeCurrentTurn, token);
                 break;
             default:
-                throw new ArgumentException("Expected expand, search, recall_tool, days_between or sessions.");
+                throw new ArgumentException("Expected expand, search, recall_tool, days_between, sessions, session or agents.");
         }
         try { return result.Finish(media); }
         catch (InvalidDataException) when (query.Cursor != null)
