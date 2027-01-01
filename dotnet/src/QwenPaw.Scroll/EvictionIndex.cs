@@ -97,17 +97,38 @@ public sealed partial class EvictionIndex
         return $"[seq {lo}-{hi}] Details folded. Use recall_history(op=\"expand\", lo={lo}, hi={hi})";
     }
 
+    private static string BoundedHeadline(string value, int limit)
+    {
+        if (value.Length <= limit) return value;
+        int length = 0, count = 0, cut = 0;
+        foreach (var rune in value.EnumerateRunes())
+        {
+            if (++count > limit) return value[..cut].TrimEnd() + "...";
+            length += rune.Utf16SequenceLength;
+            if (count == limit - 3) cut = length;
+        }
+        return value;
+    }
+
     private string? Directory(int? budget, bool endpoints, bool chinese = false)
     {
         var text = new StringBuilder();
+        int pairs = 0;
         bool Append(long lo, long hi, string first, string last)
         {
-            string Label(string value) => (budget == null ? value : TextBounds.Clip(value, first == last ? 400 : 200))
+            int limit = endpoints || first != last ? 200 : 400;
+            string Label(string value) => (budget == null ? value : BoundedHeadline(value, limit))
                 .Replace("<", "‹").Replace(">", "›");
-            string label = first == last ? Label(first) : $"{Label(first)} – {Label(last)}";
+            string head = Label(first);
+            string tail = first == last ? head : Label(last);
+            string label = first == last || endpoints && head == tail ? head : $"{head} – {tail}";
             string span = lo == hi ? $"{lo}" : $"{lo}-{hi}";
             text.Append($"    · seq {span}  ⟦ {label} ⟧\n");
-            return text.Length - 1 > budget;
+            if (budget == null) return false;
+            // Python counts Unicode scalars. Only the headlines can contain supplementary characters.
+            foreach (var rune in label.EnumerateRunes())
+                pairs += rune.Utf16SequenceLength - 1;
+            return text.Length - pairs - 1 > budget;
         }
         for (int tier = Tiers.Count - 1; tier >= 0; tier--)
         {

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using QwenPaw.Core;
 using QwenPaw.Scroll;
 
@@ -34,6 +35,76 @@ public sealed partial class ScrollRecoveryTests
         const string directory = "===== Tier 0 =====\n  [seq 1-2]\n    · seq 2  ⟦ totals saved ⟧";
         Assert.EndsWith("\n" + directory, index.Describe(directory.Length));
         Assert.Contains("Details folded", index.Describe(directory.Length - 1));
+    }
+
+    [Theory]
+    [InlineData(399)]
+    [InlineData(400)]
+    [InlineData(401)]
+    public void DirectoryCountsSupplementaryCharactersOnceAndShowsWhenAHeadlineWasCut(int length)
+    {
+        var index = new EvictionIndex();
+        string title = string.Concat(Enumerable.Repeat("📙", length));
+        index.Add([new(1, new(Role.User, "ask")), new(2, new(Role.Assistant, $"done\n⟦ {title} ⟧"))]);
+        string view = length <= 400 ? title : title[..(397 * 2)] + "...";
+        string directory = $"===== Tier 0 =====\n  [seq 1-2]\n    · seq 2  ⟦ {view} ⟧";
+        int budget = directory.EnumerateRunes().Count();
+        Assert.EndsWith("\n" + directory, index.Describe(budget));
+        Assert.DoesNotContain("  [seq 1-2]", index.Describe(budget - 1));
+        Assert.Equal(title, index.Tiers[0][0].Lines[0].First);
+    }
+
+    [Fact]
+    public void FoldedDirectoryUsesATwoHundredCharacterEndpointEvenForASingleHeadline()
+    {
+        string prefix = new string('界', 195);
+        var index = new EvictionIndex();
+        string title = prefix + " \u2003" + new string('x', 210);
+        index.Add([new(1, new(Role.Assistant, $"done\n⟦ {title} ⟧"))]);
+        var compact = index.Describe(275);
+        Assert.Contains("Tier 0 (details folded)", compact);
+        Assert.EndsWith($"· seq 1  ⟦ {prefix}... ⟧", compact);
+        Assert.Equal(title, index.Tiers[0][0].Lines[0].First);
+    }
+
+    [Theory]
+    [InlineData(199)]
+    [InlineData(200)]
+    [InlineData(201)]
+    public void FoldedEndpointLimitsPreserveTheFullDirectoryAndSavedTiers(int length)
+    {
+        var manager = Manager();
+        var index = manager.State.Index;
+        string title = string.Concat(Enumerable.Repeat("🟢", length));
+        index.Add([new(1, new(Role.Assistant, $"done\n⟦ {title} ⟧")),
+            new(2, new(Role.Assistant, $"done\n⟦ {new string('本', 500)} ⟧")),
+            new(3, new(Role.Assistant, "done\n⟦ end ⟧"))]);
+        var original = manager.Describe();
+        var stored = JsonSerializer.Serialize(index);
+        Assert.Contains(title, original);
+        Assert.Contains(new string('本', 500), original);
+        string view = length <= 200 ? title : title[..(197 * 2)] + "...";
+        Assert.EndsWith($"· seq 1-3  ⟦ {view} – end ⟧", index.Describe(315));
+        Assert.Contains("lo=1, hi=3", index.Describe(1));
+        Assert.Contains(title, index.Describe());
+        Assert.Equal(original, manager.Describe());
+        Assert.Equal(stored, JsonSerializer.Serialize(index));
+    }
+
+    [Fact]
+    public void OnlyTheFoldedBlockCoalescesEndpointsWithEqualShortenedText()
+    {
+        string prefix = new string('國', 197);
+        var index = new EvictionIndex();
+        for (int i = 1; i <= 10; i++)
+            index.Add([new(i * 2 - 1, new(Role.Assistant, $"done\n⟦ {prefix} first ⟧")),
+                new(i * 2, new(Role.Assistant, $"done\n⟦ {prefix} final ⟧"))]);
+        string full = index.Describe();
+        Assert.Contains($"· seq 1-2  ⟦ {prefix}... – {prefix}... ⟧", full);
+        string folded = index.Describe(560);
+        Assert.Contains($"· seq 1-18  ⟦ {prefix}... ⟧", folded);
+        Assert.Contains($"· seq 19-20  ⟦ {prefix}... ⟧", folded);
+        Assert.Equal(full, index.Describe());
     }
 
     [Theory]
