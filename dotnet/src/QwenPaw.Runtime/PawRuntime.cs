@@ -75,6 +75,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     public Func<ChatSpec, CancellationToken, Task>? AfterTurn { get; init; }
     public Func<ChatSpec, RunInfo, TurnMemory?>? OpenTurnMemory { get; init; }
     public Action<ChatSpec, RunInfo>? Committed { get; init; }
+    public Func<ChatSpec, ProviderProfile, string, Action<RunInfo>?>? PrepareTitle { get; init; }
     public Func<ChatSpec, Decisions.DecisionClient?>? CreateDecisionClient { get; init; }
     public Func<RecallHistory, int, ToolBinding>? CreateHistoryQuery { get; init; }
     public IToolOffload? Offloads { get; init; }
@@ -230,12 +231,17 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     if (fallback != null) fallback = ChatReasoning.Resolve(chat, fallback);
                 }
                 Recover(chatId);
+                Action<RunInfo>? queueTitle = null;
                 if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())
                 {
                     var title = string.Join(' ', prompt.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
                     if (title.Length == 0) title = attachments![0].Name;
                     if (title.Length > 72) title = title[..(char.IsHighSurrogate(title[71]) ? 71 : 72)] + "…";
                     _store.SaveChat(chat = chat with { Name = title, UpdatedAt = DateTimeOffset.UtcNow });
+                    if (workflow == null && mobile == null && options?.Advice == null && options?.RequiredSkill == null &&
+                        chat is { Channel: "console", Source: "chat", UserId: "local" } &&
+                        !string.IsNullOrWhiteSpace(prompt) && !prompt.TrimStart().StartsWith('/'))
+                        queueTitle = PrepareTitle?.Invoke(chat, provider, prompt.Trim());
                 }
 
                 var info = new RunInfo(Guid.NewGuid().ToString("N"), chatId, provider.Id, provider.Model,
@@ -253,7 +259,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     throw;
                 }
                 _active[chatId] = run;
-                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new(), prompt.Trim(), workflow));
+                _ = Task.Run(() => ExecuteAsync(run, lease, chat, agent, provider, fallback, options ?? new(),
+                    prompt.Trim(), workflow, queueTitle));
                 return run;
             }
             catch
@@ -265,7 +272,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
     }
 
     private async Task ExecuteAsync(LiveRun run, FileStream lease, ChatSpec chat, AgentProfile agent,
-        ProviderProfile provider, ProviderProfile? fallback, RunOptions options, string input, RunWorkflow? workflow)
+        ProviderProfile provider, ProviderProfile? fallback, RunOptions options, string input, RunWorkflow? workflow,
+        Action<RunInfo>? queueTitle)
     {
         var info = run.Snapshot.Info;
         var token = run.Token;
@@ -659,6 +667,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
             catch (Exception ex)
             {
                 info = info with { State = RunState.Failed, Error = $"Could not save this response. {ex.Message}" };
+            }
+            if (info.State == RunState.Completed && info.ProviderId == provider.Id && info.Model == provider.Model)
+            {
+                try { queueTitle?.Invoke(info); }
+                catch (Exception) { /* Naming failures must leave the saved reply intact. */ }
             }
             if (info.State == RunState.Completed && options.Interactive && options.IncludeWorkspace &&
                 workflow == null && !input.StartsWith('/') && chat is { Channel: "console", Source: "chat" })

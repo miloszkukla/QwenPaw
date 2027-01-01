@@ -29,6 +29,21 @@ public sealed partial class ManagementPage
                     await ReloadAsync("Summary model saved.");
                 }, "primary"), ActionButton("Scroll limits", ScrollLimitsAsync))));
 
+        var titles = Host.ChatTitles(_agentId);
+        var automatic = Toggle(Loc.Get("Titles.Enabled"), titles.Enabled);
+        AutomationProperties.SetAutomationId(automatic, "AutomaticTitles");
+        var timeout = Entry(titles.TimeoutSeconds.ToString(CultureInfo.InvariantCulture));
+        AutomationProperties.SetAutomationId(timeout, "TitleTimeout");
+        Add(Card(Text(Loc.Get("Titles.Title"), "section"), automatic, Text(Loc.Get("Titles.Details"), "muted"),
+            Field(Loc.Get("Titles.Timeout"), timeout), ActionButton(Loc.Get("Titles.Save"), async () =>
+            {
+                if (!double.TryParse(Value(timeout), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) ||
+                    !double.IsFinite(seconds) || seconds is < 1 or > 600)
+                    throw new ArgumentException(Loc.Get("Titles.Invalid"));
+                Host.SetChatTitles(_agentId, new(automatic.IsChecked == true, seconds));
+                await ReloadAsync(Loc.Get("Titles.Saved"));
+            })));
+
         var analyze = Toggle("Allow read-only history queries", settings.EnableHistoryQueries);
         var across = Toggle("Allow recall from other local agents", settings.AllowCrossAgentRecall);
         var days = Entry(settings.HistoryRetentionDays.ToString(CultureInfo.InvariantCulture));

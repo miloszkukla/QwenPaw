@@ -203,6 +203,7 @@ public sealed partial class Program
         }
         var run = host.StartTurn(chat.Id, prompt, files, options);
         await WatchRunAsync(chat, run);
+        await host.WaitForChatTitleAsync(run.Snapshot.Info.Id, token);
     }
 
     private async Task LoopAsync(List<string> args)

@@ -75,6 +75,7 @@ public sealed partial class PawHost : IAsyncDisposable
             Runtime = new(Root, Store, _inference, agent => Memory(agent.Id), BindToolsAsync)
             {
                 AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
+                PrepareTitle = PrepareTitle,
                 Offloads = Offloads,
                 PrepareShell = PrepareShellAsync,
                 OpenTurnMemory = OpenTurnMemory,
@@ -284,6 +285,7 @@ public sealed partial class PawHost : IAsyncDisposable
             if (_scheduler.IsValueCreated) Scheduler.Dispose();
             await Tasks.DisposeAsync().ConfigureAwait(false);
             await Runtime.DisposeAsync().ConfigureAwait(false);
+            await Task.WhenAll(_titleJobs.Values).ConfigureAwait(false);
             await Offloads.DisposeAsync().ConfigureAwait(false);
             await FinishCheckpointsAsync().ConfigureAwait(false);
             await Browser.DisposeAsync().ConfigureAwait(false);

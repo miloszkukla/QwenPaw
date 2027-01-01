@@ -34,6 +34,8 @@ The tool accepts x64 and arm64 for Linux, Windows and macOS. Omit the target to 
 
 Open **Models** to download QwenPaw-Flash 2B, use your existing Codex login, or set up another provider. Pick an agent from the top left. Use **Context** in chat to inspect Scroll, search earlier conversations, recover a tool result, or request compaction. **Workspace** includes files, memory notes, daily digests and checkpoints.
 
+**Models → Context → Conversation titles** can ask the selected model to name a new local chat after its first successful reply. This is off by default. Each title adds a separate model request with up to 500 characters of your opening text. It omits attachments, tools and workspace files. The app records usage under `title` and keeps the existing name on failure or a manual rename. The desktop updates in the background. The CLI waits for the title before exiting. Run `titles` to inspect the setting, `titles on [timeout-seconds]` to enable it (1–600 seconds, default 30), or `titles off` to turn it off for the current agent.
+
 The composer starts with the agent's configured tools. Click the tool mode to cycle between the modes available to that agent. Prior chat messages, including earlier tool results, remain conversation history. Use a new chat for a clean start.
 
 | Composer mode | CLI flag | What the model receives |

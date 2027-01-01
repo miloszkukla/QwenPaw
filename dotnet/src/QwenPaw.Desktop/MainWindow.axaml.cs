@@ -60,9 +60,15 @@ public partial class MainWindow : Window
                 Model.SelectChat(chat);
         });
         host.MobileTurnStarted += MobileStarted;
+        void TitleChanged(string agentId, string chatId) => Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible && Model.Agent.Id == agentId) Model.RefreshTitle(chatId);
+        });
+        host.ChatTitleChanged += TitleChanged;
         Closed += (_, _) =>
         {
             host.MobileTurnStarted -= MobileStarted;
+            host.ChatTitleChanged -= TitleChanged;
             Model.Dispose();
         };
     }

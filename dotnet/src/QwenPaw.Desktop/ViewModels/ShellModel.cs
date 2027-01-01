@@ -207,6 +207,16 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         return items.Where(c => c.Archived == archived).Select(c => new SidebarChat(c, this)).ToArray();
     }
 
+    internal void RefreshTitle(string chatId) => Guard(() =>
+    {
+        if (Chat?.Id == chatId && Host.Store.GetChat(chatId) is { } updated && updated.AgentId == Agent.Id)
+        {
+            Chat = Chat with { Name = updated.Name };
+            OnPropertyChanged(nameof(Header));
+        }
+        UpdateSidebar();
+    });
+
     private void UpdateSidebar()
     {
         _search?.Cancel();

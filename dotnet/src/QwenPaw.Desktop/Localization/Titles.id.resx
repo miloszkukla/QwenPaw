@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Judul percakapan</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Buat judul untuk obrolan baru</value></data>
+  <data name="Details" xml:space="preserve"><value>Setelah balasan pertama, kirim hingga 500 karakter teks pembuka ke model terpilih untuk membuat judul singkat. Ini menambahkan satu permintaan model. Judul manual diutamakan.</value></data>
+  <data name="Timeout" xml:space="preserve"><value>Batas waktu dalam detik</value></data>
+  <data name="Invalid" xml:space="preserve"><value>Pilih 1 hingga 600 detik.</value></data>
+  <data name="Save" xml:space="preserve"><value>Simpan pengaturan judul</value></data>
+  <data name="Saved" xml:space="preserve"><value>Pengaturan judul disimpan.</value></data>
+</root>

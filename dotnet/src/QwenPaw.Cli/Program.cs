@@ -176,6 +176,20 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["proactive", .. var proactive]:
                 await ProactiveAsync(proactive);
                 return;
+            case ["titles", .. var titles]:
+                var currentTitles = host.ChatTitles(agentId);
+                var nextTitles = titles switch
+                {
+                    [] => currentTitles,
+                    ["on"] => currentTitles with { Enabled = true },
+                    ["off"] => currentTitles with { Enabled = false },
+                    ["on", var timeout] => new ChatTitleOptions(true, double.Parse(timeout,
+                        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture)),
+                    _ => throw new ArgumentException("Use titles, titles on [timeout-seconds], or titles off.")
+                };
+                if (titles.Length != 0) host.SetChatTitles(agentId, nextTitles);
+                Json(nextTitles);
+                return;
             case ["scroll", .. var options]:
                 Scroll(options);
                 return;
@@ -382,6 +396,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats reasoning <id> [<effort>|--default]     Inspect or change reasoning for this chat and model
         chats fork <id> <seq> [title]
         chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm
+        titles [on [timeout-seconds]|off]              Optional model-generated conversation titles
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
         scroll queries on|off                     Allow read-only history queries in local tool-enabled chats
         scroll retention <days>                   Limit Scroll recall to the last 1–36500 days, or 0 for unlimited

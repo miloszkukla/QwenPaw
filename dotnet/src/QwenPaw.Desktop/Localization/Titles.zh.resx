@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>会话标题</value></data>
+  <data name="Enabled" xml:space="preserve"><value>为新会话生成标题</value></data>
+  <data name="Details" xml:space="preserve"><value>首次回复后，将开场消息的前 500 个字符发送给所选模型来生成简短标题。这会增加一次模型请求。手动修改的标题优先。</value></data>
+  <data name="Timeout" xml:space="preserve"><value>超时秒数</value></data>
+  <data name="Invalid" xml:space="preserve"><value>请输入 1 到 600 秒。</value></data>
+  <data name="Save" xml:space="preserve"><value>保存标题设置</value></data>
+  <data name="Saved" xml:space="preserve"><value>会话标题设置已保存。</value></data>
+</root>
