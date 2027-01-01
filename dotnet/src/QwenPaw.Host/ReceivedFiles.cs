@@ -151,7 +151,13 @@ public sealed partial class PawHost
     private void DeleteReceived(string chatId)
     {
         if (Store.Setting("delivery:" + chatId) is not { } raw) return;
+        DeleteReceived(chatId, DecodeFiles(raw));
+    }
+
+    private void DeleteReceived(string chatId, ReceivedFile[] files)
+    {
+        if (files.Length == 0) return;
         var storage = new WorkspaceService(Root);
-        foreach (var file in DecodeFiles(raw)) DeleteCopy(storage, chatId, file);
+        foreach (var file in files) DeleteCopy(storage, chatId, file);
     }
 }

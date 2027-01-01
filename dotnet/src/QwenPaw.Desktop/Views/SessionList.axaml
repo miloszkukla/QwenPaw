@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+             x:Class="QwenPaw.Desktop.Views.SessionList" x:DataType="vm:ShellModel">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="14" MaxWidth="940" Margin="24,20">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <TextBlock Classes="title" Text="{Binding Agent.Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Button x:Name="Active" Grid.Column="1" Classes="flat" Click="SwitchScope" AutomationProperties.AutomationId="SessionActive" />
+            <Button x:Name="Archived" Grid.Column="2" Classes="flat" Click="SwitchScope" AutomationProperties.AutomationId="SessionArchived" />
+            <Button Grid.Column="3" Classes="icon" Click="Refresh" ToolTip.Tip="{DynamicResource Loc.Sessions.Refresh}"
+                    AutomationProperties.Name="{DynamicResource Loc.Sessions.Refresh}">
+                <LucideIcon Kind="RefreshCw" Classes="small" />
+            </Button>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="4*,3*,3*" ColumnSpacing="10">
+            <TextBox x:Name="ByName" MaxLength="200" PlaceholderText="{DynamicResource Loc.Navigation.SearchChats}"
+                     AutomationProperties.Name="{DynamicResource Loc.Navigation.SearchChats}" AutomationProperties.AutomationId="SessionName">
+                <TextBox.InnerLeftContent>
+                    <LucideIcon Kind="Search" Margin="10,0,2,0" Classes="small" Foreground="{DynamicResource SecondaryBrush}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+            <TextBox x:Name="ByUser" Grid.Column="1" MaxLength="200" PlaceholderText="{DynamicResource Loc.Sessions.User}"
+                     AutomationProperties.Name="{DynamicResource Loc.Sessions.User}" AutomationProperties.AutomationId="SessionUser" />
+            <ComboBox x:Name="Channels" Grid.Column="2" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{DynamicResource Loc.Sessions.AllChannels}" AutomationProperties.AutomationId="SessionChannel" />
+        </Grid>
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+            <CheckBox x:Name="SelectPage" Click="ChoosePage" Content="{DynamicResource Loc.Sessions.SelectPage}"
+                      AutomationProperties.AutomationId="SessionSelectPage" />
+            <TextBlock Grid.Column="1" x:Name="Status" VerticalAlignment="Center" Classes="muted" MaxLines="2"
+                       TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="DeleteSelection" Grid.Column="2" Classes="danger" Click="DeleteSelected"
+                    AutomationProperties.AutomationId="SessionBatchDelete" />
+        </Grid>
+        <ScrollViewer Grid.Row="3" x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="Results">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SessionItem">
+                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource RuleBrush}" Padding="0,6,8,6">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+                                <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" IsEnabled="{Binding !Running}"
+                                          AutomationProperties.Name="{Binding SelectLabel}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Classes="flat" Click="Open" Padding="8,6" HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Details}">
+                                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="12" RowSpacing="5">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Row="1" Text="{Binding Details}" Classes="muted" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Date}" Classes="muted" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Activity}" Classes="muted"
+                                                   HorizontalAlignment="Right" />
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="2" Classes="icon" Click="Rename" IsEnabled="{Binding !Running}"
+                                        ToolTip.Tip="{DynamicResource Loc.Navigation.RenameChat}" AutomationProperties.Name="{DynamicResource Loc.Navigation.RenameChat}">
+                                    <LucideIcon Kind="Pencil" Classes="small" />
+                                </Button>
+                                <Button Grid.Column="3" Classes="icon" Click="Archive" IsEnabled="{Binding !Running}"
+                                        ToolTip.Tip="{Binding ArchiveLabel}" AutomationProperties.Name="{Binding ArchiveLabel}">
+                                    <Panel>
+                                        <LucideIcon Kind="Archive" Classes="small" IsVisible="{Binding !Archived}" />
+                                        <LucideIcon Kind="ArchiveArrowUp" Classes="small" IsVisible="{Binding Archived}" />
+                                    </Panel>
+                                </Button>
+                                <Button Grid.Column="4" Classes="icon" Click="DeleteOne" IsEnabled="{Binding !Running}"
+                                        ToolTip.Tip="{DynamicResource Loc.Navigation.DeleteChat}" AutomationProperties.Name="{DynamicResource Loc.Navigation.DeleteChat}">
+                                    <LucideIcon Kind="Trash" Classes="small" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button x:Name="Previous" Classes="flat" Click="Back" Content="{DynamicResource Loc.Chat.Newer}"
+                    AutomationProperties.AutomationId="SessionPrevious" />
+            <Button x:Name="Next" Click="More" Content="{DynamicResource Loc.Chat.Older}" AutomationProperties.AutomationId="SessionNext" />
+        </StackPanel>
+    </Grid>
+</UserControl>

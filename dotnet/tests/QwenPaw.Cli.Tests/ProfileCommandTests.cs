@@ -8,7 +8,7 @@ using QwenPaw.Scroll;
 
 namespace QwenPaw.Cli.Tests;
 
-public sealed class ProfileCommandTests : IDisposable
+public sealed partial class ProfileCommandTests : IDisposable
 {
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("paw-cli-test-");
     private string Profile => Path.Combine(_home.FullName, "native");
@@ -143,7 +143,9 @@ public sealed class ProfileCommandTests : IDisposable
         Assert.Empty(saved.Store.Runs());
     }
 
-    private async Task<JsonElement> CliAsync(params string[] args)
+    private Task<JsonElement> CliAsync(params string[] args) => RunCliAsync(true, args);
+
+    private async Task<JsonElement> RunCliAsync(bool success, params string[] args)
     {
         var host = Path.GetFullPath(OperatingSystem.IsWindows() ? "../../../dotnet.exe" : "../../../dotnet",
             RuntimeEnvironment.GetRuntimeDirectory());
@@ -172,6 +174,12 @@ public sealed class ProfileCommandTests : IDisposable
             var errors = child.StandardError.ReadToEndAsync(limit.Token);
             await child.WaitForExitAsync(limit.Token);
             string diagnostics = await errors;
+            if (!success)
+            {
+                Assert.Equal(1, child.ExitCode);
+                Assert.NotEmpty(diagnostics);
+                return JsonSerializer.SerializeToElement(diagnostics);
+            }
             Assert.True(child.ExitCode == 0, diagnostics);
             return JsonElement.Parse(await output);
         }

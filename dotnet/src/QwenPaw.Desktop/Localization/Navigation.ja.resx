@@ -35,4 +35,5 @@
   <data name="ChatHistory" xml:space="preserve"><value>チャット履歴</value></data>
   <data name="Models" xml:space="preserve"><value>モデル</value></data>
   <data name="Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Sessions" xml:space="preserve"><value>セッション管理</value></data>
 </root>

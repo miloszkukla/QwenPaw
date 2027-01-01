@@ -161,6 +161,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["chats", .. var chats]:
                 await ChatsAsync(chats);
                 return;
+            case ["sessions", .. var sessions]:
+                await SessionsAsync(sessions);
+                return;
             case ["history", var id, .. var recall]:
                 History(id, recall);
                 return;
@@ -396,6 +399,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats reasoning <id> [<effort>|--default]     Inspect or change reasoning for this chat and model
         chats fork <id> <seq> [title]
         chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm
+        sessions list [--name <query>] [--user <query>] [--channel <name>] [--archived]
+                      [--offset N] [--limit N] [--created] [--ascending]
+        sessions delete <id> <revision> [<id> <revision> ...] --confirm
         titles [on [timeout-seconds]|off]              Optional model-generated conversation titles
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
         scroll queries on|off                     Allow read-only history queries in local tool-enabled chats

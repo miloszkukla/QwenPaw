@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Active" xml:space="preserve"><value>Aktif</value></data>
+  <data name="User" xml:space="preserve"><value>Filter pengguna</value></data>
+  <data name="AllChannels" xml:space="preserve"><value>Semua saluran</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Muat ulang sesi</value></data>
+  <data name="SelectPage" xml:space="preserve"><value>Pilih halaman</value></data>
+  <data name="Select" xml:space="preserve"><value>Pilih {0}</value></data>
+  <data name="Range" xml:space="preserve"><value>{0}–{1} dari {2}</value></data>
+  <data name="Count" xml:space="preserve"><value>Pesan · {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>Tidak ada sesi yang sesuai.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Memuat sesi…</value></data>
+  <data name="Running" xml:space="preserve"><value>Berjalan</value></data>
+  <data name="Review" xml:space="preserve"><value>Hapus sesi yang dipilih?</value></data>
+  <data name="Warning" xml:space="preserve"><value>Obrolan ini, draf, riwayat Scroll dan file yang diterima akan dihapus permanen.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Sesi dihapus · {0}</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Dilewati · {0}. Muat ulang dan tinjau sesi yang tersisa.</value></data>
+  <data name="Leftovers" xml:space="preserve"><value>Data lokal masih tersisa untuk {0} sesi yang dihapus.</value></data>
+</root>

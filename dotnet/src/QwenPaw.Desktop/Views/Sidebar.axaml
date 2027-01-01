@@ -136,9 +136,14 @@
                 </Button>
                     </StackPanel>
                 </ScrollViewer>
-                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="12,12,0,2">
-                    <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding HistoryHeading}" />
-                    <Button Grid.Column="1" Classes="icon" Classes.active="{Binding ShowArchived}"
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="12,12,0,2">
+                    <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding HistoryHeading}" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="1" Classes="icon" Command="{Binding NavigateCommand}" CommandParameter="Sessions"
+                            ToolTip.Tip="{DynamicResource Loc.Navigation.Sessions}" AutomationProperties.Name="{DynamicResource Loc.Navigation.Sessions}"
+                            AutomationProperties.AutomationId="Sessions">
+                        <LucideIcon Kind="ListFilter" Classes="small" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="icon" Classes.active="{Binding ShowArchived}"
                             Command="{Binding ToggleArchivedCommand}" ToolTip.Tip="{DynamicResource Loc.Navigation.ToggleArchivedChats}"
                             AutomationProperties.Name="{DynamicResource Loc.Navigation.ToggleArchivedChats}">
                         <LucideIcon Kind="Archive" Classes="small" />

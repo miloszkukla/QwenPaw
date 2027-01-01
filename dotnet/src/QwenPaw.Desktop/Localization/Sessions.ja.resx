@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Active" xml:space="preserve"><value>現在</value></data>
+  <data name="User" xml:space="preserve"><value>ユーザーで絞り込む</value></data>
+  <data name="AllChannels" xml:space="preserve"><value>すべてのチャンネル</value></data>
+  <data name="Refresh" xml:space="preserve"><value>セッションを更新</value></data>
+  <data name="SelectPage" xml:space="preserve"><value>このページを選択</value></data>
+  <data name="Select" xml:space="preserve"><value>「{0}」を選択</value></data>
+  <data name="Range" xml:space="preserve"><value>{2} 件中 {0}～{1} 件</value></data>
+  <data name="Count" xml:space="preserve"><value>メッセージ · {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>条件に合うセッションはありません。</value></data>
+  <data name="Loading" xml:space="preserve"><value>セッションを読み込み中…</value></data>
+  <data name="Running" xml:space="preserve"><value>実行中</value></data>
+  <data name="Review" xml:space="preserve"><value>選択したセッションを削除しますか？</value></data>
+  <data name="Warning" xml:space="preserve"><value>一覧のチャット、下書き、Scroll の履歴、受信ファイルを完全に削除します。</value></data>
+  <data name="Deleted" xml:space="preserve"><value>削除したセッション · {0}</value></data>
+  <data name="Skipped" xml:space="preserve"><value>スキップ · {0}。更新して残りのセッションを確認してください。</value></data>
+  <data name="Leftovers" xml:space="preserve"><value>削除した {0} 件のセッションにローカルデータが残っています。</value></data>
+</root>

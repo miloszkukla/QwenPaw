@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Active" xml:space="preserve"><value>Ativas</value></data>
+  <data name="User" xml:space="preserve"><value>Filtrar por usuário</value></data>
+  <data name="AllChannels" xml:space="preserve"><value>Todos os canais</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Atualizar sessões</value></data>
+  <data name="SelectPage" xml:space="preserve"><value>Selecionar página</value></data>
+  <data name="Select" xml:space="preserve"><value>Selecionar {0}</value></data>
+  <data name="Range" xml:space="preserve"><value>{0}–{1} de {2}</value></data>
+  <data name="Count" xml:space="preserve"><value>Mensagens · {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>Nenhuma sessão corresponde aos filtros.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Carregando sessões…</value></data>
+  <data name="Running" xml:space="preserve"><value>Em execução</value></data>
+  <data name="Review" xml:space="preserve"><value>Excluir as sessões selecionadas?</value></data>
+  <data name="Warning" xml:space="preserve"><value>As conversas listadas, os rascunhos, o histórico do Scroll e os arquivos recebidos serão apagados permanentemente.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Sessões excluídas · {0}</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Ignoradas · {0}. Atualize e revise as sessões restantes.</value></data>
+  <data name="Leftovers" xml:space="preserve"><value>Restam dados locais de {0} sessões excluídas.</value></data>
+</root>

@@ -35,4 +35,5 @@
   <data name="ChatHistory" xml:space="preserve"><value>Histórico de chats</value></data>
   <data name="Models" xml:space="preserve"><value>Modelos</value></data>
   <data name="Settings" xml:space="preserve"><value>Configurações</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Gerenciar sessões</value></data>
 </root>

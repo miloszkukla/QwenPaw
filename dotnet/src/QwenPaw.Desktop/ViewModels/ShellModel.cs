@@ -380,7 +380,17 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     [RelayCommand] private void OpenChat(SidebarChat item) => Guard(() => SelectChat(Host.Chat(item.Spec.Id)));
 
-    public void SelectChat(ChatSpec? chat, bool save = true)
+    public void SelectChat(ChatSpec? chat, bool save = true) => LoadChat(chat, save, navigate: true);
+
+    internal void ForgetSessions(IReadOnlySet<string> deleted)
+    {
+        foreach (var id in deleted) _drafts.Remove(id);
+        if (Chat != null && deleted.Contains(Chat.Id))
+            LoadChat(null, save: false, navigate: false);
+        else Refresh();
+    }
+
+    private void LoadChat(ChatSpec? chat, bool save, bool navigate)
     {
         if (BrowsingHistory) ShowHistory(null);
         if (save && _ready) SaveDraft();
@@ -392,7 +402,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Status = _run?.Snapshot.Status;
         PendingTool = _run?.Snapshot.Foreground;
         Context.Reset();
-        Navigate("Chat");
+        if (navigate) Navigate("Chat");
         Refresh();
         Attachments.Clear();
         Draft = "";
@@ -413,8 +423,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         }
         else if (chat != null && Host.Store.Runs(chat.Id).OrderByDescending(r => r.StartedAt).FirstOrDefault() is
                  { State: RunState.Failed or RunState.Interrupted } failed) Report(failed.Error);
-        ScrollRequested?.Invoke(true);
-        FocusRequested?.Invoke();
+        if (navigate)
+        {
+            ScrollRequested?.Invoke(true);
+            FocusRequested?.Invoke();
+        }
     }
 
     public void Dispose()

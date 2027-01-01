@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Active" xml:space="preserve"><value>活跃</value></data>
+  <data name="User" xml:space="preserve"><value>按用户筛选</value></data>
+  <data name="AllChannels" xml:space="preserve"><value>所有频道</value></data>
+  <data name="Refresh" xml:space="preserve"><value>刷新会话</value></data>
+  <data name="SelectPage" xml:space="preserve"><value>全选本页</value></data>
+  <data name="Select" xml:space="preserve"><value>选择 {0}</value></data>
+  <data name="Range" xml:space="preserve"><value>第 {0}–{1} 条，共 {2} 条</value></data>
+  <data name="Count" xml:space="preserve"><value>消息 · {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>没有符合条件的会话。</value></data>
+  <data name="Loading" xml:space="preserve"><value>正在加载会话…</value></data>
+  <data name="Running" xml:space="preserve"><value>运行中</value></data>
+  <data name="Review" xml:space="preserve"><value>删除所选会话？</value></data>
+  <data name="Warning" xml:space="preserve"><value>列出的聊天、草稿、Scroll 历史和接收的文件将被永久删除。</value></data>
+  <data name="Deleted" xml:space="preserve"><value>已删除会话 · {0}</value></data>
+  <data name="Skipped" xml:space="preserve"><value>已跳过 · {0}。请刷新并检查剩余会话。</value></data>
+  <data name="Leftovers" xml:space="preserve"><value>{0} 个已删除会话仍有本地数据。</value></data>
+</root>

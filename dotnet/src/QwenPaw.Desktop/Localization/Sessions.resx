@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="User" xml:space="preserve"><value>Filter by user</value></data>
+  <data name="AllChannels" xml:space="preserve"><value>All channels</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh sessions</value></data>
+  <data name="SelectPage" xml:space="preserve"><value>Select page</value></data>
+  <data name="Select" xml:space="preserve"><value>Select {0}</value></data>
+  <data name="Range" xml:space="preserve"><value>{0}–{1} of {2}</value></data>
+  <data name="Count" xml:space="preserve"><value>Messages · {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>No sessions match these filters.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Loading sessions…</value></data>
+  <data name="Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Review" xml:space="preserve"><value>Delete selected sessions?</value></data>
+  <data name="Warning" xml:space="preserve"><value>This permanently removes the listed chats, their drafts, Scroll history and received files.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Sessions deleted · {0}</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Skipped · {0}. Refresh and review the sessions that remain.</value></data>
+  <data name="Leftovers" xml:space="preserve"><value>Some local data remains for {0} deleted sessions.</value></data>
+</root>

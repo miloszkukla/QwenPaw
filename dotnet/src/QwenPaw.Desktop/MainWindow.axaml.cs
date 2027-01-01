@@ -93,6 +93,7 @@ public partial class MainWindow : Window
         Section.Content = Model.Page switch
         {
             "Chat" => null,
+            "Sessions" => new SessionList(Model),
             _ => new ManagementPage(Model)
         };
     }

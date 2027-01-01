@@ -64,6 +64,17 @@ From the terminal, use `chats find "launch date"`. Add `--chat <id>` to narrow t
 
 ![New conversation in dark mode](images/welcome.png)
 
+### Manage sessions
+
+Choose **Manage sessions** beside **Recent** in the sidebar. Filter by chat name, user and channel, or switch between active and archived conversations for this agent. Click a title to open its messages. Use the row actions to rename, archive, restore or delete. A selection covers just the visible page and resets when you filter or change pages. Review the exact list before confirming permanent removal. Deletion includes Scroll history, draft text and files received in the app.
+
+The CLI returns a revision with each session. Supply the reviewed IDs and revisions in pairs, up to 100 per command. Leave out `--archived` to list active conversations. If the selection has changed, review a fresh listing. Operations report individual outcomes if a chat changes or becomes busy during cleanup.
+
+```sh
+qwenpaw sessions list --user local --channel console --archived --limit 25
+qwenpaw sessions delete <id> <revision> <another-id> <another-revision> --confirm
+```
+
 ### Desktop pet
 
 Open **Settings → Desktop pet → Show Snowpaw** to display the bundled companion for this session. Drag to move it. **Open chat** returns to the selected chat, and **Hide** or Escape closes the companion. **Reduce motion** and **Show status labels** are remembered locally. Labels show activity or a pending review without displaying messages, filenames or tool arguments. Approvals stay in chat.

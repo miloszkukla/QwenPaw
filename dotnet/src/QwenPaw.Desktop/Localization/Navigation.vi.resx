@@ -35,4 +35,5 @@
   <data name="ChatHistory" xml:space="preserve"><value>Lịch sử trò chuyện</value></data>
   <data name="Models" xml:space="preserve"><value>Mô hình</value></data>
   <data name="Settings" xml:space="preserve"><value>Cài đặt</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Quản lý phiên</value></data>
 </root>

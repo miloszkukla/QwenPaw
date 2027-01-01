@@ -106,7 +106,9 @@ public sealed partial class PawStore
         });
     }
 
-    public void DeleteChat(string id) => Write(db =>
+    public void DeleteChat(string id) => Write(db => DeleteChat(db, id));
+
+    private static void DeleteChat(Database db, string id)
     {
         RequireIdle(db, id);
         db.Execute("""
@@ -118,7 +120,7 @@ public sealed partial class PawStore
                 OR (value = $1 AND key IN (SELECT 'last-chat:' || agent_id FROM chats WHERE id = $1))
             """, id);
         db.Execute("DELETE FROM chats WHERE id = $1", id);
-    });
+    }
 
     /// <summary>Check the open chat identity and any required permission in the same transaction as the write.</summary>
     public bool ReplaceLocalChatSetting(ChatSpec owner, string key, string? expected, string value,

@@ -35,4 +35,5 @@
   <data name="ChatHistory" xml:space="preserve"><value>Riwayat chat</value></data>
   <data name="Models" xml:space="preserve"><value>Model</value></data>
   <data name="Settings" xml:space="preserve"><value>Pengaturan</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Kelola sesi</value></data>
 </root>

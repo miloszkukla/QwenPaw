@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Active" xml:space="preserve"><value>Активные</value></data>
+  <data name="User" xml:space="preserve"><value>Поиск по пользователю</value></data>
+  <data name="AllChannels" xml:space="preserve"><value>Все каналы</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Обновить сеансы</value></data>
+  <data name="SelectPage" xml:space="preserve"><value>Выбрать страницу</value></data>
+  <data name="Select" xml:space="preserve"><value>Выбрать «{0}»</value></data>
+  <data name="Range" xml:space="preserve"><value>{0}–{1} из {2}</value></data>
+  <data name="Count" xml:space="preserve"><value>Сообщений · {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>Нет подходящих сеансов.</value></data>
+  <data name="Loading" xml:space="preserve"><value>Загрузка сеансов…</value></data>
+  <data name="Running" xml:space="preserve"><value>В работе</value></data>
+  <data name="Review" xml:space="preserve"><value>Удалить выбранные сеансы?</value></data>
+  <data name="Warning" xml:space="preserve"><value>Эти чаты, их черновики, история Scroll и полученные файлы будут удалены безвозвратно.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Удалено сеансов · {0}</value></data>
+  <data name="Skipped" xml:space="preserve"><value>Пропущено · {0}. Обновите список и проверьте оставшиеся сеансы.</value></data>
+  <data name="Leftovers" xml:space="preserve"><value>Для удалённых сеансов остались локальные данные · {0}.</value></data>
+</root>

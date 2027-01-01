@@ -35,4 +35,5 @@
   <data name="ChatHistory" xml:space="preserve"><value>История чатов</value></data>
   <data name="Models" xml:space="preserve"><value>Модели</value></data>
   <data name="Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Управление сеансами</value></data>
 </root>

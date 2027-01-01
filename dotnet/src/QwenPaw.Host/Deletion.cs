@@ -1,26 +1,37 @@
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
+using QwenPaw.Storage;
 
 namespace QwenPaw.Host;
 
 public sealed partial class PawHost
 {
-    public async Task DeleteConversationAsync(string chatId)
+    public Task DeleteConversationAsync(string chatId) => DeleteConversationAsync(chatId, null, null);
+
+    private async Task<bool> DeleteConversationAsync(string chatId, string? agentId, SessionSnapshot? reviewed)
     {
         using var lease = Runtime.ReserveIdle(chatId);
-        var chat = Chat(chatId);
-        if (Inbox.HasToolTask(chat, runningOnly: true))
+        var chat = reviewed == null ? Chat(chatId) :
+            await Store.VerifySessionAsync(agentId!, reviewed).ConfigureAwait(false);
+        if (reviewed != null) CheckSessionTools(chat);
+        else if (Inbox.HasToolTask(chat, runningOnly: true))
             throw new InvalidOperationException("Finish or cancel the background tool before deleting this chat.");
-        using var workspace = WorkspaceLease.Acquire(Root, chat.AgentId);
-        await Browser.CloseAsync(chat.AgentId, chat.Id).ConfigureAwait(false);
-        await CloseExternalSessionsAsync(chat).ConfigureAwait(false);
-        Proactive.Clear(chat.AgentId, chat.Id);
-        ForgetAdvisor(chat);
-        DeleteReceived(chat.Id);
-        Store.DeleteChat(chat.Id);
+        using var workspace = reviewed == null ? WorkspaceLease.Acquire(Root, chat.AgentId) : SessionWorkspace(chat.AgentId);
+        ReceivedFile[]? received = null;
+        if (reviewed != null)
+        {
+            var raw = Store.Setting("delivery:" + chat.Id);
+            received = DecodeFiles(raw);
+            // Recheck the review and the captured delivery inventory in the deleting transaction.
+            // No session resources may be removed if the selected conversation changed.
+            Store.DeleteSession(agentId!, reviewed, raw);
+        }
+        bool incomplete = await CleanupConversationAsync(chat, received).ConfigureAwait(false);
+        if (reviewed == null) Store.DeleteChat(chat.Id);
         lock (_channelLock)
             if (_destinations.GetValueOrDefault(chat.AgentId)?.ChatId == chat.Id)
                 _destinations.Remove(chat.AgentId);
+        return incomplete;
     }
 
     /// <summary>Remove conversations and grants. Leave workspace files, exports and paused schedules on disk.</summary>
