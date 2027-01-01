@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Show" xml:space="preserve"><value>显示 QwenPaw</value></data>
+  <data name="Pending" xml:space="preserve"><value>查看待审批的请求</value></data>
+  <data name="NonePending" xml:space="preserve"><value>本应用中暂无待审批的工具请求。</value></data>
+  <data name="Preference" xml:space="preserve"><value>关闭窗口时</value></data>
+  <data name="Ask" xml:space="preserve"><value>每次询问</value></data>
+  <data name="Keep" xml:space="preserve"><value>在后台继续运行</value></data>
+  <data name="Quit" xml:space="preserve"><value>退出 QwenPaw</value></data>
+  <data name="Title" xml:space="preserve"><value>要让 QwenPaw 继续运行吗？</value></data>
+  <data name="Remember" xml:space="preserve"><value>记住我的选择</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Hidden" xml:space="preserve"><value>隐藏窗口后，对话和定时任务可继续运行。可通过 QwenPaw 托盘菜单重新打开窗口。</value></data>
+  <data name="Minimized" xml:space="preserve"><value>最小化窗口后，对话和定时任务可继续运行。选择窗口即可返回。</value></data>
+  <data name="Stop" xml:space="preserve"><value>退出将停止本应用中的运行中任务和定时调度。</value></data>
+</root>

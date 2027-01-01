@@ -39,6 +39,15 @@ public sealed partial class ManagementPage
                 App.SetTheme(value);
             });
         };
+        var close = Select(["Ask", "Keep", "Quit"], DesktopTray.Preference(Host));
+        close.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((code, _) =>
+            new TextBlock { Text = Loc.Get("Tray." + code) });
+        Avalonia.Automation.AutomationProperties.SetAutomationId(close, "DesktopCloseAction");
+        close.SelectionChanged += (_, _) =>
+        {
+            if (close.SelectedItem is not string value || _page.IsCancellationRequested) return;
+            _shell.Guard(() => Host.Store.SetSetting(DesktopTray.Setting, value == "Ask" ? null : value));
+        };
         var modifier = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl";
         var interactive = Toggle(Loc.Format("Settings.EnableInteractive", Agent.Name), _shell.InteractiveAnswers);
         interactive.IsCheckedChanged += (_, _) => _shell.Guard(() =>
@@ -50,6 +59,7 @@ public sealed partial class ManagementPage
         offload.IsCheckedChanged += (_, _) => _shell.Guard(() => Host.Offloads.SetAutomatic(_agentId, offload.IsChecked == true));
         Add(Card(Text(Loc.Get("Settings.Appearance"), "section"), Field(Loc.Get("Settings.Language"), language),
             Field(Loc.Get("Settings.ColorTheme"), theme),
+            Field(Loc.Get("Tray.Preference"), close),
             Text(Loc.Format("Settings.Shortcuts", modifier))),
             PetSettings(),
             Card(Pair(Stack(Text(Loc.Get("Settings.ActiveAgent"), "section"), Text(Agent.Name + " · " + Agent.Id)),

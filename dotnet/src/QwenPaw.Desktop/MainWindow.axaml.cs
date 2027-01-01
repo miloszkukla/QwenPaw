@@ -17,6 +17,13 @@ public partial class MainWindow : Window
     internal PetWindow? Companion { get; private set; }
     internal event Action? CompanionChanged;
 
+    internal void Restore()
+    {
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
     internal void ShowPet(PetPackage package, bool reducedMotion, bool labels)
     {
         var pet = new PetWindow(this, package);

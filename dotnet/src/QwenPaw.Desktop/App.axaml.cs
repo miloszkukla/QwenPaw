@@ -10,6 +10,7 @@ public partial class App : Application
 {
     internal PawHost? Host { get; set; }
     private Avalonia.Controls.ResourceDictionary? _translations;
+    private DesktopTray? _tray;
 
     public override void Initialize()
     {
@@ -24,6 +25,7 @@ public partial class App : Application
         if (_translations == null) dictionaries.Add(next);
         else dictionaries[dictionaries.IndexOf(_translations)] = next;
         _translations = next;
+        _tray?.RefreshLanguage();
     }
 
     internal void RestoreLanguage(PawHost host) => SetLanguage(host.Store.Setting(Loc.SettingName));
@@ -44,7 +46,10 @@ public partial class App : Application
         {
             RestoreLanguage(host);
             SetTheme(host.Store.Setting("theme"));
-            desktop.MainWindow = new MainWindow(host);
+            var window = new MainWindow(host);
+            desktop.MainWindow = window;
+            _tray = new DesktopTray(window);
+            _tray.Install(this);
         }
         base.OnFrameworkInitializationCompleted();
     }

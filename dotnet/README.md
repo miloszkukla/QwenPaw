@@ -34,6 +34,12 @@ The tool accepts x64 and arm64 for Linux, Windows and macOS. Omit the target to 
 
 ### Desktop
 
+In an extracted portable build, `qwenpaw desktop` starts the adjacent Avalonia app. Use `qwenpaw desktop --profile "/path/with spaces"` for a separate profile. From source, run the desktop project directly as shown in [Quick start](#quick-start).
+
+Closing the main window asks whether to keep the app running or quit. **Remember my choice** saves the answer in this profile. Change it in **Settings → Appearance → When closing the window**. Keeping the app open lets in-progress chats, scheduled jobs and connected services continue. Quitting stops work owned by this app.
+
+Use the tray menu to show the window, review the earliest expiring tool request or quit. **View pending approvals** opens the conversation for review. It grants no permissions. With no pending requests, it opens the inbox. Windows and macOS can hide the window when the native menu is available. Linux keeps it minimized so it can be restored even on desktops without [tray support](https://docs.avaloniaui.net/controls/navigation/trayicon).
+
 Open **Models** to download QwenPaw-Flash 2B, use your existing Codex login, or set up another provider. Pick an agent from the top left. Use **Context** in chat to inspect Scroll, search earlier conversations, recover a tool result, or request compaction. **Workspace** includes files, memory notes, daily digests and checkpoints.
 
 **Models → Context → Conversation titles** can ask the selected model to name a new local chat after its first successful reply. This is off by default. Each title adds a separate model request with up to 500 characters of your opening text. It omits attachments, tools and workspace files. The app records usage under `title` and keeps the existing name on failure or a manual rename. The desktop updates in the background. The CLI waits for the title before exiting. Run `titles` to inspect the setting, `titles on [timeout-seconds]` to enable it (1–600 seconds, default 30), or `titles off` to turn it off for the current agent.

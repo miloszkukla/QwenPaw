@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Show" xml:space="preserve"><value>Show QwenPaw</value></data>
+  <data name="Pending" xml:space="preserve"><value>View pending approvals</value></data>
+  <data name="NonePending" xml:space="preserve"><value>No tools are waiting for approval in this app.</value></data>
+  <data name="Preference" xml:space="preserve"><value>When closing the window</value></data>
+  <data name="Ask" xml:space="preserve"><value>Ask each time</value></data>
+  <data name="Keep" xml:space="preserve"><value>Keep running in the background</value></data>
+  <data name="Quit" xml:space="preserve"><value>Quit QwenPaw</value></data>
+  <data name="Title" xml:space="preserve"><value>Keep QwenPaw running?</value></data>
+  <data name="Remember" xml:space="preserve"><value>Remember my choice</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Hidden" xml:space="preserve"><value>Chats and schedules can continue while the window is hidden. Use the QwenPaw tray menu to reopen it.</value></data>
+  <data name="Minimized" xml:space="preserve"><value>Chats and schedules can continue with the window minimized. Select the window to return.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Quitting stops active tasks and schedules in this app.</value></data>
+</root>

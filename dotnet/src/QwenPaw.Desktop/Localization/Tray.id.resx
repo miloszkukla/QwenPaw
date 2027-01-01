@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Show" xml:space="preserve"><value>Tampilkan QwenPaw</value></data>
+  <data name="Pending" xml:space="preserve"><value>Lihat permintaan persetujuan</value></data>
+  <data name="NonePending" xml:space="preserve"><value>Tidak ada alat yang menunggu persetujuan di aplikasi ini.</value></data>
+  <data name="Preference" xml:space="preserve"><value>Saat menutup jendela</value></data>
+  <data name="Ask" xml:space="preserve"><value>Tanya setiap kali</value></data>
+  <data name="Keep" xml:space="preserve"><value>Tetap jalankan di latar belakang</value></data>
+  <data name="Quit" xml:space="preserve"><value>Keluar dari QwenPaw</value></data>
+  <data name="Title" xml:space="preserve"><value>Biarkan QwenPaw tetap berjalan?</value></data>
+  <data name="Remember" xml:space="preserve"><value>Ingat pilihan saya</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Batal</value></data>
+  <data name="Hidden" xml:space="preserve"><value>Obrolan dan jadwal tetap berjalan saat jendela disembunyikan. Buka kembali dari menu QwenPaw di baki sistem.</value></data>
+  <data name="Minimized" xml:space="preserve"><value>Obrolan dan jadwal tetap berjalan saat jendela diminimalkan. Pilih jendela untuk kembali.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Keluar akan menghentikan tugas aktif dan jadwal di aplikasi ini.</value></data>
+</root>

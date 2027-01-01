@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Show" xml:space="preserve"><value>Hiện QwenPaw</value></data>
+  <data name="Pending" xml:space="preserve"><value>Xem yêu cầu chờ duyệt</value></data>
+  <data name="NonePending" xml:space="preserve"><value>Không có công cụ nào đang chờ duyệt trong ứng dụng này.</value></data>
+  <data name="Preference" xml:space="preserve"><value>Khi đóng cửa sổ</value></data>
+  <data name="Ask" xml:space="preserve"><value>Luôn hỏi</value></data>
+  <data name="Keep" xml:space="preserve"><value>Tiếp tục chạy nền</value></data>
+  <data name="Quit" xml:space="preserve"><value>Thoát QwenPaw</value></data>
+  <data name="Title" xml:space="preserve"><value>Tiếp tục chạy QwenPaw?</value></data>
+  <data name="Remember" xml:space="preserve"><value>Ghi nhớ lựa chọn</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Hủy</value></data>
+  <data name="Hidden" xml:space="preserve"><value>Cuộc trò chuyện và lịch chạy có thể tiếp tục khi ẩn cửa sổ. Mở lại từ menu QwenPaw trên khay hệ thống.</value></data>
+  <data name="Minimized" xml:space="preserve"><value>Cuộc trò chuyện và lịch chạy có thể tiếp tục khi thu nhỏ cửa sổ. Chọn cửa sổ để quay lại.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Khi thoát, ứng dụng này sẽ dừng các tác vụ đang chạy và lịch chạy.</value></data>
+</root>

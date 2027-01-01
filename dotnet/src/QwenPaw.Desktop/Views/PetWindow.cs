@@ -62,9 +62,8 @@ public sealed class PetWindow : Window
         var show = new Button { Content = "Open chat", Classes = { "flat" } };
         show.Click += (_, _) =>
         {
-            if (_parent.WindowState == WindowState.Minimized) _parent.WindowState = WindowState.Normal;
+            _parent.Restore();
             _parent.Model.Navigate("Chat");
-            _parent.Activate();
         };
         var hide = new Button { Content = "Hide", Classes = { "flat" } };
         hide.Click += (_, _) => Close();

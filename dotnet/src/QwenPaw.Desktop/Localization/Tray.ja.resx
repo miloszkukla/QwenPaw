@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Show" xml:space="preserve"><value>QwenPaw を表示</value></data>
+  <data name="Pending" xml:space="preserve"><value>承認待ちのリクエストを表示</value></data>
+  <data name="NonePending" xml:space="preserve"><value>このアプリで承認待ちのツールはありません。</value></data>
+  <data name="Preference" xml:space="preserve"><value>ウィンドウを閉じたとき</value></data>
+  <data name="Ask" xml:space="preserve"><value>毎回確認する</value></data>
+  <data name="Keep" xml:space="preserve"><value>バックグラウンドで実行を続ける</value></data>
+  <data name="Quit" xml:space="preserve"><value>QwenPaw を終了</value></data>
+  <data name="Title" xml:space="preserve"><value>QwenPaw の実行を続けますか？</value></data>
+  <data name="Remember" xml:space="preserve"><value>選択を記憶する</value></data>
+  <data name="Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Hidden" xml:space="preserve"><value>ウィンドウを隠してもチャットとスケジュールは続行できます。トレイの QwenPaw メニューから再表示できます。</value></data>
+  <data name="Minimized" xml:space="preserve"><value>最小化してもチャットとスケジュールは続行できます。ウィンドウを選ぶと元に戻ります。</value></data>
+  <data name="Stop" xml:space="preserve"><value>終了すると、このアプリで実行中のタスクとスケジュールが停止します。</value></data>
+</root>

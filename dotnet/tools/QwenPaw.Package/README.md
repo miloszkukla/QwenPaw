@@ -8,6 +8,8 @@ This build includes the Avalonia desktop app, the qwenpaw command line and their
 | Windows | `bin\QwenPaw.Desktop.exe` | `.\bin\qwenpaw.exe help` |
 | macOS | `QwenPaw.app` | `./QwenPaw.app/Contents/MacOS/qwenpaw help` |
 
+You can also run the included `qwenpaw desktop` command. It launches the desktop executable in the same directory. To choose another profile, use `qwenpaw desktop --profile <directory>`. The first time you close the window you can keep the app running or quit. Change your preference under **Settings → Appearance**.
+
 Linux needs a graphical desktop with X11 or XWayland and native dependencies including fontconfig and the system libraries used by .NET. The CLI works without a display.
 
 ## First conversation
