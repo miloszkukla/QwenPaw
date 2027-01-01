@@ -31,6 +31,48 @@ public sealed partial class PawStore
 
     public void SaveChat(ChatSpec chat) => Write(db => SaveChat(db, chat));
 
+    private static ChatSpec CurrentChat(Database db, ChatSpec expected)
+    {
+        var chat = RequireChat(db, expected.Id);
+        if (chat.AgentId != expected.AgentId || chat.StorageId != expected.StorageId ||
+            chat.UserId != expected.UserId || chat.SessionId != expected.SessionId ||
+            chat.Channel != expected.Channel || chat.Source != expected.Source || chat.CreatedAt != expected.CreatedAt)
+            throw new InvalidOperationException("The selected conversation changed. Reload it first.");
+        return chat;
+    }
+
+    public ChatSpec SetChatProvider(ChatSpec expected, ProviderProfile? provider) => Write(db =>
+    {
+        var chat = CurrentChat(db, expected);
+        RequireIdle(db, chat.Id);
+        var console = chat.Channel == "console" && (chat.Source == "chat" || chat.ImportedDialogue);
+        if (chat.Archived || !console && chat is not { Channel: "acp", Source: "acp" })
+            throw new InvalidOperationException("Choose an active console or ACP conversation to change the model.");
+        if (chat.ProviderId != expected.ProviderId && chat.ProviderId != provider?.Id)
+            throw new InvalidOperationException("The chat model changed. Reload the conversation first.");
+        if (provider != null &&
+            (ById<ProviderProfile>(db, "providers", provider.Id) is not { } current ||
+             current.Kind != provider.Kind || current.Model != provider.Model || current.BaseUrl != provider.BaseUrl))
+            throw new InvalidOperationException("The model configuration changed. Choose a provider again.");
+        var update = chat with { ProviderId = provider?.Id };
+        SaveChat(db, update);
+        return update;
+    });
+
+    public ChatSpec UpdateChatDetails(ChatSpec expected, string? name = null, bool? pinned = null,
+        bool changeGroup = false, string? groupId = null) => Write(db =>
+    {
+        var chat = CurrentChat(db, expected);
+        var update = chat with
+        {
+            Name = name ?? chat.Name,
+            Pinned = pinned ?? chat.Pinned,
+            GroupId = changeGroup ? groupId : chat.GroupId
+        };
+        SaveChat(db, update);
+        return update;
+    });
+
     private static void SaveChat(Database db, ChatSpec chat)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(chat.StorageId);
@@ -43,6 +85,8 @@ public sealed partial class PawStore
                 existing.Channel != chat.Channel || existing.ParentChatId != chat.ParentChatId ||
                 existing.CreatedAt != chat.CreatedAt || existing.Source != chat.Source)
                 throw new InvalidOperationException("A chat's ownership, source and storage identity cannot change.");
+            if (existing.ProviderId != chat.ProviderId)
+                RequireIdle(db, chat.Id);
             if (!existing.Archived && chat.Archived)
             {
                 RequireIdle(db, chat.Id);

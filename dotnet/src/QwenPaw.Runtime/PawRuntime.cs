@@ -121,6 +121,14 @@ public sealed partial class PawRuntime : IAsyncDisposable
         }
     }
 
+    public ChatSpec SetChatProvider(ChatSpec expected, ProviderProfile? provider)
+    {
+        using var lease = ReserveIdle(expected.Id);
+        using var registration = provider?.RegisteredGguf == true
+            ? WorkspaceLease.Acquire(_profile, "gguf:" + provider.Model) : null;
+        return _store.SetChatProvider(expected, provider);
+    }
+
     public bool Stop(string chatId, string runId) =>
         Find(chatId) is { } run && run.Snapshot.Info.Id == runId && run.Stop();
 
@@ -213,7 +221,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         ToolsEnabled = false, ShellEnabled = false, FallbackProviderId = null
                     };
                 }
-                var fallback = options?.Advice == null && options?.SelectedToolsOnly != true
+                var fallback = chat.ProviderId == null && options?.Advice == null && options?.SelectedToolsOnly != true
                     ? providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id) : null;
                 Recover(chatId);
                 if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())

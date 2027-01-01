@@ -74,22 +74,16 @@ public sealed partial class PawApi
         chats.MapPut("/{id}", (HttpContext context, string id, JsonElement body) =>
         {
             var chat = Chat(context, id);
-            var update = chat with
-            {
-                Name = Field(body, "name", 500) ?? chat.Name,
-                Pinned = Bool(body, "pinned", chat.Pinned),
-                GroupId = body.TryGetProperty("group_id", out _) ? Field(body, "group_id") : chat.GroupId
-            };
-            _store.SaveChat(update);
+            var update = _store.UpdateChatDetails(chat, Field(body, "name", 500),
+                body.TryGetProperty("pinned", out _) ? Bool(body, "pinned") : null,
+                body.TryGetProperty("group_id", out _), Field(body, "group_id"));
             return ChatInfo(update);
         });
         chats.MapPut("/{id}/model", (HttpContext context, string id, JsonElement body) =>
         {
             var chat = Chat(context, id);
             var provider = Field(body, "provider_id") is null ? null : SelectedProvider(body);
-            var update = chat with { ProviderId = provider?.Id };
-            _store.SaveChat(update);
-            return ChatInfo(update);
+            return ChatInfo(_runtime.SetChatProvider(chat, provider));
         });
         chats.MapPost("/{id}/archive", (HttpContext context, string id) => Archive(Chat(context, id), true));
         chats.MapPost("/{id}/unarchive", (HttpContext context, string id) => Archive(Chat(context, id), false));
@@ -135,6 +129,8 @@ public sealed partial class PawApi
     private async Task<object> Archive(ChatSpec chat, bool archived)
     {
         if (ArchiveChat != null) return ChatInfo(await ArchiveChat(chat.Id, archived));
+        using var lease = _runtime.ReserveIdle(chat.Id);
+        chat = _store.GetChat(chat.Id) ?? throw new Fault(404, "Chat not found.");
         var update = chat with { Archived = archived, UpdatedAt = DateTimeOffset.UtcNow };
         _store.SaveChat(update);
         return ChatInfo(update);

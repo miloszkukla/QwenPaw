@@ -350,6 +350,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats create [--provider <id>] [name] | list [all] | search <query> | show <id> | export <id> <file.md|file.json>
         chats find [--chat <id>] [--archived] [--before <seq>] <message text>
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
+        chats model <id> <provider-id|--default>       Pin a model or follow the agent's default
         chats fork <id> <seq> [title]
         chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]

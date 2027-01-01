@@ -331,8 +331,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ChooseProvider(ProviderProfile profile) => Guard(() =>
     {
-        if (Chat != null) Host.Store.SaveChat(Chat with { ProviderId = profile.Id });
-        else Host.SaveAgent(Agent with { ProviderId = profile.Id, FallbackProviderId = null });
+        if (Chat != null) Host.Runtime.SetChatProvider(Chat, profile);
+        else Host.SaveAgent(Host.Agent(Agent.Id) with { ProviderId = profile.Id, FallbackProviderId = null });
         Refresh();
         FocusRequested?.Invoke();
     });

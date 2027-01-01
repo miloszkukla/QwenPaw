@@ -76,13 +76,9 @@ internal sealed partial class TerminalSession
         var provider = reset ? _host.Provider(Agent.ProviderId) :
             _host.Store.Providers().FirstOrDefault(p => id == p.Id || id == $"{p.Id}:{p.Model}")
             ?? throw new ArgumentException("Choose a configured provider or provider:model from /model list.");
-        _provider = reset ? null : provider.Id;
         if (Chat != null)
-        {
-            var updated = _host.Chat(Chat.Id) with { ProviderId = _provider };
-            _host.Store.SaveChat(updated);
-            Chat = updated;
-        }
+            Chat = _host.Runtime.SetChatProvider(Chat, reset ? null : provider);
+        _provider = reset ? null : provider.Id;
         Model = provider;
         Info = $"Model · {Model.Id}:{Model.Model}";
     }

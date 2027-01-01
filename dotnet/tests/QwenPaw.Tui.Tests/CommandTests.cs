@@ -93,6 +93,10 @@ public sealed class CommandTests
         Assert.Equal(agent.ProviderId, app.Host.CurrentAgent.ProviderId);
         await app.Send("/model provider:unknown");
         Assert.Contains("configured provider", app.Screen());
+        using (app.Host.Runtime.ReserveIdle(app.Session.Chat.Id))
+            await app.Send("/model reset");
+        Assert.Equal(provider.Id, app.Session.Model.Id);
+        Assert.Equal(provider.Id, app.Host.Chat(app.Session.Chat.Id).ProviderId);
         await app.Send("/model reset");
         Assert.Null(app.Host.Chat(app.Session.Chat.Id).ProviderId);
         Assert.Equal(agent.ProviderId, app.Session.Model.Id);

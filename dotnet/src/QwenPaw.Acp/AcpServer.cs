@@ -238,7 +238,8 @@ internal sealed partial class AgentConnection
             case "model":
                 var provider = _store.Providers().SingleOrDefault(p => ModelId(p) == value && !string.IsNullOrWhiteSpace(p.Model))
                     ?? throw AcpException.Invalid();
-                _store.SaveChat(chat = chat with { ProviderId = provider.Id, UpdatedAt = DateTimeOffset.UtcNow });
+                try { chat = _runtime.SetChatProvider(chat, provider); }
+                catch (InvalidOperationException) { throw AcpException.Busy(); }
                 break;
             default:
                 throw AcpException.Invalid();

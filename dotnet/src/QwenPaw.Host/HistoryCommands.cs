@@ -136,7 +136,6 @@ public sealed partial class PawHost
                     selected = Provider(argument[5..].Trim());
                 else if (argument is not (null or "info"))
                 {
-                    using var lease = Runtime.ReserveIdle(chat.Id);
                     var current = LocalChat(chat);
                     if (argument == "reset") selected = Provider(agent.ProviderId);
                     else
@@ -146,7 +145,7 @@ public sealed partial class PawHost
                         if (choice.Length > 1 && choice[1] != selected.Model)
                             throw new ArgumentException("Select a configured provider:model from /model list.");
                     }
-                    Store.SaveChat(current with { ProviderId = argument == "reset" ? null : selected.Id });
+                    Runtime.SetChatProvider(current, argument == "reset" ? null : selected);
                 }
                 return $"{selected.Id}:{selected.Model} · {selected.Kind} · {selected.ContextSize:N0} context · " +
                     $"{selected.MaxTokens:N0} output tokens";

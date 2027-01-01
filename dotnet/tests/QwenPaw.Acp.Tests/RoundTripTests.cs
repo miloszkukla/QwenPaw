@@ -172,6 +172,10 @@ public sealed class RoundTripTests
         var second = await client.NewSessionAsync(test.Root, test.Token);
         Assert.Equal("fixture:first", first.CurrentModelId);
         Assert.Contains("alt:second", first.Models);
+        await using var other = new Runtime.PawRuntime(test.Root, test.Store, test.Loop, _ => test.Workspace);
+        using (other.ReserveIdle(first.SessionId))
+            await Assert.ThrowsAsync<AcpException>(() => client.SetModelAsync(first.SessionId, "alt:second", test.Token));
+        Assert.Null(test.Store.GetChat(first.SessionId)!.ProviderId);
         await client.SetModelAsync(first.SessionId, "alt:second", test.Token);
         await client.SetConfigAsync(first.SessionId, "mode", "no_tools", test.Token);
         await Assert.ThrowsAsync<AcpException>(() => client.SetConfigAsync(first.SessionId, "mode", "bypassPermissions", test.Token));

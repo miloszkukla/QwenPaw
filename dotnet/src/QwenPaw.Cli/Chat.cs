@@ -94,7 +94,7 @@ public sealed partial class Program
             || host.ActiveAdvisor(chat) != null))
             throw new ArgumentException("Choose an active local chat without Advisor for --tool.");
         if (id != null && provider != null && chat.ProviderId != provider)
-            Store.SaveChat(chat = chat with { ProviderId = provider });
+            chat = host.Runtime.SetChatProvider(chat, host.Provider(provider));
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
         if (options.SelectedToolsOnly)
             Console.Error.WriteLine($"Selected tools · {string.Join(", ", options.AllowedTools!)}");
@@ -339,6 +339,9 @@ public sealed partial class Program
             case ["archive" or "restore", var id]:
                 Json(await host.ArchiveConversationAsync(OwnedChat(id).Id, args[0] == "archive"));
                 return;
+            case ["model", var id, var providerId]:
+                Json(host.Runtime.SetChatProvider(OwnedChat(id), providerId == "--default" ? null : host.Provider(providerId)));
+                return;
             case ["fork", var id, var number, .. var title]:
                 var source = OwnedChat(id);
                 var seq = long.Parse(number, CultureInfo.InvariantCulture);
@@ -349,11 +352,10 @@ public sealed partial class Program
                 var chat = OwnedChat(id);
                 chat = action switch
                 {
-                    "pin" or "unpin" => chat with { Pinned = action == "pin" },
-                    "rename" when tail.Length > 0 => chat with { Name = string.Join(" ", tail) },
+                    "pin" or "unpin" => Store.UpdateChatDetails(chat, pinned: action == "pin"),
+                    "rename" when tail.Length > 0 => Store.UpdateChatDetails(chat, name: string.Join(" ", tail)),
                     _ => throw new ArgumentException("Check the chats command and arguments.")
                 };
-                Store.SaveChat(chat);
                 Json(chat);
                 return;
             default: throw new ArgumentException("See qwenpaw help for chat management.");

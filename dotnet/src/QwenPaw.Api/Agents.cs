@@ -82,6 +82,7 @@ public sealed partial class PawApi
             Instructions = Field(body, "instructions", 100_000) ?? Field(body, "description", 100_000) ??
                 current?.Instructions ?? "",
             ProviderId = providerId,
+            FallbackProviderId = current?.ProviderId == providerId ? current.FallbackProviderId : null,
             ToolsEnabled = Bool(body, "tools_enabled", current?.ToolsEnabled ?? true),
             ShellEnabled = Bool(body, "shell_enabled", current?.ShellEnabled ?? false),
             MaxSteps = maxSteps
@@ -108,7 +109,8 @@ public sealed partial class PawApi
                 throw new Fault(400, "Choose an agent's chat model.");
             var agent = id is null ? Agent(context) :
                 _store.Agents().FirstOrDefault(a => a.Id == id) ?? throw new Fault(404, "Agent not found.");
-            _store.SaveAgent(agent with { ProviderId = provider.Id });
+            if (agent.ProviderId != provider.Id)
+                _store.SaveAgent(agent with { ProviderId = provider.Id, FallbackProviderId = null });
             return new { active_llm = Model(provider) };
         });
     }

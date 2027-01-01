@@ -46,6 +46,7 @@ public interface IPawStore : IDisposable
     IReadOnlyList<ChatSpec> Chats(string agentId, bool includeArchived = false);
     ChatSpec? GetChat(string id);
     void SaveChat(ChatSpec chat);
+    ChatSpec SetChatProvider(ChatSpec expected, ProviderProfile? provider);
     void DeleteChat(string id);
     ChatSpec Fork(string chatId, string throughMessageId, string name);
     IReadOnlyList<ChatMessage> History(string chatId);

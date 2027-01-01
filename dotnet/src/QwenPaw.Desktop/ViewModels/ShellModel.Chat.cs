@@ -400,7 +400,7 @@ public sealed partial class ShellModel
         if (Chat is not { } target) return;
         string? value = await Actions.AskAsync("Rename chat", "Title", target.Name);
         if (string.IsNullOrWhiteSpace(value)) return;
-        Host.Store.SaveChat(Host.Chat(target.Id) with { Name = value.Trim() });
+        Host.Store.UpdateChatDetails(target, name: value.Trim());
         Refresh();
     });
 
@@ -408,7 +408,7 @@ public sealed partial class ShellModel
     private void Pin() => Guard(() =>
     {
         if (Chat == null) return;
-        Host.Store.SaveChat(Chat with { Pinned = !Chat.Pinned });
+        Host.Store.UpdateChatDetails(Chat, pinned: !Chat.Pinned);
         Refresh();
     });
 

@@ -7,6 +7,30 @@ namespace QwenPaw.Api.Tests;
 public sealed class ChatTests
 {
     [Fact]
+    public async Task ChatProviderChangesRequireAnIdleConsoleChatAndNeverSendAMessage()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await RunningApi.Open();
+        var chat = (await host.Post("chats", new { name = "Idle" })).GetProperty("id").GetString()!;
+        string path = $"chats/{chat}/model";
+        var command = new { provider_id = "test", model = "tiny" };
+        using (host.Runtime.ReserveIdle(chat))
+        using (var locked = await host.Http.PutAsJsonAsync(path, command, token))
+            Assert.Equal(HttpStatusCode.Conflict, locked.StatusCode);
+        Assert.Null(host.Store.GetChat(chat)!.ProviderId);
+        using (var response = await host.Http.PutAsJsonAsync(path, command, token))
+            response.EnsureSuccessStatusCode();
+        Assert.Equal("test", host.Store.GetChat(chat)!.ProviderId);
+        using (var reset = await host.Http.PutAsJsonAsync(path, new { provider_id = (string?)null }, token))
+            reset.EnsureSuccessStatusCode();
+        Assert.Null(host.Store.GetChat(chat)!.ProviderId);
+        await host.Post($"chats/{chat}/archive", new { });
+        using var archived = await host.Http.PutAsJsonAsync(path, command, token);
+        Assert.Equal(HttpStatusCode.Conflict, archived.StatusCode);
+        Assert.Empty(host.Store.History(chat));
+    }
+
+    [Fact]
     public async Task OwnerCanSearchTheLatestFinishedTurnButAnActiveTurnStaysOutOfResults()
     {
         await using var host = await RunningApi.Open();
