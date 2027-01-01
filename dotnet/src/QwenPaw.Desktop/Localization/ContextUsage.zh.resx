@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>索引和摘要 · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>仅估算已保存的历史记录，不含草稿、系统指令、工作区和工具定义。</value></data>
   <data name="Last" xml:space="preserve"><value>上次 Scroll 输入估算 · {0:N0} 个词元</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>保存完整结果</value></data>
 </root>

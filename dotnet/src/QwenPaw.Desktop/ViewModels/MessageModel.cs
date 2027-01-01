@@ -13,6 +13,8 @@ public sealed class MessageModel(ChatMessage message, ShellModel shell) : Observ
     public bool IsUser => Raw.Role == Role.User;
     public bool IsAssistant => Raw.Role == Role.Assistant;
     public bool IsTool => Raw.Role == Role.Tool;
+    public bool LongToolResult => IsTool && Raw.ContextTag == ScrollContextManager.LongToolResult;
+    public string ToolPreview => LongToolResult && Raw.Text.Length > 8000 ? TextBounds.Clip(Raw.Text, 8000) + "…" : Content;
     public bool HasCalls => Raw.ToolCalls?.Length > 0;
     public bool HasAttachments => Raw.Attachments?.Length > 0;
     public bool HasText => Content.Length > 0;

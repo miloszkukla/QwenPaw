@@ -11,10 +11,12 @@ public sealed partial class ManagementPage
     {
         var settings = ScrollOptions.Load(Host.Store, _agentId);
         var prune = Toggle("Preview long tool results", settings.PruneToolResults);
+        var retain = Toggle("Keep longer file and command results in chat history", settings.KeepLongToolResults);
         var preview = Entry(settings.ToolPreviewBytes.ToString(CultureInfo.InvariantCulture));
         var page = Entry(settings.RecallPageBytes.ToString(CultureInfo.InvariantCulture));
         var timeout = Entry(settings.SummaryTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
         AutomationProperties.SetAutomationId(prune, "PruneToolResults");
+        AutomationProperties.SetAutomationId(retain, "KeepLongToolResults");
         AutomationProperties.SetAutomationId(preview, "ToolPreviewBytes");
         AutomationProperties.SetAutomationId(page, "RecallPageBytes");
         AutomationProperties.SetAutomationId(timeout, "SummaryTimeoutSeconds");
@@ -24,6 +26,8 @@ public sealed partial class ManagementPage
         var form = Stack(Text("Scroll keeps the original result in history. Limits apply to the model’s working context."),
             prune, Field("Tool preview in bytes · 512 to 4,000,000", preview),
             Text("With previews off, a long result can fill the active turn. Scroll can still fold older results under pressure."),
+            retain,
+            Text("Save up to 1,000,000 characters per local result for recall. Saved text can contain private data and travels with your chat exports. Extended results always use previews."),
             Field("History page in bytes · 512 to 100,000", page),
             Text("Recall pages keep their own limit so the model can follow the next page link."),
             Field("Summary timeout in seconds · up to 3,600", timeout),
@@ -38,6 +42,7 @@ public sealed partial class ManagementPage
             return ScrollOptions.Load(Host.Store, _agentId) with
             {
                 PruneToolResults = prune.IsChecked == true,
+                KeepLongToolResults = retain.IsChecked == true,
                 ToolPreviewBytes = prune.IsChecked == true ? Bytes(preview) : settings.ToolPreviewBytes,
                 RecallPageBytes = Bytes(page),
                 SummaryTimeoutSeconds = seconds

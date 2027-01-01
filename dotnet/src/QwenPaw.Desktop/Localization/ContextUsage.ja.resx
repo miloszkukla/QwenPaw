@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>索引と要約 · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>保存済みの履歴の推定値です。下書き、システム指示、ワークスペース、ツール定義は含みません。</value></data>
   <data name="Last" xml:space="preserve"><value>前回の Scroll 入力の推定 · {0:N0} トークン</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>結果全体を保存</value></data>
 </root>

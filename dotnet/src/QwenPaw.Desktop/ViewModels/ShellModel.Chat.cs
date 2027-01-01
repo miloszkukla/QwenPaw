@@ -476,6 +476,14 @@ public sealed partial class ShellModel
     });
 
     [RelayCommand]
+    private Task SaveToolResultAsync(MessageModel item) => GuardAsync(async () =>
+    {
+        if (item.LongToolResult && LocalConversation && Messages.Contains(item) &&
+            await Actions.SaveAsync("tool-result.md", item.Raw.Text))
+            Report(Loc.Get("ChatActions.Exported"), false);
+    });
+
+    [RelayCommand]
     private Task ExportAsync() => GuardAsync(async () =>
     {
         if (Chat is { } chat && await Actions.SaveAsync("conversation.md", Host.ExportChat(chat.Id)))

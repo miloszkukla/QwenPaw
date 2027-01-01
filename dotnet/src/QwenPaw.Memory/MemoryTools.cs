@@ -32,6 +32,11 @@ public sealed partial class MemoryService
 
     public ToolReview Review(ToolCall call) => workspace.Review(call);
 
+    public Task<ChatMessage> ExecuteForScrollAsync(ToolCall call, CancellationToken cancellationToken = default) =>
+        call.Name is "read_file" or "execute_shell_command"
+            ? workspace.ExecuteForScrollAsync(call, cancellationToken)
+            : ExecuteAsync(call, cancellationToken);
+
     public async Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default)
     {
         if (call.Name is not ("memory_search" or "memory_list_tags"))

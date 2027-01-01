@@ -19,6 +19,7 @@ internal sealed record WorkspaceText(string Content, Encoding Encoding)
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     internal static bool ContainsCredentials(string value) => Credentials.IsMatch(value);
+    internal static bool ContainsCredentials(ReadOnlySpan<char> value) => Credentials.IsMatch(value);
 
     public static void CheckDownload(byte[] data)
     {

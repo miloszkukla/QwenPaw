@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>Índice e resumo · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>Estimativa do histórico salvo. Exclui rascunhos, instruções do sistema, espaço de trabalho e definições de ferramentas.</value></data>
   <data name="Last" xml:space="preserve"><value>Última estimativa de entrada do Scroll · {0:N0} tokens</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>Salvar resultado completo</value></data>
 </root>

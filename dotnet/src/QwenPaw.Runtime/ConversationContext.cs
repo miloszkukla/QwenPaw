@@ -1,4 +1,5 @@
 using QwenPaw.Core;
+using QwenPaw.Scroll;
 
 namespace QwenPaw.Runtime;
 
@@ -12,9 +13,10 @@ public static class ConversationContext
         var tail = new List<ChatMessage>();
         long remaining = characterBudget - instructions.Length - context.Length;
         bool haveRequest = false;
-        foreach (var (_, message) in newestFirst)
+        foreach (var (_, raw) in newestFirst)
         {
             token.ThrowIfCancellationRequested();
+            var message = ScrollContextManager.WithoutLongResult(raw);
             if (message.IsPartial || message.Role == Role.System || message.ContextTag == "scroll_memory") continue;
             remaining -= 8 + (long)message.Text.Length + (message.Reasoning?.Length ?? 0) +
                 (message.ToolCalls?.Sum(c => (long)c.Arguments.Length) ?? 0) +
@@ -53,7 +55,7 @@ public static class ConversationContext
             while (end < history.Count && history[end] is { Role: Role.Tool, IsPartial: false } tool
                 && tool.ToolCallId is { } id && expected.Remove(id)) end++;
             if (expected.Count != 0 || end - index != calls.Length + 1) continue;
-            for (; index < end; index++) turns[^1].Add(history[index]);
+            for (; index < end; index++) turns[^1].Add(ScrollContextManager.WithoutLongResult(history[index]));
             index--;
         }
 

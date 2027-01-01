@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>Indeks dan ringkasan · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>Perkiraan riwayat tersimpan tanpa draf, instruksi sistem, ruang kerja, dan definisi alat.</value></data>
   <data name="Last" xml:space="preserve"><value>Perkiraan input Scroll terakhir · {0:N0} token</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>Simpan hasil lengkap</value></data>
 </root>

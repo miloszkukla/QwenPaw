@@ -10,7 +10,7 @@ public sealed record ScrollOptions(
     bool GenerateSummaries = true, double SummaryTimeoutSeconds = 300,
     int ToolPreviewBytes = 50_000, int RecallPageBytes = 12_000, bool AllowCrossAgentRecall = false,
     string? SummaryProviderId = null, bool EnableHistoryQueries = false, int HistoryRetentionDays = 0,
-    bool PruneToolResults = true)
+    bool PruneToolResults = true, bool KeepLongToolResults = false)
 {
     public static ScrollOptions Load(IPawStore store, string agentId) =>
         Saved(store, agentId) ?? new();
@@ -212,7 +212,7 @@ public sealed partial class ScrollContextManager
         var system = new ChatMessage(Role.System, instructions);
         var overhead = _counter.Count(system) + tools.Sum(tool =>
             8L + _counter.Count(tool.Name) + _counter.Count(tool.Description) + _counter.Count(tool.Schema));
-        var tail = rows.Select(Project).ToList();
+        var tail = rows.Select(row => Project(row, size)).ToList();
         int foldedBefore = 0, evicted = 0, foldedAfter = 0, activeFolded = 0, thinkingFolded = 0;
         ChatMessage? banner = BuildBanner(size);
         int Total() => (int)Math.Min(int.MaxValue,
@@ -441,12 +441,14 @@ public sealed partial class ScrollContextManager
             """) { ContextTag = "scroll_memory" };
     }
 
-    private ChatMessage Project(HistoryRow row)
+    private ChatMessage Project(HistoryRow row, int size)
     {
         var msg = row.Message;
         if (_providerIds.TryGetValue(msg.Id, out var original)) msg = msg with { Id = original };
         if (State.FoldedReasoning.Contains(row.Seq)) msg = msg with { Reasoning = null };
         if (State.Folded.Contains(row.Seq)) return Stub(msg, row.Seq);
+        if (msg is { Role: Role.Tool, ContextTag: LongToolResult })
+            return PreviewLongResult(msg, size, row.Seq);
         if (msg is { Role: Role.Tool, ToolCallId.Length: > 0 } &&
             State.DecisionLimits.TryGetValue(row.Seq, out int limit))
             return msg with { Text = DecisionClient.Preview(msg.Text, limit, Pointer(msg, row.Seq)), ContextTag = "decision_compacted" };

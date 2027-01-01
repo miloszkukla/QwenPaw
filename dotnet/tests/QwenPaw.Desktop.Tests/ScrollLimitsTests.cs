@@ -22,6 +22,9 @@ public sealed partial class WindowTests
             var dialog = Assert.Single(window.OwnedWindows.OfType<Window>());
             var preview = Element<TextBox>(dialog, "ToolPreviewBytes");
             Assert.Equal("1200", preview.Text);
+            var retain = Element<CheckBox>(dialog, "KeepLongToolResults");
+            Assert.False(retain.IsChecked);
+            retain.IsChecked = true;
             Element<CheckBox>(dialog, "PruneToolResults").IsChecked = false;
             Assert.False(preview.IsEnabled);
             Element<TextBox>(dialog, "RecallPageBytes").Text = "511";
@@ -31,7 +34,7 @@ public sealed partial class WindowTests
             Assert.Equal(original, ScrollOptions.Load(host.Store, "default"));
             Element<TextBox>(dialog, "RecallPageBytes").Text = "4800";
             Press(Named(dialog, "Save limits")!);
-            var expected = original with { PruneToolResults = false, SummaryTimeoutSeconds = 42.25, RecallPageBytes = 4800 };
+            var expected = original with { PruneToolResults = false, SummaryTimeoutSeconds = 42.25, RecallPageBytes = 4800, KeepLongToolResults = true };
             await UntilAsync(() => ScrollOptions.Load(host.Store, "default") == expected);
         });
     }

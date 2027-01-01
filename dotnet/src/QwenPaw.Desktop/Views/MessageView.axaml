@@ -48,9 +48,14 @@
         </Grid>
         <Expander Header="{Binding ToolLabel}" IsVisible="{Binding IsTool}" Margin="42,0,0,0"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-            <ScrollViewer MaxHeight="320">
-                <SelectableTextBlock Text="{Binding Content}" Classes="code" />
-            </ScrollViewer>
+            <StackPanel Spacing="8">
+                <Button Command="{Binding Shell.SaveToolResultCommand}" CommandParameter="{Binding .}"
+                        IsVisible="{Binding LongToolResult}" Content="{DynamicResource Loc.ContextUsage.SaveToolResult}"
+                        AutomationProperties.AutomationId="SaveToolResult" />
+                <ScrollViewer MaxHeight="320">
+                    <SelectableTextBlock Text="{Binding ToolPreview}" Classes="code" />
+                </ScrollViewer>
+            </StackPanel>
         </Expander>
         <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="2" IsVisible="{Binding !IsTool}">
             <Button Classes="icon" Command="{Binding Shell.CopyCommand}" CommandParameter="{Binding .}"

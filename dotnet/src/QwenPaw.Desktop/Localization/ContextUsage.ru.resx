@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>Индекс и сводка · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>Оценка сохранённой истории без черновиков, системных инструкций, рабочей области и описаний инструментов.</value></data>
   <data name="Last" xml:space="preserve"><value>Последняя оценка ввода Scroll · {0:N0} токенов</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>Сохранить весь результат</value></data>
 </root>

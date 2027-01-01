@@ -514,6 +514,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         if (review?.Blocked == true) return Denied(review.Message ?? "Blocked by policy.");
                         bool requiresApproval = binding.Definition.RequiresApproval || call.Name == "execute_shell_command";
                         string? caution = review?.Message;
+                        bool keepLong = !nested && scroll != null && settings.KeepLongToolResults && options.Interactive &&
+                            options.OnlyShellCommand == null && (allowed == null || options.SelectedToolsOnly) &&
+                            memory == null && workspace != null && binding.Execute == workspace.ExecuteAsync &&
+                            call.Name is "read_file" or "execute_shell_command" &&
+                            chat is { Channel: "console", Source: "chat", UserId: "local" };
                         if (review != null && decisions?.Options.ReviewEnabled == true)
                         {
                             run.Update(s => s with { Status = $"Reviewing {call.Name}…" });
@@ -530,9 +535,13 @@ public sealed partial class PawRuntime : IAsyncDisposable
                             if (review != null && call.Name == "execute_shell_command" && PrepareShell != null &&
                                 await PrepareShell(chat, stop).ConfigureAwait(false) is { } prepared)
                             {
+                                keepLong = false;
                                 binding = binding with { Execute = prepared.Execute };
                                 caution = (caution == null ? "" : caution + "\n") + prepared.Warning;
                             }
+                            if (keepLong)
+                                caution = (caution == null ? "" : caution + "\n") +
+                                    "Scroll can keep up to 1,000,000 characters of this result in the chat or background task.";
                             var approval = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
                                 agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), caution);
                             if (!await run.AskAsync(approval, _store.SaveRun, stop).ConfigureAwait(false))
@@ -542,6 +551,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         // The owner can change a grant from another window or process during review.
                         if ((requiresApproval || decisions != null) && ToolRestriction(chat, call.Name, nested) is { } changed)
                             return Denied(changed);
+                        if (keepLong) binding = RetainOutput(binding, workspace!, chat);
                         run.Update(s => s with { Status = $"Running {call.Name}" });
                         try
                         {
@@ -587,7 +597,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     savedTools.Add(message.Id);
                     run.Update(s => s with { Status = null, Messages = s.Messages + 1 });
                     if (halt != null) throw new InvalidOperationException(halt);
-                    return message;
+                    return scroll?.PreviewLongResult(message, activeProvider.ContextSize) ?? message;
                 }
                 finally
                 {

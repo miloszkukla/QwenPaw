@@ -414,6 +414,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
         scroll timeout <seconds>                  Total summary budget, greater than 0 through 3600
         scroll preview on|off|<bytes>             Tool preview limit from 512 to 4000000 UTF-8 bytes
+        scroll long-results on|off               Keep longer local file and shell results in the transcript
         scroll page <bytes>                       Recall response size from 512 to 100000 UTF-8 bytes
         decision show | clear | configure <loopback-url> <model> [--key-variable NAME]
         decision install | managed | test                       Download Piccolo, select it or run a synthetic review

@@ -25,7 +25,7 @@ public sealed partial class ScrollContextManager
         foreach (var row in LiveRows(token))
         {
             token.ThrowIfCancellationRequested();
-            var message = Project(row);
+            var message = Project(row, provider.ContextSize);
             int tokens = _counter.Count(message);
             switch (message.Role)
             {

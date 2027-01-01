@@ -32,6 +32,8 @@ public interface IWorkspace
     IReadOnlyList<ToolDefinition> Tools { get; }
     ToolReview Review(ToolCall call) => new();
     Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default);
+    Task<ChatMessage> ExecuteForScrollAsync(ToolCall call, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(call, cancellationToken);
     Task<string> BuildContextAsync(string query, CancellationToken cancellationToken = default);
 }
 

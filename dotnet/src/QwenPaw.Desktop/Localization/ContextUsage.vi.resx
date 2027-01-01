@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>Chỉ mục và tóm tắt · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>Ước tính cho lịch sử đã lưu, không gồm bản nháp, chỉ dẫn hệ thống, không gian làm việc và định nghĩa công cụ.</value></data>
   <data name="Last" xml:space="preserve"><value>Ước tính đầu vào Scroll gần nhất · {0:N0} token</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>Lưu toàn bộ kết quả</value></data>
 </root>

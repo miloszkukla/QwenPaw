@@ -8,6 +8,14 @@ Use `Tools` to advertise functions. The host must authorize the precise call and
 
 Shell execution requires explicit opt-in. It starts with a minimal environment, redirects input and output, defaults to 60 seconds and accepts at most 120 seconds. The ordinary host shell can reach files and network resources outside the workspace. Leave it disabled for remote or untrusted sessions.
 
+## Scroll capture
+
+After applying the same approval checks, the host can opt into `ExecuteForScrollAsync(ToolCall call, CancellationToken cancellationToken = default)`. It returns a `Task<ChatMessage>` with the original tool identity. Only `read_file` and `execute_shell_command` receive the larger limit of 1,000,000 UTF-16 code units, including headers and truncation markers. Other tools use `ExecuteAsync`. Keep calls with private shell variables on `ExecuteWithVariablesAsync` for their existing redaction and smaller limits.
+
+- File reads review the entire guarded text file before selecting the requested one-based inclusive line range. An oversized result includes a truncation notice, even for one long line. When the next complete line fits in a later call, the notice gives its original `start_line`.
+- Standard output and standard error drain concurrently. Each retains at most 1,000,000 code units before the two share one final output budget. Each clipped stream has its own marker. A credential finding in either capture, in the overlapping checks on overflow, or in the combined response withholds the entire result. These pattern checks cannot identify every secret.
+- Clipping preserves complete Unicode text elements. The host owns archival, preview and recall. This method creates no sidecar files and grants no additional access. Existing path, file size, isolation and timeout checks apply.
+
 ## Tool guard
 
 Only the trusted host constructs the policy. Each service takes a copy of the supplied rules. Recreate the service to apply changes. All added rules restrict the built-in policy. They cannot enable a tool, remove an approval or make a private path public.
@@ -44,4 +52,4 @@ Each approved isolated command sees a read-only snapshot of permitted files unde
 
 ## Bounds
 
-The file layer rejects traversal, absolute paths, hidden entries, links, private state and common credential filenames. Linux additionally pins parent directories through procfs and rejects multiply linked or nonregular files with statx. Other platforms use managed path and reparse-point checks. Do not share roots with untrusted writers. The 32 MiB transfer limit, 8 MiB text limit, 2 MiB per file for directory grep and 50,000-character tool result cap keep resource use predictable.
+The file layer rejects traversal, absolute paths, hidden entries, links, private state and common credential filenames. Linux additionally pins parent directories through procfs and rejects multiply linked or nonregular files with statx. Other platforms use managed path and reparse-point checks. Do not share roots with untrusted writers. The 32 MiB transfer limit, 8 MiB text limit, 2 MiB per file for directory grep and default 50,000-character tool result cap keep resource use predictable.

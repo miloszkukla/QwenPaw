@@ -72,10 +72,14 @@ public sealed partial class WorkspaceService
     public Task<ChatMessage> ExecuteAsync(ToolCall call, CancellationToken cancellationToken = default) =>
         ExecuteWithVariablesAsync(call, null, cancellationToken);
 
-    public async Task<ChatMessage> ExecuteWithVariablesAsync(ToolCall call, ShellVariables? variables,
+    public Task<ChatMessage> ExecuteWithVariablesAsync(ToolCall call, ShellVariables? variables,
+        CancellationToken cancellationToken) => ExecuteCoreAsync(call, variables, false, cancellationToken);
+
+    private async Task<ChatMessage> ExecuteCoreAsync(ToolCall call, ShellVariables? variables, bool forScroll,
         CancellationToken cancellationToken)
     {
-        ChatMessage Result(string text, bool error = false) => new(Role.Tool, Clip(text, MaxToolChars),
+        int limit = forScroll ? MaxScrollChars : MaxToolChars;
+        ChatMessage Result(string text, bool error = false) => new(Role.Tool, Clip(text, limit),
             ToolCallId: call.Id, ToolName: call.Name, IsError: error);
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -109,7 +113,7 @@ public sealed partial class WorkspaceService
             {
                 case "read_file":
                     return Result(await Task.Run(() => ReadLines(Required("file_path"), Integer("start_line") ?? 1,
-                        Integer("end_line"), cancellationToken), cancellationToken).ConfigureAwait(false));
+                        Integer("end_line"), cancellationToken, forScroll), cancellationToken).ConfigureAwait(false));
                 case "write_file":
                     await WriteTextAsync(Required("file_path"), Required("content"), cancellationToken).ConfigureAwait(false);
                     return Result("File written.");
@@ -153,7 +157,7 @@ public sealed partial class WorkspaceService
                     return Result(UserTimeZone.Describe(DateTimeOffset.UtcNow, zone));
                 case "execute_shell_command":
                     var result = await ShellAsync(Required("command"), Optional("cwd") ?? ".", Number("timeout", 60),
-                        variables, cancellationToken).ConfigureAwait(false);
+                        variables, cancellationToken, forScroll).ConfigureAwait(false);
                     return Result(result.Text, result.Error);
                 default:
                     return Result("Unknown workspace tool.", true);

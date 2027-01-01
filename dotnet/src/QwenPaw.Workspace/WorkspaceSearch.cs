@@ -146,8 +146,9 @@ public sealed partial class WorkspaceService
         return hits == 0 ? "No matches found." : output.ToString().TrimEnd();
     }
 
-    private string ReadLines(string path, int start, int? end, CancellationToken token)
+    private string ReadLines(string path, int start, int? end, CancellationToken token, bool forScroll)
     {
+        if (forScroll) return ReadScrollLines(path, start, end, token);
         var lines = WorkspaceText.Lines(ReadText(path, token)).Split('\n');
         start = Math.Max(1, start);
         int last = Math.Min(end ?? lines.Length, lines.Length);

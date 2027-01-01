@@ -410,6 +410,7 @@ public sealed partial class Program
             [] => current,
             [var value] => current with { Enabled = On(value) },
             ["summaries", var value] => current with { GenerateSummaries = On(value) },
+            ["long-results", var value] => current with { KeepLongToolResults = On(value) },
             ["preview", "on" or "off"] => current with { PruneToolResults = On(args[1]) },
             ["preview", var bytes] => current with
             {

@@ -7,7 +7,7 @@ namespace QwenPaw.Workspace;
 public sealed partial class WorkspaceService
 {
     private async Task<(string Text, bool Error)> ShellAsync(string command, string cwd,
-        double timeout, ShellVariables? variables, CancellationToken token)
+        double timeout, ShellVariables? variables, CancellationToken token, bool forScroll)
     {
         if (!allowShell)
             throw new UnauthorizedAccessException("Shell commands are disabled.");
@@ -36,7 +36,7 @@ public sealed partial class WorkspaceService
                 if (input != null) info.ArgumentList.Remove("--clearenv");
                 variables.ApplyTo(info);
             }
-            return await RunProcessAsync(info, deadline.Token, variables).ConfigureAwait(false);
+            return await RunProcessAsync(info, deadline.Token, variables, forScroll).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
@@ -79,15 +79,16 @@ public sealed partial class WorkspaceService
     }
 
     private static async Task<(string Text, bool Error)> RunProcessAsync(ProcessStartInfo info, CancellationToken token,
-        ShellVariables? variables = null)
+        ShellVariables? variables = null, bool forScroll = false)
     {
         token.ThrowIfCancellationRequested();
         using var process = Process.Start(info) ?? throw new IOException("The host shell did not start.");
         process.StandardInput.Close();
-        var stdout = DrainAsync(process.StandardOutput, token);
-        var stderr = DrainAsync(process.StandardError, token);
         try
         {
+            if (forScroll && variables == null) return await CaptureScrollAsync(process, token).ConfigureAwait(false);
+            var stdout = DrainAsync(process.StandardOutput, token);
+            var stderr = DrainAsync(process.StandardError, token);
             await Task.WhenAll(process.WaitForExitAsync(token), stdout, stderr).ConfigureAwait(false);
             string text = await stdout.ConfigureAwait(false);
             string errors = await stderr.ConfigureAwait(false);

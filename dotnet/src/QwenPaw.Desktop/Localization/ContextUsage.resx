@@ -18,4 +18,5 @@
   <data name="Archive" xml:space="preserve"><value>Index and summary · {0:N0}</value></data>
   <data name="Scope" xml:space="preserve"><value>Estimate for saved history. Excludes drafts, system instructions, workspace and tool definitions.</value></data>
   <data name="Last" xml:space="preserve"><value>Last Scroll input estimate · {0:N0} tokens</value></data>
+  <data name="SaveToolResult" xml:space="preserve"><value>Save full result</value></data>
 </root>

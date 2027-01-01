@@ -53,6 +53,15 @@ Choose **Models → Context → Scroll limits** or use these CLI settings for th
 
 The history renderer keeps room for its own cursor. A permitted recall page can be longer than the ordinary tool preview so the model can still read later pages. Tool previews leave original text untouched. Disabling them can make an active turn exceed the model context budget. Independent decision previews and pressure folding still apply. The model checks the current agent’s history permissions before each recall call, including an outstanding continuation.
 
+## Retain longer local results
+
+Run `qwenpaw scroll long-results on` or select **Keep longer file and command results in chat history** under **Models → Context → Scroll limits**. Use `off` to stop extending new results. The preference is per agent and defaults to off. This setting can increase the size and sensitivity of your profile, chat exports and backups.
+
+- With Scroll and `recall_history` available, a direct `read_file` or approved `execute_shell_command` in a local interactive conversation can retain up to 1,000,000 UTF-16 code units. A requested file range still limits the read. The workspace checks for credentials and marks output truncated beyond the capture limit. Commands with private shell variables, batch children, noninteractive turns and workspaces attached to external memory keep their normal limits.
+- Foreground results go into the existing SQLite tool row. Moving a command to the background stores the result in its owned task. No recovery step opens a file from a path in a model response. Native migration preserves available upstream previews. It does not follow paths in legacy truncation notices, which can refer to unrelated files.
+- Extended text over 24,000 UTF-8 bytes always gets a recovery pointer. Its preview uses the smaller of the agent's preview limit and one quarter of the model's context size in bytes, bounded to 512–24,000 bytes. Turning off ordinary pruning leaves this limit in place. Chat modes without Scroll use a short omission notice for extended results.
+- Expand a long result in the desktop transcript to save the captured text. Use `recall_tool` for the original bytes of the captured text after replacing or removing the source. Normal history scope and retention limits apply.
+
 ## Recover the original evidence
 
 In the desktop context panel, use **Range** for an indexed sequence such as `12–18`, **Tool** for a call ID, **Sessions** for past conversations and **Search** for keywords. These reads run off the UI thread and can be cancelled. The CLI examples use a chat ID from `qwenpaw chats list`.
