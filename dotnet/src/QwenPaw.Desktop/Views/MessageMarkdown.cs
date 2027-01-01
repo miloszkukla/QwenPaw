@@ -84,7 +84,7 @@ public sealed class MessageMarkdown : ContentControl
         return panel;
     }
 
-    private static SelectableTextBlock Plain(string text) => new()
+    private static QuoteText Plain(string text) => new()
     {
         Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 24, FontSize = 15
     };
@@ -154,7 +154,7 @@ public sealed class MessageMarkdown : ContentControl
 
     private static SelectableTextBlock Paragraph(LeafBlock leaf, ContainerInline inline)
     {
-        var paragraph = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 15, LineHeight = 24,
+        var paragraph = new QuoteText { TextWrapping = TextWrapping.Wrap, FontSize = 15, LineHeight = 24,
             Inlines = new InlineCollection() };
         if (leaf is HeadingBlock heading)
         {
@@ -230,7 +230,7 @@ public sealed class MessageMarkdown : ContentControl
             Classes = { "snippet" },
             Child = new StackPanel
             {
-                Spacing = 6, Children = { header, new SelectableTextBlock { Classes = { "code" }, Text = content } }
+                Spacing = 6, Children = { header, new QuoteText { Classes = { "code" }, Text = content } }
             }
         };
     }

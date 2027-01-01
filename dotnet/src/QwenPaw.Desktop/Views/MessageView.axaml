@@ -35,6 +35,16 @@
                     <SelectableTextBlock Text="{Binding Calls}" Classes="code" />
                 </Expander>
             </StackPanel>
+            <Canvas Grid.Column="1" x:Name="QuoteLayer">
+                <Button x:Name="QuoteAction" Classes="primary" IsVisible="False" Click="QuoteFollowUp"
+                        AutomationProperties.AutomationId="QuoteToFollowUp" AutomationProperties.AcceleratorKey="Alt+Shift+Q"
+                        AutomationProperties.Name="{DynamicResource Loc.Quote.FollowUp}" ToolTip.Tip="Alt+Shift+Q">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <LucideIcon Kind="Quote" Size="16" />
+                        <TextBlock Text="{DynamicResource Loc.Quote.FollowUp}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Button>
+            </Canvas>
         </Grid>
         <Expander Header="{Binding ToolLabel}" IsVisible="{Binding IsTool}" Margin="42,0,0,0"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
