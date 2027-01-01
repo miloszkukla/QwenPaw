@@ -51,13 +51,23 @@ public sealed partial class SkillMarket
         private int files;
         private bool retried;
 
-        internal SkillScanReport Report() => new(findings, files);
+        internal SkillScanReport Report()
+        {
+            // A final rule with no matches never enters the match loop.
+            CheckDeadline();
+            return new(findings, files);
+        }
 
-        private void Check()
+        private void CheckDeadline()
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (timer.Elapsed > TimeSpan.FromSeconds(15))
                 throw new InvalidDataException("The package exceeded the inspection time limit.");
+        }
+
+        private void Check()
+        {
+            CheckDeadline();
             if (findings.Count >= MaxFindings)
                 throw new InvalidDataException("The package exceeded the limit of 256 scanner findings.");
         }

@@ -13,7 +13,18 @@ internal sealed record SkillSignature(
     // Keep short skill previews cheap in a fresh CLI process. For large documents
     // amortize compilation across scans without changing the pattern or its deadline.
     private readonly Lazy<Regex> _large = new(() =>
-        new Regex(Pattern.ToString(), Pattern.Options | RegexOptions.Compiled, Pattern.MatchTimeout));
+    {
+        var regex = new Regex(Pattern.ToString(), Pattern.Options | RegexOptions.Compiled, Pattern.MatchTimeout);
+        // The compiled runner is JIT-compiled on first use. Empty input can skip that work.
+        // Prime it with fixed, public text before timing any untrusted document.
+        const string sample = "# Instructions\nRead the document and give the user a short summary of the key points.\n";
+        try { _ = regex.EnumerateMatches(sample.AsSpan()).MoveNext(); }
+        catch (RegexMatchTimeoutException)
+        {
+            // Only the sample timed out. Never cache that failure or skip the actual scan.
+        }
+        return regex;
+    });
 
     internal Regex ForLength(int length) => length < 32 * 1024 ? Pattern : _large.Value;
 
