@@ -49,6 +49,7 @@ public sealed partial class SkillMarket
         private readonly List<SkillFinding> findings = [];
         private readonly Stopwatch timer = Stopwatch.StartNew();
         private int files;
+        private bool retried;
 
         internal SkillScanReport Report() => new(findings, files);
 
@@ -204,10 +205,11 @@ public sealed partial class SkillMarket
 
         private void Match(SkillSignature rule, string file, string text, int line)
         {
+            int firstLine = line, firstFinding = findings.Count;
             try
             {
                 int cursor = 0, last = -1;
-                foreach (var match in rule.Pattern.EnumerateMatches(text.AsSpan()))
+                foreach (var match in rule.ForLength(text.Length).EnumerateMatches(text.AsSpan()))
                 {
                     Check();
                     line += text.AsSpan(cursor, match.Index - cursor).Count('\n');
@@ -225,9 +227,18 @@ public sealed partial class SkillMarket
                     findings.Add(new(rule.Id, rule.Severity, rule.Category, file, line, rule.Message, rule.Remediation));
                 }
             }
+            catch (RegexMatchTimeoutException) when (!retried)
+            {
+                // A cold runner or scheduler pause can consume the wall-clock timeout.
+                // Restart the full rule once per package, within the original scan budget.
+                retried = true;
+                findings.RemoveRange(firstFinding, findings.Count - firstFinding);
+                Check();
+                Match(rule, file, text, firstLine);
+            }
             catch (RegexMatchTimeoutException)
             {
-                throw new InvalidDataException("A skill signature exceeded the inspection time limit.");
+                throw new InvalidDataException($"Skill signature {rule.Id} exceeded the inspection time limit.");
             }
         }
     }

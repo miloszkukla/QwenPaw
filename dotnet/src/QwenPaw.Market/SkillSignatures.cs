@@ -10,6 +10,13 @@ internal sealed record SkillSignature(
 {
     internal static readonly SkillSignature[] All = Load().ToArray();
 
+    // Keep short skill previews cheap in a fresh CLI process. For large documents
+    // amortize compilation across scans without changing the pattern or its deadline.
+    private readonly Lazy<Regex> _large = new(() =>
+        new Regex(Pattern.ToString(), Pattern.Options | RegexOptions.Compiled, Pattern.MatchTimeout));
+
+    internal Regex ForLength(int length) => length < 32 * 1024 ? Pattern : _large.Value;
+
     private static IEnumerable<SkillSignature> Load()
     {
         var assembly = typeof(SkillSignature).Assembly;
