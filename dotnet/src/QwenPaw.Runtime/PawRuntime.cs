@@ -223,6 +223,12 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 }
                 var fallback = chat.ProviderId == null && options?.Advice == null && options?.SelectedToolsOnly != true
                     ? providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id) : null;
+                // Dedicated workflows and paired devices bind to their own reviewed model profiles.
+                if (workflow == null && mobile == null && options?.Advice == null)
+                {
+                    provider = ChatReasoning.Resolve(chat, provider);
+                    if (fallback != null) fallback = ChatReasoning.Resolve(chat, fallback);
+                }
                 Recover(chatId);
                 if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())
                 {

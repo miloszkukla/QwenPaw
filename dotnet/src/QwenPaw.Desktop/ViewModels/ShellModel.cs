@@ -18,6 +18,7 @@ public interface IWindowActions
     Task<string[]?> ChooseToolsAsync(IReadOnlyList<ToolDefinition> choices, string[] selected, CancellationToken token);
     Task<Attachment?> CaptureScreenAsync(string model, Func<bool> current, CancellationToken token);
     Task<string?> DictateAsync(VoiceProfile profile, Func<bool> current, CancellationToken token);
+    Task<string?> ChooseReasoningAsync(ProviderProfile profile, string? effort, CancellationToken token);
     Task<string?> PickAudioAsync();
     Task<bool> SaveAsync(string name, string text);
     Task ShowReceivedAsync(IReadOnlyList<ReceivedFile> files, Func<ReceivedFile, Task<byte[]>> read,
@@ -237,6 +238,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         if (BrowsingHistory && (newValue?.Id != oldValue?.Id || newValue?.Archived != oldValue?.Archived))
             ShowHistory(null);
         Changed(nameof(ImportedDialogue), nameof(ToolLabel), nameof(ToolHint), nameof(HasProviderOverride), nameof(ModelPickerHeading));
+        Changed(nameof(HasReasoningChoice), nameof(ReasoningLabel));
         if (oldValue?.Id != newValue?.Id || newValue?.Archived == true) Computer?.Stop();
         if (newValue == null || _tab?.BindTools(newValue).Count == 0) StopChrome();
     }
@@ -267,6 +269,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         if (Chat != null) Chat = Host.Store.GetChat(Chat.Id);
         if (Chat?.AgentId != Agent.Id && Chat != null) Chat = null;
         Provider = Host.Provider(Chat?.ProviderId ?? Agent.ProviderId);
+        Changed(nameof(HasReasoningChoice), nameof(ReasoningLabel));
         UpdateSidebar();
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(LocalConversation), nameof(HasReceived),

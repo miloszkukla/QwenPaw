@@ -18,6 +18,8 @@ The model sees a bounded directory. When it exceeds its budget, Scroll shows the
 
 The summary model receives bounded, redacted excerpts in chronological order. Each long request, reply, tool call and result keeps both ends when space permits. Tool results carry a separate success or error flag. On small models, Scroll reserves up to a third of the evidence budget for replies and tool activity. Exact text remains in the archive. A reasoning omission is recorded only after a successful recount shows a smaller model input.
 
+Automatic and manual summaries use the conversation’s selected model and reasoning preference unless a separate summary profile is set. When the selected transport and model support `off` or `none`, Scroll requests direct answers for the summary. The next normal turn keeps the conversation’s effort.
+
 An attachment-only turn contributes its file name and media type to the summary evidence and structured search. Neither operation reads binary content as text. Use an exact tool replay to recover available tool attachments.
 
 ## Choose the agent's prompt language

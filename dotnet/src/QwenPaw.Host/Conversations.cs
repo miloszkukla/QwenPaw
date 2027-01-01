@@ -92,7 +92,7 @@ public sealed partial class PawHost
                     "/autopilot   /ralph   /ultraqa   /ultrawork   /team  (optional workflows)\n" +
                     "/advisor <task>   /advisor on|off|status|transcript   /checkpoint\n" +
                     "/new   /clear   /dump_history   /load_history   /auto_memory_status   /proactive on|off|status|minutes\n" +
-                    "/status   /model [list|reset|info|provider]   /skills   /tools   /approval   /stop\n" +
+                    "/status   /model [list|reset|info|provider]   /model reasoning [effort|reset]   /skills   /tools   /approval   /stop\n" +
                     "/[skill] for details   /[skill] <task> to run   // for a literal slash";
             case "/proactive":
                 return ProactiveCommand(chat, argument);

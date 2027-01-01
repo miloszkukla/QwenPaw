@@ -124,6 +124,25 @@ public sealed class ProfileCommandTests : IDisposable
         Assert.Equal("shell", shell.GetProperty("availability").GetString());
     }
 
+    [Fact]
+    public async Task ReopenedChatsKeepTheCodexEffortSeparateFromTheProviderDefault()
+    {
+        string id;
+        await using (var host = new PawHost(Profile)) id = host.CreateChat("default", providerId: "codex").Id;
+        var chosen = await CliAsync("chats", "reasoning", id, "high");
+        Assert.Equal("codex", chosen.GetProperty("provider_id").GetString());
+        Assert.Equal("high", chosen.GetProperty("effort").GetString());
+        var persisted = await CliAsync("chats", "reasoning", id);
+        Assert.Equal("high", persisted.GetProperty("effective_effort").GetString());
+        var reset = await CliAsync("chats", "reasoning", id, "--default");
+        Assert.Equal(JsonValueKind.Null, reset.GetProperty("effort").ValueKind);
+        Assert.Equal("max", reset.GetProperty("effective_effort").GetString());
+        await using var saved = new PawHost(Profile);
+        Assert.Equal("codex", saved.Chat(id).ProviderId);
+        Assert.Null(saved.Chat(id).ReasoningPreferences);
+        Assert.Empty(saved.Store.Runs());
+    }
+
     private async Task<JsonElement> CliAsync(params string[] args)
     {
         var host = Path.GetFullPath(OperatingSystem.IsWindows() ? "../../../dotnet.exe" : "../../../dotnet",

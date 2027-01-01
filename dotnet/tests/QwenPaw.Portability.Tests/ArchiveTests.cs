@@ -20,6 +20,23 @@ public sealed class ArchiveTests : IDisposable
     private string Target => Path.Combine(_root, "restored");
     private static string Workspace(string root) => Path.Combine(root, "workspaces", Folder);
 
+    [Fact]
+    public void ReviewedProfileRestoresTheReasoningPreferenceWithoutChangingTheProvider()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var source = Create();
+        var model = Assert.Single(source.Providers());
+        var chat = Assert.Single(source.Chats("agent"));
+        var changed = source.SetChatReasoning(chat, model, "high");
+        var artifact = ProfileArchive.Export(Source, Archive, token);
+        ProfileArchive.Restore(Archive, Target, artifact.Sha256, token);
+        using var copy = new PawStore(Target);
+        var restored = Assert.Single(copy.Chats("agent"));
+        Assert.Equal(changed, restored);
+        Assert.Equal("high", ChatReasoning.Resolve(restored, model).ReasoningEffort);
+        Assert.Null(Assert.Single(copy.Providers()).ReasoningEffort);
+    }
+
     private PawStore Create()
     {
         var store = new PawStore(Source);

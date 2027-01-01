@@ -73,7 +73,10 @@ internal sealed record NativeState(string[] Agents, int Chats, int Jobs, Applica
             providers.Add(agent.ProviderId);
             if (agent.FallbackProviderId != null) providers.Add(agent.FallbackProviderId);
             foreach (var chat in history)
+            {
+                ChatReasoning.Validate(chat);
                 if (chat.ProviderId != null) providers.Add(chat.ProviderId);
+            }
             if (restrict)
             {
                 store.SaveAgent(agent with

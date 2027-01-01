@@ -129,9 +129,24 @@ public sealed partial class PawHost
         {
             case "/model":
                 if (argument is "help" or "-h")
-                    return "/model · /model list · /model info [provider] · /model provider[:model] · /model reset";
+                    return "/model · /model list · /model info [provider] · /model provider[:model] · /model reset · /model reasoning [effort|reset]";
                 if (argument == "list")
                     return string.Join('\n', Store.Providers().Select(p => $"{p.Id}:{p.Model} · {p.Name}"));
+                if (argument == "reasoning" || argument?.StartsWith("reasoning ", StringComparison.Ordinal) == true)
+                {
+                    var target = LocalChat(chat);
+                    var provider = Provider(target.ProviderId ?? agent.ProviderId);
+                    if (argument != "reasoning")
+                    {
+                        var effort = argument[10..].Trim();
+                        target = Runtime.SetChatReasoning(target, provider, effort == "reset" ? null : effort);
+                    }
+                    var preference = ConversationReasoning.Describe(target, provider);
+                    var choices = preference.Options.Count == 0 ? "No selectable efforts" :
+                        "Options · " + string.Join(", ", preference.Options) + ", reset";
+                    return $"{provider.Id}:{provider.Model} · reasoning {preference.EffectiveEffort ?? "default"}" +
+                        (preference.Effort == null ? " (inherited)" : "") + "\n" + choices;
+                }
                 if (argument?.StartsWith("info ", StringComparison.Ordinal) == true)
                     selected = Provider(argument[5..].Trim());
                 else if (argument is not (null or "info"))

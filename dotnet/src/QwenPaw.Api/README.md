@@ -27,6 +27,7 @@ The response carries `X-QwenPaw-Chat-Id` and `X-QwenPaw-Run-Id`. Each server-sen
 | --- | --- |
 | `agents`, `models` | List and edit native agents, inspect configured models, select an active model. Configure credentials, remote URLs and shell access in the host. |
 | `chats` | Create, resolve, search, update, archive, fork, delete, choose a model, read status, page messages, retrieve user prompts and start or list runs. |
+| `chats/{id}/reasoning` | GET the selected model, saved and effective effort and options. PUT exactly `provider_id`, `model` and `effort` on an idle conversation. A null effort restores this model’s default. |
 | `chats/{id}/context`, `recall`, `compact` | Inspect Scroll context, recall history in the selected agent and summarize a conversation. History retains raw Scroll markers. Displayed replies omit them. |
 | `console/chat`, `runs`, `approval` | Send text or inline base64 files, reconnect, inspect runs, stop generation, list approvals and approve or deny one exact request. |
 | `workspace`, `skills`, `tools` | Browse the guarded file tree, read UTF-8 byte ranges, download files, use If-Match for edits, edit Markdown and memory, search notes, review skills and toggle tools. New and changed skills require a separate enable action. |

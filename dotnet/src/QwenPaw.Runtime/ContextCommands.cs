@@ -20,8 +20,13 @@ public sealed partial class PawRuntime
         var provider = settings.SummaryProviderId is not { } id ? active :
             _store.Providers().FirstOrDefault(p => p.Id == id)
                 ?? throw new InvalidOperationException("The selected summary provider is unavailable.");
-        // Match the reserve used to fit Scroll's evidence against the selected summary model.
-        return provider with { MaxTokens = Math.Min(provider.MaxTokens, Math.Clamp(provider.ContextSize / 4, 256, 4000)) };
+        // Request a direct summary only on protocols that explicitly accept disabling reasoning.
+        var direct = ChatReasoning.Options(provider).FirstOrDefault(effort => effort is "none" or "off");
+        return provider with
+        {
+            ReasoningEffort = direct ?? provider.ReasoningEffort,
+            MaxTokens = Math.Min(provider.MaxTokens, Math.Clamp(provider.ContextSize / 4, 256, 4000))
+        };
     }
 
     // Keep room for the tool catalog and current user request on small CPU models.
@@ -70,6 +75,7 @@ public sealed partial class PawRuntime
         var chat = _store.GetChat(chatId) ?? throw new KeyNotFoundException("Chat not found.");
         var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
         var provider = _store.Providers().Single(p => p.Id == (chat.ProviderId ?? agent.ProviderId));
+        provider = ChatReasoning.Resolve(chat, provider);
         var settings = ScrollOptions.Load(_store, chat.AgentId);
         if (!agent.ToolsEnabled || !settings.Enabled || agent.DisabledTools?.Contains(RecallHistory.Definition.Name) == true)
             throw new InvalidOperationException("Enable Scroll and recall_history before compacting this chat.");

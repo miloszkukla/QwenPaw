@@ -33,6 +33,40 @@ public sealed partial class ScrollRecoveryTests
     }
 
     [Theory]
+    [InlineData(true, "model", "medium")]
+    [InlineData(false, "model", "medium")]
+    [InlineData(true, "gpt-5.2", "none")]
+    [InlineData(false, "gpt-5.2", "none")]
+    public async Task ScrollUsesTheChatProfileAndDisablesReasoningForSummariesWhenSupported(bool manual,
+        string model, string summaryEffort)
+    {
+        var selected = _provider with { Id = "chat", Model = model, ReasoningEffort = "high" };
+        _store.SaveProvider(selected);
+        var pinned = _store.SetChatProvider(_chat, selected);
+        _store.SetChatReasoning(pinned, selected, "medium");
+        Add(new(Role.User, "prior " + new string('1', 4000)));
+        Add(new(Role.Assistant, "recorded"));
+        var capture = new SummaryCapture();
+        await using var runtime = new PawRuntime(_root.FullName, _store, capture, _ => capture);
+        if (manual)
+        {
+            Add(new(Role.User, "next"));
+            await runtime.CompactAsync(_chat.Id, cancellationToken: Token);
+        }
+        else
+        {
+            var run = runtime.Start(_chat.Id, "next", options: new(Interactive: false));
+            Assert.Equal(RunState.Completed, (await run.Completion.WaitAsync(Token)).State);
+            Assert.Equal("medium", Assert.Single(capture.Requests, r => r.RefreshContext != null).Provider.ReasoningEffort);
+        }
+        var summary = Assert.Single(capture.Requests, r => r.RefreshContext == null);
+        Assert.Equal("chat", summary.Provider.Id);
+        Assert.Equal(summaryEffort, summary.Provider.ReasoningEffort);
+        Assert.Equal("high", _store.Providers().Single(p => p.Id == selected.Id).ReasoningEffort);
+        Assert.Equal("medium", ChatReasoning.Preference(_store.GetChat(_chat.Id)!, selected));
+    }
+
+    [Theory]
     [InlineData(false, 2000, 4096, 500)]
     [InlineData(true, 2000, 4096, 500)]
     [InlineData(false, 2000, 300, 300)]

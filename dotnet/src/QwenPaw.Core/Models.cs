@@ -29,7 +29,7 @@ public sealed record AgentProfile(
     bool ToolsEnabled = true, bool ShellEnabled = false, int MaxSteps = 12,
     string[]? DisabledTools = null, string? FallbackProviderId = null);
 
-public sealed record ChatSpec(
+public sealed partial record ChatSpec(
     string Id, string StorageId, string AgentId, string Name, string SessionId,
     string UserId, string Channel, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt,
     bool Pinned = false, bool Archived = false, string Source = "chat",

@@ -48,6 +48,8 @@ public interface IPawStore : IDisposable
     ChatSpec? GetChat(string id);
     void SaveChat(ChatSpec chat);
     ChatSpec SetChatProvider(ChatSpec expected, ProviderProfile? provider);
+    ChatSpec SetChatReasoning(ChatSpec expected, ProviderProfile provider, string? effort) =>
+        throw new NotSupportedException("This store does not support conversation reasoning preferences.");
     void DeleteChat(string id);
     ChatSpec Fork(string chatId, string throughMessageId, string name);
     IReadOnlyList<ChatMessage> History(string chatId);

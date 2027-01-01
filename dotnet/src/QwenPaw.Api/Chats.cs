@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using QwenPaw.Core;
+using QwenPaw.Runtime;
 using QwenPaw.Scroll;
 using QwenPaw.Storage;
 
@@ -78,6 +79,22 @@ public sealed partial class PawApi
                 body.TryGetProperty("pinned", out _) ? Bool(body, "pinned") : null,
                 body.TryGetProperty("group_id", out _), Field(body, "group_id"));
             return ChatInfo(update);
+        });
+        chats.MapGet("/{id}/reasoning", (HttpContext context, string id) =>
+        {
+            var chat = Chat(context, id);
+            return ConversationReasoning.Describe(chat, Provider(chat.ProviderId ?? Agent(context).ProviderId));
+        });
+        chats.MapPut("/{id}/reasoning", (HttpContext context, string id, JsonElement body) =>
+        {
+            var chat = Chat(context, id);
+            var provider = SelectedProvider(body);
+            if (Required(body, "model") != provider.Model || !body.TryGetProperty("effort", out _) ||
+                body.EnumerateObject().Any(p => p.Name is not ("provider_id" or "model" or "effort")) ||
+                body.EnumerateObject().Count() != 3)
+                throw new Fault(400, "Supply provider_id, model and effort once each. Use a null effort to reset.");
+            var changed = _runtime.SetChatReasoning(chat, provider, Field(body, "effort", 32));
+            return ConversationReasoning.Describe(changed, provider);
         });
         chats.MapPut("/{id}/model", (HttpContext context, string id, JsonElement body) =>
         {

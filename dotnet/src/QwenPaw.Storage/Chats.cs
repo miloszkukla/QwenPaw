@@ -85,6 +85,8 @@ public sealed partial class PawStore
                 existing.Channel != chat.Channel || existing.ParentChatId != chat.ParentChatId ||
                 existing.CreatedAt != chat.CreatedAt || existing.Source != chat.Source)
                 throw new InvalidOperationException("A chat's ownership, source and storage identity cannot change.");
+            // Metadata edits may carry a stale copy. Only SetChatReasoning changes saved preferences.
+            chat = chat with { ReasoningPreferences = existing.ReasoningPreferences };
             if (existing.ProviderId != chat.ProviderId)
                 RequireIdle(db, chat.Id);
             if (!existing.Archived && chat.Archived)
@@ -95,6 +97,8 @@ public sealed partial class PawStore
             if (chat.UpdatedAt < existing.UpdatedAt)
                 chat = chat with { UpdatedAt = existing.UpdatedAt };
         }
+        else if (chat.ReasoningPreferences != null)
+            throw new InvalidOperationException("Save the conversation before setting its reasoning preference.");
         Save(db, "chats", chat.Id, chat with
         {
             CreatedAt = chat.CreatedAt.ToUniversalTime(),

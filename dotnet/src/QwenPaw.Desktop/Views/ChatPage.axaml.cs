@@ -105,6 +105,12 @@ public partial class ChatPage : UserControl
         }
     }
 
+    private void SelectReasoning(object? sender, RoutedEventArgs e)
+    {
+        ModelPicker.Flyout?.Hide();
+        _model?.ChooseReasoningCommand.Execute(null);
+    }
+
     private void UseAgentDefault(object? sender, RoutedEventArgs e)
     {
         ModelPicker.Flyout?.Hide();

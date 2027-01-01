@@ -342,6 +342,13 @@ public sealed partial class Program
             case ["model", var id, var providerId]:
                 Json(host.Runtime.SetChatProvider(OwnedChat(id), providerId == "--default" ? null : host.Provider(providerId)));
                 return;
+            case ["reasoning", var id, .. var values] when values.Length <= 1:
+                var target = OwnedChat(id);
+                var profile = host.Provider(target.ProviderId ?? Agent.ProviderId);
+                if (values.Length > 0)
+                    target = host.Runtime.SetChatReasoning(target, profile, values[0] == "--default" ? null : values[0]);
+                Json(ConversationReasoning.Describe(target, profile));
+                return;
             case ["fork", var id, var number, .. var title]:
                 var source = OwnedChat(id);
                 var seq = long.Parse(number, CultureInfo.InvariantCulture);

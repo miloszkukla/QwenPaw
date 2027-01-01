@@ -48,6 +48,10 @@ On a CPU, a large tool catalog can take longer to process than the answer takes 
 
 Use Enter to send, Shift+Enter for another line and Escape to stop a response. Ctrl+N creates a chat, Ctrl+K focuses search, Ctrl+B toggles the sidebar and Ctrl+, opens settings. Use Command on macOS. Choose System, Light or Dark under **Settings**.
 
+Select part of an assistant reply or code block and choose **Quote to follow-up** or press Alt+Shift+Q. The selection becomes an editable Markdown quote at the end of the current draft. Escape dismisses the quote action.
+
+On supported models, open the composer’s model picker and choose **Reasoning effort**. The choice applies to this conversation’s selected provider and model. Switch models and return to restore the previous effort. **Model default** clears just that choice. You can also use `/model reasoning`, `/model reasoning medium` or `/model reasoning reset`. In the CLI, `chats reasoning <chat-id>` lists the available values. Append an effort or `--default` to change it. Custom endpoints can reject unsupported efforts.
+
 Select **Task mode → Choose tools** to see how much context the tool definitions take. The choices apply to one message and stay with its draft. Include `recall_history` if you need Scroll. Automatic workspace notes, memory capture, extensions, delegation, interactive answer prompts, visual compression and provider fallback are off for this request. Configured workspace rules, tool approvals and optional decision reviews still apply. Selecting a file tool grants access to the agent’s permitted workspace paths.
 
 In the CLI, run `qwenpaw chat --list-tools`. For example, `qwenpaw chat --provider codex --tool list_files --tool read_file "Read the invoice in this workspace"` offers two tools. The selection lasts for this CLI invocation. Write and shell tools require interactive approval. Use `//` to send a literal leading slash.

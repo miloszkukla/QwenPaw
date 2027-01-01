@@ -235,6 +235,11 @@
                                             </ItemsControl>
                                         </ScrollViewer>
                                         <Border Classes="rule" />
+                                        <Button Classes="nav" Click="SelectReasoning" IsVisible="{Binding HasReasoningChoice}"
+                                                IsEnabled="{Binding !Busy}" AutomationProperties.AutomationId="ChooseReasoning"
+                                                AutomationProperties.Name="{Binding ReasoningLabel}">
+                                            <TextBlock Text="{Binding ReasoningLabel}" TextWrapping="Wrap" />
+                                        </Button>
                                         <Button Classes="nav" Click="UseAgentDefault" IsVisible="{Binding HasProviderOverride}"
                                                 IsEnabled="{Binding !Busy}" AutomationProperties.AutomationId="UseAgentDefault"
                                                 AutomationProperties.Name="{DynamicResource Loc.Chat.UseAgentDefault}">
