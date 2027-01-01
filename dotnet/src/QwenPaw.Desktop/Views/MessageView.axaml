@@ -9,7 +9,7 @@
             <StackPanel Spacing="8">
                 <TextBlock Text="{Binding AttachmentNames}" Classes="label" TextWrapping="Wrap"
                            IsVisible="{Binding HasAttachments}" />
-                <SelectableTextBlock Text="{Binding Content}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
+                <SelectableTextBlock Text="{Binding UserText}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
                                      LineHeight="24" IsVisible="{Binding HasText}" />
             </StackPanel>
         </Border>
@@ -28,7 +28,7 @@
                 </Expander>
                 <views:MessageMarkdown Source="{Binding Markdown}" AllowInteractive="{Binding Shell.CanRenderAnswers}" HorizontalContentAlignment="Stretch"
                                        IsVisible="{Binding HasMarkdown}" />
-                <SelectableTextBlock Text="{Binding Content}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
+                <SelectableTextBlock Text="{Binding PartialText}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
                                      LineHeight="24" IsVisible="{Binding Raw.IsPartial}" />
                 <Expander Header="{DynamicResource Loc.Chat.ToolRequest}" IsVisible="{Binding HasCalls}" HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch">

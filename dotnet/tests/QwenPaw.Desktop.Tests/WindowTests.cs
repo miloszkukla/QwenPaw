@@ -177,6 +177,7 @@ public sealed partial class WindowTests
             Assert.DoesNotContain("session_id=", panel.Results);
             Assert.DoesNotContain("⟦", panel.Results);
             Assert.Equal(4, host.Store.History(chat.Id).Count);
+            await UntilAsync(() => panel.HasEstimate);
             await DrawAsync(window, "scroll");
             await panel.RecallCommand.ExecuteAsync("sql");
             Assert.False(window.Model.Error, window.Model.Notice);

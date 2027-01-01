@@ -81,8 +81,15 @@ public partial class ChatPage : UserControl
     private void Reading(object? sender, ScrollChangedEventArgs e)
     {
         _scroll ??= Transcript.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        if (_scroll == null || e.Source != _scroll || e.OffsetDelta.Y == 0) return;
-        _follow = _scroll.Extent.Height - _scroll.Offset.Y - _scroll.Viewport.Height < 36;
+        if (_scroll == null || e.Source != _scroll || _model?.BrowsingHistory == true) return;
+        double remaining = _scroll.Extent.Height - _scroll.Offset.Y - _scroll.Viewport.Height;
+        // Growing the viewport (e.g. clearing a multiline draft) can move the
+        // offset up while keeping the bottom edge fixed. A wheel gesture moves
+        // both edges even when virtualization also changes the measured extent.
+        if (e.OffsetDelta.Y < 0 && e.OffsetDelta.Y + e.ViewportDelta.Y < -1 && remaining >= 36) _follow = false;
+        else if (e.OffsetDelta.Y != 0 && remaining < 36) _follow = true;
+        if (_follow && remaining > 1 && (e.ExtentDelta.Y != 0 || e.ViewportDelta.Y != 0))
+            ScrollToLatest(false);
     }
 
     public void ScrollToLatest(bool force)

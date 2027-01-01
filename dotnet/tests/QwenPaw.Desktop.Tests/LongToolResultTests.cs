@@ -30,7 +30,8 @@ public sealed partial class WindowTests
             expander.IsExpanded = true;
             window.UpdateLayout();
             Assert.True(Element<Button>(window, "SaveToolResult").IsVisible);
-            Assert.DoesNotContain(expander.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.Text == content);
+            Assert.Contains(expander.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.Text == tool.ToolPreview);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.Text == content);
         });
     }
 }
