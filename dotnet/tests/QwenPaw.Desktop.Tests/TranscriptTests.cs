@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using QwenPaw.Core;
+using QwenPaw.Desktop.ViewModels;
 using QwenPaw.Desktop.Views;
 using QwenPaw.Host;
 
@@ -40,6 +41,50 @@ public sealed partial class WindowTests
 
     private static double Remaining(ScrollViewer scroll) =>
         scroll.Extent.Height - scroll.Viewport.Height - scroll.Offset.Y;
+
+    [AvaloniaTheory]
+    [InlineData("result")]
+    [InlineData("request")]
+    [InlineData("reasoning")]
+    [InlineData("original")]
+    public async Task RecycledTranscriptDetailsBelongToTheirMessage(string kind)
+    {
+        await WithWindowAsync(async (window, _) =>
+        {
+            MessageModel Row(string name) => new(kind switch
+            {
+                "result" => new(Role.Tool, name, ToolCallId: name, ToolName: "catalog"),
+                "request" => new(Role.Assistant, "", [new(name, "catalog", "{}")]),
+                "reasoning" => new(Role.Assistant, "Ready", Reasoning: name),
+                "original" => new(Role.Assistant, "Ready") { LocalAnswerPrefix = name },
+                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            }, window.Model);
+
+            var first = Row("first");
+            var second = Row("second");
+            var view = new MessageView { DataContext = first };
+            var host = new Window { Content = view };
+            try
+            {
+                host.Show();
+                await ArrangeTranscript(window);
+                var detail = Assert.Single(view.GetVisualDescendants().OfType<Expander>(), e => e.IsEffectivelyVisible);
+                detail.IsExpanded = true;
+                view.DataContext = second;
+                Assert.False(detail.IsExpanded);
+                view.DataContext = first;
+                Assert.True(detail.IsExpanded);
+                first.Update(first.Raw with { Text = "Updated" });
+                Assert.True(detail.IsExpanded);
+                detail.IsExpanded = false;
+                view.DataContext = second;
+                detail.IsExpanded = true;
+                view.DataContext = first;
+                Assert.False(detail.IsExpanded);
+            }
+            finally { host.Close(); }
+        });
+    }
 
     [AvaloniaFact]
     public async Task TranscriptFollowsReplyWhenInspectorAndComposerChangeSize()

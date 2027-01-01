@@ -4,12 +4,16 @@ using QwenPaw.Scroll;
 
 namespace QwenPaw.Desktop.ViewModels;
 
-public sealed class MessageModel(ChatMessage message, ShellModel shell) : ObservableObject
+public sealed partial class MessageModel(ChatMessage message, ShellModel shell) : ObservableObject
 {
     public ShellModel Shell => shell;
     public ChatMessage Raw { get; private set; } = message;
     public string Id => Raw.Id;
     public bool IsSearchHit { get; init; }
+    [ObservableProperty] public partial bool ReasoningExpanded { get; set; }
+    [ObservableProperty] public partial bool OriginalReplyExpanded { get; set; }
+    [ObservableProperty] public partial bool ToolRequestExpanded { get; set; }
+    [ObservableProperty] public partial bool ToolResultExpanded { get; set; }
     public bool IsUser => Raw.Role == Role.User;
     public bool IsAssistant => Raw.Role == Role.Assistant;
     public bool IsTool => Raw.Role == Role.Tool;

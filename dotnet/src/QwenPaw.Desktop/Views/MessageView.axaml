@@ -23,18 +23,21 @@
                     <TextBlock Text="{DynamicResource Loc.Chat.Interrupted}" Classes="error" IsVisible="{Binding Interrupted}" />
                 </StackPanel>
                 <Expander Header="{DynamicResource Loc.Chat.Reasoning}" IsVisible="{Binding HasReasoning}" HorizontalAlignment="Stretch"
+                          IsExpanded="{Binding ReasoningExpanded, Mode=TwoWay}"
                           HorizontalContentAlignment="Stretch">
                     <SelectableTextBlock Classes="muted" Text="{Binding Raw.Reasoning}" />
                 </Expander>
                 <views:MessageMarkdown Source="{Binding Markdown}" AllowInteractive="{Binding Shell.CanRenderAnswers}" HorizontalContentAlignment="Stretch"
                                        IsVisible="{Binding HasMarkdown}" />
                 <Expander Header="{DynamicResource Loc.ChatActions.OriginalLocalReply}" IsVisible="{Binding HasOriginalReply}"
+                          IsExpanded="{Binding OriginalReplyExpanded, Mode=TwoWay}"
                           AutomationProperties.AutomationId="OriginalLocalReply" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                     <SelectableTextBlock Classes="code" Text="{Binding OriginalReply}" />
                 </Expander>
                 <SelectableTextBlock Text="{Binding PartialText}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
                                      LineHeight="24" IsVisible="{Binding Raw.IsPartial}" />
                 <Expander Header="{DynamicResource Loc.Chat.ToolRequest}" IsVisible="{Binding HasCalls}" HorizontalAlignment="Stretch"
+                          IsExpanded="{Binding ToolRequestExpanded, Mode=TwoWay}"
                           HorizontalContentAlignment="Stretch">
                     <SelectableTextBlock Text="{Binding Calls}" Classes="code" />
                 </Expander>
@@ -51,6 +54,7 @@
             </Canvas>
         </Grid>
         <Expander Header="{Binding ToolLabel}" IsVisible="{Binding IsTool}" Margin="42,0,0,0"
+                  IsExpanded="{Binding ToolResultExpanded, Mode=TwoWay}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
             <StackPanel Spacing="8">
                 <Button Command="{Binding Shell.SaveToolResultCommand}" CommandParameter="{Binding .}"
