@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Preferences" xml:space="preserve"><value>Preferences</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="ColorTheme" xml:space="preserve"><value>Color theme</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>System</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>{0}+N   New chat      {0}+K   Search      {0}+B   Sidebar      {0}+,   Settings</value></data>
+  <data name="ActiveAgent" xml:space="preserve"><value>Active agent</value></data>
+  <data name="DefaultProvider" xml:space="preserve"><value>Default provider</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Manage models</value></data>
+  <data name="Interactive" xml:space="preserve"><value>Interactive answers</value></data>
+  <data name="EnableInteractive" xml:space="preserve"><value>Enable interactive answers for {0}</value></data>
+  <data name="InteractiveHelp" xml:space="preserve"><value>Allow charts and forms in local chats. Controls work locally. Buttons can prepare a draft for you to review. This adds formatting instructions to the model prompt. Never enter secrets in a generated form.</value></data>
+  <data name="Offload" xml:space="preserve"><value>Tool offload · {0}</value></data>
+  <data name="AutomaticOffload" xml:space="preserve"><value>Move slow tools to the background automatically</value></data>
+  <data name="OffloadHelp" xml:space="preserve"><value>After half the timeout, approved shell, web and MCP calls can continue in Inbox → Tasks. You can also move one yourself during chat. Closing this app stops its unfinished tasks.</value></data>
+  <data name="AgentUsage" xml:space="preserve"><value>Token usage · {0}</value></data>
+  <data name="ViewReport" xml:space="preserve"><value>View report</value></data>
+  <data name="Runs" xml:space="preserve"><value>{0} · {1}  ·  {2:N0} runs</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} input    {1:N0} output    {2:N0} cached</value></data>
+  <data name="NoRuns" xml:space="preserve"><value>No recorded runs for this agent.</value></data>
+  <data name="LocalProfile" xml:space="preserve"><value>Local profile</value></data>
+  <data name="RunChecks" xml:space="preserve"><value>Run local checks</value></data>
+  <data name="BackupHelp" xml:space="preserve"><value>A backup contains private conversations, documents and settings. Store it in a safe location.</value></data>
+  <data name="ExportProfile" xml:space="preserve"><value>Export profile</value></data>
+  <data name="ExportAgents" xml:space="preserve"><value>Export selected agents</value></data>
+  <data name="Verify" xml:space="preserve"><value>Verify backup</value></data>
+  <data name="RestoreProfile" xml:space="preserve"><value>Restore to new profile</value></data>
+  <data name="ImportWorkspace" xml:space="preserve"><value>Import a QwenPaw workspace</value></data>
+  <data name="ImportSource" xml:space="preserve"><value>Import Codex or Qoder</value></data>
+  <data name="Drafts" xml:space="preserve"><value>Imported drafts</value></data>
+  <data name="SelectedChat" xml:space="preserve"><value>Only the selected conversation</value></data>
+  <data name="Report" xml:space="preserve"><value>Usage report</value></data>
+  <data name="ChooseDates" xml:space="preserve"><value>Choose local dates in YYYY-MM-DD format.</value></data>
+  <data name="From" xml:space="preserve"><value>From</value></data>
+  <data name="Through" xml:space="preserve"><value>Through</value></data>
+  <data name="Totals" xml:space="preserve"><value>{0:N0} tokens · {1:N0} runs</value></data>
+  <data name="UsageTotals" xml:space="preserve"><value>{0:N0} input · {1:N0} output · {2:N0} cached</value></data>
+  <data name="NoUsage" xml:space="preserve"><value>No usage for these dates.</value></data>
+  <data name="Breakdown" xml:space="preserve"><value>Daily breakdown</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} tokens</value></data>
+  <data name="NoActivity" xml:space="preserve"><value>No activity.</value></data>
+  <data name="TokenUsage" xml:space="preserve"><value>Token usage</value></data>
+  <data name="SaveJson" xml:space="preserve"><value>Save JSON</value></data>
+  <data name="SelectWorkspace" xml:space="preserve"><value>Select a QwenPaw data folder or workspace</value></data>
+  <data name="ImportReview" xml:space="preserve"><value>Review what will be copied to a new profile. Your source folder stays unchanged.</value></data>
+  <data name="ImportCounts" xml:space="preserve"><value>{0} cards · {1} missions · {2} Creator projects · {3} with Scroll settings</value></data>
+  <data name="ImportAgentCounts" xml:space="preserve"><value>{0} chats · {1} messages · {2} documents · {3} skills · {4} schedules</value></data>
+  <data name="Files" xml:space="preserve"><value>Files</value></data>
+  <data name="NoAgents" xml:space="preserve"><value>No agents to import.</value></data>
+  <data name="ReviewImport" xml:space="preserve"><value>Review import</value></data>
+  <data name="Destination" xml:space="preserve"><value>Choose destination</value></data>
+  <data name="ScrollDefault" xml:space="preserve"><value>Scroll will use the default settings.</value></data>
+  <data name="Unlimited" xml:space="preserve"><value>unlimited recall</value></data>
+  <data name="OneDay" xml:space="preserve"><value>1 day of recall</value></data>
+  <data name="Days" xml:space="preserve"><value>{0} days of recall</value></data>
+  <data name="SummariesOn" xml:space="preserve"><value>summaries on, {0} s timeout</value></data>
+  <data name="SummariesOff" xml:space="preserve"><value>summaries off</value></data>
+  <data name="ScrollOn" xml:space="preserve"><value>Scroll on</value></data>
+  <data name="ScrollOff" xml:space="preserve"><value>Scroll off</value></data>
+  <data name="ScrollDetails" xml:space="preserve"><value>{0} · {1} · trigger {2:G6}% · reserve {3:G6}% · {4} · {5} · tool preview {6:N0} bytes</value></data>
+  <data name="ArchiveCounts" xml:space="preserve"><value>{0} agents · {1} chats · {2} schedules · {3} checkpoints</value></data>
+  <data name="ArchiveItems" xml:space="preserve"><value>{0} projects · {1} datasets · {2} saved results · {3} loops · {4} cards</value></data>
+  <data name="ArchiveSize" xml:space="preserve"><value>{0:N0} files · {1:N0} bytes</value></data>
+  <data name="Checksum" xml:space="preserve"><value>Archive SHA-256</value></data>
+  <data name="Excluded" xml:space="preserve"><value>Excluded files and folders</value></data>
+  <data name="ExportWarning" xml:space="preserve"><value>The export includes each selected agent’s private conversations and files. It omits shared inbox history and global integrations.</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Choose file</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>Choose at least one agent.</value></data>
+  <data name="ExportNewFile" xml:space="preserve"><value>Export to a new file</value></data>
+  <data name="Exported" xml:space="preserve"><value>Profile exported</value></data>
+  <data name="KeepChecksum" xml:space="preserve"><value>Store this checksum separately if you plan to restore trusted settings.</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>Choose a parent folder for a new profile</value></data>
+  <data name="SelectArchive" xml:space="preserve"><value>Select a native profile archive</value></data>
+  <data name="Verified" xml:space="preserve"><value>Backup verified</value></data>
+  <data name="OptionalChecksum" xml:space="preserve"><value>Optional SHA-256 from the original export</value></data>
+  <data name="NewProfile" xml:space="preserve"><value>New profile</value></data>
+  <data name="DisabledByDefault" xml:space="preserve"><value>By default, tools, connectors and scheduled actions are disabled. To keep them, enter an independently saved checksum from a trusted source.</value></data>
+  <data name="TrustedChecksum" xml:space="preserve"><value>Trusted checksum</value></data>
+  <data name="RestoreCopy" xml:space="preserve"><value>Restore a copy</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Ready" xml:space="preserve"><value>Profile ready</value></data>
+  <data name="LaunchProfile" xml:space="preserve"><value>Your open profile is unchanged. Launch QwenPaw with this option to open the new one.</value></data>
+</root>

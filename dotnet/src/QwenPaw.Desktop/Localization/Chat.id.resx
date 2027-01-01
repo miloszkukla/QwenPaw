@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>Muat pesan sebelumnya</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Sebelumnya</value></data>
+  <data name="Later" xml:space="preserve"><value>Berikutnya</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>Ke pesan terbaru</value></data>
+  <data name="Messages" xml:space="preserve"><value>Pesan</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>Tetap di chat</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>Pindahkan ke latar belakang</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>Lanjutkan pekerjaan dan kirim hasil alat ke Kotak masuk</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>Izinkan pemanggilan alat ini?</value></data>
+  <data name="Decline" xml:space="preserve"><value>Tolak</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Izinkan sekali</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>Pulihkan chat ini untuk melanjutkan</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>Apa yang bisa saya bantu hari ini?</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>Kode penyandingan sekali pakai</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>Berhenti berbagi</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>Hapus pilihan</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>Hanya keterampilan ini</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>Muat keterampilan ini dan jawab berdasarkan chat dan lampiran. Lewati alat lain, Scroll, dan konteks ruang kerja yang ditambahkan otomatis.</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>Nonaktifkan</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>Nonaktifkan Penasihat</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>Hapus lampiran</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>Kirim pesan ke agen…</value></data>
+  <data name="Message" xml:space="preserve"><value>Pesan</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>Lampirkan file</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>Tujuan dan misi</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>Mode tugas</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>Tetapkan tujuan</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>Rencanakan misi</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>Tanya dengan Penasihat</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>Pilih keterampilan</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>Pilih alat</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>Lampirkan tangkapan layar</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>Gunakan komputer ini</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>Progres dan tinjauan</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>Transkripsikan audio ke draf</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>Transkripsikan audio</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>Batalkan transkripsi</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>Pilih model</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Kelola model</value></data>
+  <data name="Send" xml:space="preserve"><value>Kirim</value></data>
+  <data name="SendTip" xml:space="preserve"><value>Kirim pesan (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>Berhenti (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>Berhenti</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>Siapkan model</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>Siapkan model lokal atau hubungkan penyedia</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>Rencanakan hari saya</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>Jelajahi file</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>Buat draf pesan</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter untuk mengirim · Shift + Enter untuk baris baru</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>Chat seluler · Hanya baca di sini · Kelola berbagi di Koneksi → Mobile</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>Terhenti</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>Penalaran</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>Permintaan alat</value></data>
+  <data name="CopyText" xml:space="preserve"><value>Salin teks</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>Gunakan kembali pesan</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>Buat cabang dari sini</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Cari pesan</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>Cari di</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>Cari dalam teks pesan</value></data>
+  <data name="Newer" xml:space="preserve"><value>Lebih baru</value></data>
+  <data name="Older" xml:space="preserve"><value>Lebih lama</value></data>
+  <data name="Close" xml:space="preserve"><value>Tutup</value></data>
+</root>

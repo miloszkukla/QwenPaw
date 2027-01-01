@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>Carregar mensagens anteriores</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Anteriores</value></data>
+  <data name="Later" xml:space="preserve"><value>Posteriores</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>Ir para as mais recentes</value></data>
+  <data name="Messages" xml:space="preserve"><value>Mensagens</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>Manter no chat</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>Mover para segundo plano</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>Continue trabalhando e envie o resultado da ferramenta para a Caixa de entrada</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>Permitir esta chamada de ferramenta?</value></data>
+  <data name="Decline" xml:space="preserve"><value>Recusar</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Permitir uma vez</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>Restaurar este chat para continuar</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>Como posso ajudar hoje?</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>Código de pareamento de uso único</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>Encerrar compartilhamento</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>Limpar seleção</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>Apenas esta habilidade</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>Carregue esta habilidade e responda com base no chat e nos anexos. Ignore as outras ferramentas, o Scroll e o contexto automático do espaço de trabalho.</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>Desativar</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>Desativar o Conselheiro</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>Remover anexo</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>Envie uma mensagem ao agente…</value></data>
+  <data name="Message" xml:space="preserve"><value>Mensagem</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>Anexar arquivos</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>Objetivos e missões</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>Modo de tarefa</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>Definir um objetivo</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>Planejar uma missão</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>Perguntar com o Conselheiro</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>Escolher uma habilidade</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>Escolher ferramentas</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>Anexar captura de tela</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>Usar este computador</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>Progresso e revisão</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>Transcrever áudio no rascunho</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>Transcrever áudio</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>Cancelar transcrição</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>Escolher um modelo</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Gerenciar modelos</value></data>
+  <data name="Send" xml:space="preserve"><value>Enviar</value></data>
+  <data name="SendTip" xml:space="preserve"><value>Enviar mensagem (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>Parar (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>Parar</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>Configurar um modelo</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>Configurar um modelo local ou conectar um provedor</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>Planejar meu dia</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>Explorar arquivos</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>Redigir uma mensagem</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter para enviar · Shift + Enter para quebrar a linha</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>Chat no celular · Apenas leitura aqui · Gerencie o compartilhamento em Conexões → Mobile</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>Interrompida</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>Raciocínio</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>Solicitação de ferramenta</value></data>
+  <data name="CopyText" xml:space="preserve"><value>Copiar texto</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>Reutilizar mensagem</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>Criar ramificação a partir daqui</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Buscar mensagens</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>Buscar em</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>Buscar no texto das mensagens</value></data>
+  <data name="Newer" xml:space="preserve"><value>Mais recentes</value></data>
+  <data name="Older" xml:space="preserve"><value>Mais antigas</value></data>
+  <data name="Close" xml:space="preserve"><value>Fechar</value></data>
+</root>

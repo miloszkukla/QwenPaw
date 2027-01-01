@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>加载更早的消息</value></data>
+  <data name="Earlier" xml:space="preserve"><value>更早</value></data>
+  <data name="Later" xml:space="preserve"><value>较新</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>跳到最新消息</value></data>
+  <data name="Messages" xml:space="preserve"><value>消息</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>留在对话中</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>转入后台</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>继续工作，并将工具结果发送到收件箱</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>允许此次工具调用吗？</value></data>
+  <data name="Decline" xml:space="preserve"><value>拒绝</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>仅允许这一次</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>恢复此对话以继续</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>今天有什么可以帮你的吗？</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>一次性配对码</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>停止共享</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>清除选择</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>仅使用此技能</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>加载此技能，依据对话和附件回答。跳过其他工具、Scroll 和自动添加的工作区上下文。</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>关闭顾问</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>移除附件</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>给智能体发消息…</value></data>
+  <data name="Message" xml:space="preserve"><value>消息</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>添加附件</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>目标和任务</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>任务模式</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>设定目标</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>规划任务</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>使用顾问模式提问</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>选择技能</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>选择工具</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>附加屏幕截图</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>使用此电脑</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>进度与审核</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>将音频转写到草稿</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>转写音频</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>取消转写</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>选择模型</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>管理模型</value></data>
+  <data name="Send" xml:space="preserve"><value>发送</value></data>
+  <data name="SendTip" xml:space="preserve"><value>发送消息 (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>停止 (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>设置模型</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>设置本地模型或连接模型提供商</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>规划今天的日程</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>浏览文件</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>起草消息</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter 发送 · Shift + Enter 换行</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>移动端对话 · 此处只读 · 在「连接 → Mobile」中管理共享</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>已中断</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>推理过程</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>工具调用请求</value></data>
+  <data name="CopyText" xml:space="preserve"><value>复制文本</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>再次使用消息</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>从此处分支</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>查找消息</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>搜索范围</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>搜索消息内容</value></data>
+  <data name="Newer" xml:space="preserve"><value>较新</value></data>
+  <data name="Older" xml:space="preserve"><value>较早</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+</root>

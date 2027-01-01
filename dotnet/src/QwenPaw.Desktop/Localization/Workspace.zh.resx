@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ScrollContext" xml:space="preserve"><value>Scroll 上下文</value></data>
+  <data name="CloseContext" xml:space="preserve"><value>关闭上下文面板</value></data>
+  <data name="EstimatedInput" xml:space="preserve"><value>预计输入量</value></data>
+  <data name="EstimatedContextUse" xml:space="preserve"><value>预计上下文用量</value></data>
+  <data name="Recall" xml:space="preserve"><value>历史召回</value></data>
+  <data name="RecallPlaceholder" xml:space="preserve"><value>关键词、范围或工具调用 ID</value></data>
+  <data name="RecallQuery" xml:space="preserve"><value>历史召回查询</value></data>
+  <data name="Search" xml:space="preserve"><value>搜索</value></data>
+  <data name="Range" xml:space="preserve"><value>范围</value></data>
+  <data name="Tool" xml:space="preserve"><value>工具</value></data>
+  <data name="Sessions" xml:space="preserve"><value>会话</value></data>
+  <data name="AnalyzeHistory" xml:space="preserve"><value>分析历史记录</value></data>
+  <data name="HistorySqlHint" xml:space="preserve"><value>以只读方式使用 SQL 查询此智能体的本地历史记录。内容预览上限为 8 KiB。</value></data>
+  <data name="HistorySql" xml:space="preserve"><value>历史记录 SQL 查询</value></data>
+  <data name="RunQuery" xml:space="preserve"><value>执行查询</value></data>
+  <data name="CancelLookup" xml:space="preserve"><value>取消查询</value></data>
+  <data name="NextPage" xml:space="preserve"><value>下一页</value></data>
+  <data name="ContinuationSummary" xml:space="preserve"><value>续聊摘要</value></data>
+  <data name="EvictionIndex" xml:space="preserve"><value>已移出上下文的消息索引</value></data>
+  <data name="CompactNow" xml:space="preserve"><value>立即压缩</value></data>
+  <data name="SummaryFocusPlaceholder" xml:space="preserve"><value>摘要侧重点（选填）</value></data>
+  <data name="SummaryFocus" xml:space="preserve"><value>摘要侧重点</value></data>
+  <data name="CompactConversation" xml:space="preserve"><value>压缩对话</value></data>
+  <data name="StopCompaction" xml:space="preserve"><value>停止压缩</value></data>
+  <data name="AgentSettings" xml:space="preserve"><value>智能体设置</value></data>
+  <data name="EnableScroll" xml:space="preserve"><value>启用 Scroll</value></data>
+  <data name="GenerateSummaries" xml:space="preserve"><value>生成摘要</value></data>
+  <data name="TriggerPercent" xml:space="preserve"><value>触发阈值 %</value></data>
+  <data name="ReservePercent" xml:space="preserve"><value>预留比例 %</value></data>
+  <data name="TriggerAccessible" xml:space="preserve"><value>触发压缩的百分比</value></data>
+  <data name="ReserveAccessible" xml:space="preserve"><value>预留上下文的百分比</value></data>
+  <data name="SaveSettings" xml:space="preserve"><value>保存设置</value></data>
+  <data name="ProjectFiles" xml:space="preserve"><value>项目文件</value></data>
+  <data name="RefreshFiles" xml:space="preserve"><value>刷新文件列表</value></data>
+  <data name="NewFile" xml:space="preserve"><value>新建文件</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>上级文件夹</value></data>
+  <data name="FilterFolder" xml:space="preserve"><value>筛选此文件夹</value></data>
+  <data name="FilesAndFolders" xml:space="preserve"><value>文件和文件夹</value></data>
+  <data name="OpenProjectFile" xml:space="preserve"><value>打开项目文件</value></data>
+  <data name="ProjectFileHint" xml:space="preserve"><value>选择不超过 1 MiB 的文本文件。更改仅保留在此计算机上，点击“保存”后才会写入文件。</value></data>
+  <data name="Reload" xml:space="preserve"><value>重新加载</value></data>
+  <data name="CloseFile" xml:space="preserve"><value>关闭文件</value></data>
+  <data name="Save" xml:space="preserve"><value>保存</value></data>
+  <data name="WrapLines" xml:space="preserve"><value>自动换行</value></data>
+  <data name="Done" xml:space="preserve"><value>完成</value></data>
+</root>

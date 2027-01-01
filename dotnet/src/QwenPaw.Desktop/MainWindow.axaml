@@ -14,12 +14,12 @@
             <Border BorderBrush="{DynamicResource RuleBrush}" BorderThickness="0,0,0,1" Padding="16,10">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !SidebarOpen}" Margin="0,0,12,0">
-                        <Button Classes="icon" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="Show sidebar"
-                                AutomationProperties.Name="Show sidebar">
+                        <Button Classes="icon" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="{DynamicResource Loc.Navigation.ShowSidebar}"
+                                AutomationProperties.Name="{DynamicResource Loc.Navigation.ShowSidebar}">
                             <LucideIcon Kind="PanelLeftOpen" />
                         </Button>
-                        <Button Classes="icon" Command="{Binding NewChatCommand}" ToolTip.Tip="New chat"
-                                AutomationProperties.Name="New chat">
+                        <Button Classes="icon" Command="{Binding NewChatCommand}" ToolTip.Tip="{DynamicResource Loc.Navigation.NewChat}"
+                                AutomationProperties.Name="{DynamicResource Loc.Navigation.NewChat}">
                             <LucideIcon Kind="SquarePen" />
                         </Button>
                     </StackPanel>
@@ -28,41 +28,41 @@
                                ToolTip.Tip="{Binding Header}" FontSize="{DynamicResource ChatSize}" />
                     <StackPanel Grid.Column="2" Spacing="8" Orientation="Horizontal" IsVisible="{Binding InChat}">
                         <Button Classes="icon" IsVisible="{Binding HasReceived}" Command="{Binding ReceivedFilesCommand}"
-                                AutomationProperties.Name="Received files" ToolTip.Tip="Received files">
+                                AutomationProperties.Name="{DynamicResource Loc.Navigation.ReceivedFiles}" ToolTip.Tip="{DynamicResource Loc.Navigation.ReceivedFiles}">
                             <LucideIcon Kind="Download" />
                         </Button>
                         <Button Classes="flat" Classes.active="{Binding InspectorOpen}" Command="{Binding ToggleContextCommand}"
-                                AutomationProperties.Name="Scroll context" ToolTip.Tip="Scroll context and recall history">
+                                AutomationProperties.Name="{DynamicResource Loc.Navigation.ScrollContext}" ToolTip.Tip="{DynamicResource Loc.Navigation.ScrollContextTip}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <LucideIcon Kind="Layers" Classes="small" />
                                 <TextBlock Text="{Binding ContextLabel}" FontSize="{DynamicResource CaptionSize}" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="icon" IsVisible="{Binding HasChat}" AutomationProperties.Name="Chat actions"
-                                ToolTip.Tip="Chat actions">
+                        <Button Classes="icon" IsVisible="{Binding HasChat}" AutomationProperties.Name="{DynamicResource Loc.Navigation.ChatActions}"
+                                ToolTip.Tip="{DynamicResource Loc.Navigation.ChatActions}">
                             <LucideIcon Kind="Ellipsis" />
                             <Button.Flyout>
                                 <MenuFlyout>
-                                    <MenuItem Header="Find in chat" Click="FindInChat" />
-                                    <MenuItem Header="Rename chat" Command="{Binding RenameCommand}" />
+                                    <MenuItem Header="{DynamicResource Loc.Navigation.FindInChat}" Click="FindInChat" />
+                                    <MenuItem Header="{DynamicResource Loc.Navigation.RenameChat}" Command="{Binding RenameCommand}" />
                                     <MenuItem Header="{Binding PinLabel}" Command="{Binding PinCommand}" />
-                                    <MenuItem Header="Export Markdown" Command="{Binding ExportCommand}" />
-                                    <MenuItem Header="Received files" Command="{Binding ReceivedFilesCommand}"
+                                    <MenuItem Header="{DynamicResource Loc.Navigation.ExportMarkdown}" Command="{Binding ExportCommand}" />
+                                    <MenuItem Header="{DynamicResource Loc.Navigation.ReceivedFiles}" Command="{Binding ReceivedFilesCommand}"
                                               IsVisible="{Binding LocalConversation}" />
                                     <MenuItem Header="{Binding ArchiveLabel}" Command="{Binding ArchiveCommand}"
                                               IsEnabled="{Binding !Busy}" />
                                     <Separator />
-                                    <MenuItem Header="Delete chat" Command="{Binding DeleteChatCommand}"
+                                    <MenuItem Header="{DynamicResource Loc.Navigation.DeleteChat}" Command="{Binding DeleteChatCommand}"
                                               IsEnabled="{Binding !Busy}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
                     </StackPanel>
                     <Button Grid.Column="2" IsVisible="{Binding !InChat}" Classes="flat" Command="{Binding NavigateCommand}"
-                            CommandParameter="Chat" AutomationProperties.Name="Back to chat">
+                            CommandParameter="Chat" AutomationProperties.Name="{DynamicResource Loc.Navigation.BackToChat}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <LucideIcon Kind="ArrowLeft" Classes="small" />
-                            <TextBlock Text="Back to chat" />
+                            <TextBlock Text="{DynamicResource Loc.Navigation.BackToChat}" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -74,7 +74,7 @@
                                          VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="4"
                                          AutomationProperties.LiveSetting="Polite" />
                     <Button Grid.Column="2" Classes="icon" Command="{Binding DismissCommand}"
-                            AutomationProperties.Name="Dismiss message" ToolTip.Tip="Dismiss">
+                            AutomationProperties.Name="{DynamicResource Loc.Navigation.DismissMessage}" ToolTip.Tip="{DynamicResource Loc.Navigation.Dismiss}">
                         <LucideIcon Kind="X" Classes="small" />
                     </Button>
                 </Grid>

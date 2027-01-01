@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ShowSidebar" xml:space="preserve"><value>Show sidebar</value></data>
+  <data name="NewChat" xml:space="preserve"><value>New chat</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>Received files</value></data>
+  <data name="ScrollContext" xml:space="preserve"><value>Scroll context</value></data>
+  <data name="ScrollContextTip" xml:space="preserve"><value>Scroll context and recall history</value></data>
+  <data name="ChatActions" xml:space="preserve"><value>Chat actions</value></data>
+  <data name="FindInChat" xml:space="preserve"><value>Find in chat</value></data>
+  <data name="RenameChat" xml:space="preserve"><value>Rename chat</value></data>
+  <data name="ExportMarkdown" xml:space="preserve"><value>Export Markdown</value></data>
+  <data name="DeleteChat" xml:space="preserve"><value>Delete chat</value></data>
+  <data name="BackToChat" xml:space="preserve"><value>Back to chat</value></data>
+  <data name="DismissMessage" xml:space="preserve"><value>Dismiss message</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>Choose agent</value></data>
+  <data name="SwitchAgent" xml:space="preserve"><value>Switch agent</value></data>
+  <data name="ManageAgents" xml:space="preserve"><value>Manage agents</value></data>
+  <data name="HideSidebar" xml:space="preserve"><value>Hide sidebar</value></data>
+  <data name="SearchChats" xml:space="preserve"><value>Search chats</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Find messages</value></data>
+  <data name="Inbox" xml:space="preserve"><value>Inbox</value></data>
+  <data name="Workspace" xml:space="preserve"><value>Workspace</value></data>
+  <data name="Skills" xml:space="preserve"><value>Skills</value></data>
+  <data name="Schedules" xml:space="preserve"><value>Schedules</value></data>
+  <data name="Connections" xml:space="preserve"><value>Connections</value></data>
+  <data name="Apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="Coding" xml:space="preserve"><value>Coding</value></data>
+  <data name="Creator" xml:space="preserve"><value>Creator</value></data>
+  <data name="ToggleArchivedChats" xml:space="preserve"><value>Toggle archived chats</value></data>
+  <data name="ChatHistory" xml:space="preserve"><value>Chat history</value></data>
+  <data name="Models" xml:space="preserve"><value>Models</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+</root>

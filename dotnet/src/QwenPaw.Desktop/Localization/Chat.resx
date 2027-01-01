@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>Load earlier messages</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Earlier</value></data>
+  <data name="Later" xml:space="preserve"><value>Later</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>Jump to latest</value></data>
+  <data name="Messages" xml:space="preserve"><value>Messages</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>Keep in chat</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>Move to background</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>Keep working and send the tool result to Inbox</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>Allow this tool call?</value></data>
+  <data name="Decline" xml:space="preserve"><value>Decline</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Allow once</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>Restore this chat to continue</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>What can I help you with today?</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>One-time pairing code</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>End sharing</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>Clear selection</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>Skill only</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>Load this skill and answer from the chat and attachments. Skip other tools, Scroll and automatic workspace context.</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>Turn off Advisor</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>Remove attachment</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>Message your agent…</value></data>
+  <data name="Message" xml:space="preserve"><value>Message</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>Attach files</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>Goals and missions</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>Task mode</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>Set a goal</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>Plan a mission</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>Ask with Advisor</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>Choose a skill</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>Choose tools</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>Attach a screenshot</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>Use this computer</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>Progress and review</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>Transcribe audio to draft</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>Transcribe audio</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>Cancel transcription</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>Choose a model</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Manage models</value></data>
+  <data name="Send" xml:space="preserve"><value>Send</value></data>
+  <data name="SendTip" xml:space="preserve"><value>Send message (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>Stop (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>Set up a model</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>Set up a local model or connect a provider</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>Plan my day</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>Explore files</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>Draft a message</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter to send · Shift + Enter for a new line</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>Mobile chat · Read only here · Manage sharing in Connections → Mobile</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>Reasoning</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>Tool request</value></data>
+  <data name="CopyText" xml:space="preserve"><value>Copy text</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>Reuse message</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>Fork from here</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Find messages</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>Search in</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>Search message text</value></data>
+  <data name="Newer" xml:space="preserve"><value>Newer</value></data>
+  <data name="Older" xml:space="preserve"><value>Older</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+</root>

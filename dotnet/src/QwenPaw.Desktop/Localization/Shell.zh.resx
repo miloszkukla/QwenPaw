@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Agents" xml:space="preserve"><value>智能体</value></data>
+  <data name="Recent" xml:space="preserve"><value>最近对话</value></data>
+  <data name="Archived" xml:space="preserve"><value>已归档</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>没有匹配的对话</value></data>
+  <data name="EmptyArchive" xml:space="preserve"><value>暂无已归档的对话</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>你的对话将显示在这里</value></data>
+  <data name="Greeting" xml:space="preserve"><value>你好，我是 {0}</value></data>
+  <data name="Context" xml:space="preserve"><value>上下文</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>上下文 · {0:0}%</value></data>
+  <data name="Pin" xml:space="preserve"><value>置顶对话</value></data>
+  <data name="Unpin" xml:space="preserve"><value>取消置顶</value></data>
+  <data name="Archive" xml:space="preserve"><value>归档对话</value></data>
+  <data name="Restore" xml:space="preserve"><value>恢复对话</value></data>
+  <data name="ToolsOn" xml:space="preserve"><value>工具已开启</value></data>
+  <data name="ChatOnly" xml:space="preserve"><value>仅对话</value></data>
+  <data name="ContextOnly" xml:space="preserve"><value>仅上下文</value></data>
+  <data name="ScrollOnly" xml:space="preserve"><value>仅 Scroll</value></data>
+  <data name="EditTools" xml:space="preserve"><value>编辑工具</value></data>
+  <data name="ImportedChat" xml:space="preserve"><value>导入的对话</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>导入的历史记录无权访问工作区。仅为此对话切换 Scroll 回溯。</value></data>
+  <data name="SkillHint" xml:space="preserve"><value>取消勾选“仅使用此技能”以更改工具访问权限。</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>恢复此智能体的工具和工作区上下文</value></data>
+  <data name="UseScroll" xml:space="preserve"><value>仅使用 Scroll 回溯，不使用其他工具或自动添加工作区上下文</value></data>
+  <data name="UseChat" xml:space="preserve"><value>仅使用对话历史。新消息不使用工具、自动工作区上下文或 Scroll。</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>仅下一条消息 · {0}</value></data>
+  <data name="MoveTime" xml:space="preserve"><value>将在 {0:T} 移至收件箱</value></data>
+  <data name="You" xml:space="preserve"><value>你</value></data>
+  <data name="Continuation" xml:space="preserve"><value>续接</value></data>
+  <data name="ToolResult" xml:space="preserve"><value>工具结果</value></data>
+  <data name="ToolError" xml:space="preserve"><value>错误 · {0}</value></data>
+  <data name="NoSummary" xml:space="preserve"><value>暂无续接摘要。</value></data>
+  <data name="NoArchivedMessages" xml:space="preserve"><value>暂无已归档消息。</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} / {1:N0} 个 Token</value></data>
+  <data name="Rows" xml:space="preserve"><value>已归档 {0:N0} · 已折叠 {1:N0}</value></data>
+  <data name="Shortened" xml:space="preserve"><value>已缩短 {0:N0}</value></data>
+  <data name="EnableRecall" xml:space="preserve"><value>请在“智能体”中启用工具和 recall_history，以使用 Scroll。</value></data>
+  <data name="AutoScroll" xml:space="preserve"><value>超过 {0:0}% 时自动运行 Scroll。</value></data>
+  <data name="AutoOff" xml:space="preserve"><value>已关闭自动压缩。</value></data>
+  <data name="PetTitle" xml:space="preserve"><value>桌面宠物</value></data>
+  <data name="PetHelp" xml:space="preserve"><value>为所选本地对话显示悬浮宠物。它置于其他窗口上方，显示活动和审批提醒，不显示对话内容。拖动可移动宠物，按 Esc 隐藏。</value></data>
+  <data name="ReduceMotion" xml:space="preserve"><value>减少动态效果</value></data>
+  <data name="ShowStatus" xml:space="preserve"><value>显示状态标签</value></data>
+  <data name="ShowPet" xml:space="preserve"><value>显示 Snowpaw</value></data>
+  <data name="HidePet" xml:space="preserve"><value>隐藏宠物</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>打开文件夹</value></data>
+  <data name="OpenZip" xml:space="preserve"><value>打开 ZIP</value></data>
+</root>

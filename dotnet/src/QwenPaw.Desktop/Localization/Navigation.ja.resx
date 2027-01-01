@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ShowSidebar" xml:space="preserve"><value>サイドバーを表示</value></data>
+  <data name="NewChat" xml:space="preserve"><value>新しいチャット</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>受信したファイル</value></data>
+  <data name="ScrollContext" xml:space="preserve"><value>Scroll コンテキスト</value></data>
+  <data name="ScrollContextTip" xml:space="preserve"><value>Scroll コンテキストと記憶の検索履歴</value></data>
+  <data name="ChatActions" xml:space="preserve"><value>チャットの操作</value></data>
+  <data name="FindInChat" xml:space="preserve"><value>チャット内を検索</value></data>
+  <data name="RenameChat" xml:space="preserve"><value>チャット名を変更</value></data>
+  <data name="ExportMarkdown" xml:space="preserve"><value>Markdown でエクスポート</value></data>
+  <data name="DeleteChat" xml:space="preserve"><value>チャットを削除</value></data>
+  <data name="BackToChat" xml:space="preserve"><value>チャットに戻る</value></data>
+  <data name="DismissMessage" xml:space="preserve"><value>メッセージを閉じる</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>閉じる</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>エージェントを選択</value></data>
+  <data name="SwitchAgent" xml:space="preserve"><value>エージェントを切り替え</value></data>
+  <data name="ManageAgents" xml:space="preserve"><value>エージェントを管理</value></data>
+  <data name="HideSidebar" xml:space="preserve"><value>サイドバーを隠す</value></data>
+  <data name="SearchChats" xml:space="preserve"><value>チャットを検索</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>メッセージを検索</value></data>
+  <data name="Inbox" xml:space="preserve"><value>受信トレイ</value></data>
+  <data name="Workspace" xml:space="preserve"><value>ワークスペース</value></data>
+  <data name="Skills" xml:space="preserve"><value>スキル</value></data>
+  <data name="Schedules" xml:space="preserve"><value>スケジュール</value></data>
+  <data name="Connections" xml:space="preserve"><value>接続</value></data>
+  <data name="Apps" xml:space="preserve"><value>アプリ</value></data>
+  <data name="Coding" xml:space="preserve"><value>コーディング</value></data>
+  <data name="Creator" xml:space="preserve"><value>コンテンツ制作</value></data>
+  <data name="ToggleArchivedChats" xml:space="preserve"><value>アーカイブしたチャットの表示を切り替え</value></data>
+  <data name="ChatHistory" xml:space="preserve"><value>チャット履歴</value></data>
+  <data name="Models" xml:space="preserve"><value>モデル</value></data>
+  <data name="Settings" xml:space="preserve"><value>設定</value></data>
+</root>

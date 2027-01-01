@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ScrollContext" xml:space="preserve"><value>Scroll コンテキスト</value></data>
+  <data name="CloseContext" xml:space="preserve"><value>コンテキストを閉じる</value></data>
+  <data name="EstimatedInput" xml:space="preserve"><value>推定入力量</value></data>
+  <data name="EstimatedContextUse" xml:space="preserve"><value>コンテキストの推定使用量</value></data>
+  <data name="Recall" xml:space="preserve"><value>履歴の参照</value></data>
+  <data name="RecallPlaceholder" xml:space="preserve"><value>キーワード、範囲、ツール呼び出し ID</value></data>
+  <data name="RecallQuery" xml:space="preserve"><value>履歴の検索条件</value></data>
+  <data name="Search" xml:space="preserve"><value>検索</value></data>
+  <data name="Range" xml:space="preserve"><value>範囲</value></data>
+  <data name="Tool" xml:space="preserve"><value>ツール</value></data>
+  <data name="Sessions" xml:space="preserve"><value>セッション</value></data>
+  <data name="AnalyzeHistory" xml:space="preserve"><value>履歴を分析</value></data>
+  <data name="HistorySqlHint" xml:space="preserve"><value>このエージェントのローカル履歴に対して読み取り専用の SQL を実行できます。プレビューは 8 KiB までです。</value></data>
+  <data name="HistorySql" xml:space="preserve"><value>履歴検索用 SQL</value></data>
+  <data name="RunQuery" xml:space="preserve"><value>クエリを実行</value></data>
+  <data name="CancelLookup" xml:space="preserve"><value>検索をキャンセル</value></data>
+  <data name="NextPage" xml:space="preserve"><value>次のページ</value></data>
+  <data name="ContinuationSummary" xml:space="preserve"><value>会話を続けるための要約</value></data>
+  <data name="EvictionIndex" xml:space="preserve"><value>退避したメッセージの索引</value></data>
+  <data name="CompactNow" xml:space="preserve"><value>今すぐ圧縮</value></data>
+  <data name="SummaryFocusPlaceholder" xml:space="preserve"><value>要約で重視する点（任意）</value></data>
+  <data name="SummaryFocus" xml:space="preserve"><value>要約で重視する点</value></data>
+  <data name="CompactConversation" xml:space="preserve"><value>会話を圧縮</value></data>
+  <data name="StopCompaction" xml:space="preserve"><value>圧縮を停止</value></data>
+  <data name="AgentSettings" xml:space="preserve"><value>エージェント設定</value></data>
+  <data name="EnableScroll" xml:space="preserve"><value>Scroll を有効にする</value></data>
+  <data name="GenerateSummaries" xml:space="preserve"><value>要約を生成</value></data>
+  <data name="TriggerPercent" xml:space="preserve"><value>開始しきい値 %</value></data>
+  <data name="ReservePercent" xml:space="preserve"><value>予約枠 %</value></data>
+  <data name="TriggerAccessible" xml:space="preserve"><value>圧縮開始のしきい値（パーセント）</value></data>
+  <data name="ReserveAccessible" xml:space="preserve"><value>予約する割合（パーセント）</value></data>
+  <data name="SaveSettings" xml:space="preserve"><value>設定を保存する</value></data>
+  <data name="ProjectFiles" xml:space="preserve"><value>プロジェクトファイル</value></data>
+  <data name="RefreshFiles" xml:space="preserve"><value>ファイル一覧を更新</value></data>
+  <data name="NewFile" xml:space="preserve"><value>新規ファイル</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>親フォルダー</value></data>
+  <data name="FilterFolder" xml:space="preserve"><value>このフォルダーを絞り込む</value></data>
+  <data name="FilesAndFolders" xml:space="preserve"><value>ファイルとフォルダー</value></data>
+  <data name="OpenProjectFile" xml:space="preserve"><value>プロジェクトのファイルを開く</value></data>
+  <data name="ProjectFileHint" xml:space="preserve"><value>1 MiB 以下のテキストファイルを選択してください。変更はこのコンピューター内に留まり、「保存」を選択したときにのみ保存されます。</value></data>
+  <data name="Reload" xml:space="preserve"><value>再読み込み</value></data>
+  <data name="CloseFile" xml:space="preserve"><value>ファイルを閉じる</value></data>
+  <data name="Save" xml:space="preserve"><value>保存</value></data>
+  <data name="WrapLines" xml:space="preserve"><value>行を折り返す</value></data>
+  <data name="Done" xml:space="preserve"><value>完了</value></data>
+</root>

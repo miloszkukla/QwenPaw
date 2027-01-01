@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Preferences" xml:space="preserve"><value>偏好设置</value></data>
+  <data name="Appearance" xml:space="preserve"><value>外观</value></data>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="ColorTheme" xml:space="preserve"><value>颜色主题</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>浅色</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>深色</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>{0}+N   新对话      {0}+K   搜索      {0}+B   侧边栏      {0}+,   设置</value></data>
+  <data name="ActiveAgent" xml:space="preserve"><value>当前智能体</value></data>
+  <data name="DefaultProvider" xml:space="preserve"><value>默认提供商</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>管理模型</value></data>
+  <data name="Interactive" xml:space="preserve"><value>交互式回答</value></data>
+  <data name="EnableInteractive" xml:space="preserve"><value>为 {0} 启用交互式回答</value></data>
+  <data name="InteractiveHelp" xml:space="preserve"><value>允许在本地对话中显示图表和表单。控件在本机运行，按钮可以生成草稿供你检查。启用后会向模型提示词添加格式说明。切勿在生成的表单中输入机密信息。</value></data>
+  <data name="Offload" xml:space="preserve"><value>工具后台运行 · {0}</value></data>
+  <data name="AutomaticOffload" xml:space="preserve"><value>自动将耗时较长的工具转到后台运行</value></data>
+  <data name="OffloadHelp" xml:space="preserve"><value>超时时间过半后，已批准的 Shell、网页和 MCP 调用可在「收件箱 → 任务」中继续运行。你也可以在对话中手动移入后台。关闭应用会停止未完成的任务。</value></data>
+  <data name="AgentUsage" xml:space="preserve"><value>Token 用量 · {0}</value></data>
+  <data name="ViewReport" xml:space="preserve"><value>查看报告</value></data>
+  <data name="Runs" xml:space="preserve"><value>{0} · {1}  ·  运行 {2:N0} 次</value></data>
+  <data name="Usage" xml:space="preserve"><value>输入 {0:N0}    输出 {1:N0}    已缓存 {2:N0}</value></data>
+  <data name="NoRuns" xml:space="preserve"><value>此智能体暂无运行记录。</value></data>
+  <data name="LocalProfile" xml:space="preserve"><value>本地配置文件</value></data>
+  <data name="RunChecks" xml:space="preserve"><value>运行本地检查</value></data>
+  <data name="BackupHelp" xml:space="preserve"><value>备份包含私人对话、文档和设置。请妥善保管。</value></data>
+  <data name="ExportProfile" xml:space="preserve"><value>导出配置文件</value></data>
+  <data name="ExportAgents" xml:space="preserve"><value>导出所选智能体</value></data>
+  <data name="Verify" xml:space="preserve"><value>验证备份</value></data>
+  <data name="RestoreProfile" xml:space="preserve"><value>还原到新配置文件</value></data>
+  <data name="ImportWorkspace" xml:space="preserve"><value>导入 QwenPaw 工作区</value></data>
+  <data name="ImportSource" xml:space="preserve"><value>导入 Codex 或 Qoder</value></data>
+  <data name="Drafts" xml:space="preserve"><value>已导入的草稿</value></data>
+  <data name="SelectedChat" xml:space="preserve"><value>仅限所选对话</value></data>
+  <data name="Report" xml:space="preserve"><value>用量报告</value></data>
+  <data name="ChooseDates" xml:space="preserve"><value>请选择本地日期，格式为 YYYY-MM-DD。</value></data>
+  <data name="From" xml:space="preserve"><value>从</value></data>
+  <data name="Through" xml:space="preserve"><value>至</value></data>
+  <data name="Totals" xml:space="preserve"><value>{0:N0} 个 Token · 运行 {1:N0} 次</value></data>
+  <data name="UsageTotals" xml:space="preserve"><value>输入 {0:N0} · 输出 {1:N0} · 已缓存 {2:N0}</value></data>
+  <data name="NoUsage" xml:space="preserve"><value>此日期范围内暂无用量记录。</value></data>
+  <data name="Breakdown" xml:space="preserve"><value>按日明细</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} 个 Token</value></data>
+  <data name="NoActivity" xml:space="preserve"><value>暂无活动。</value></data>
+  <data name="TokenUsage" xml:space="preserve"><value>Token 用量</value></data>
+  <data name="SaveJson" xml:space="preserve"><value>保存 JSON</value></data>
+  <data name="SelectWorkspace" xml:space="preserve"><value>选择 QwenPaw 数据文件夹或工作区</value></data>
+  <data name="ImportReview" xml:space="preserve"><value>检查即将复制到新配置文件的内容。源文件夹保持不变。</value></data>
+  <data name="ImportCounts" xml:space="preserve"><value>{0} 张卡片 · {1} 项任务 · {2} 个 Creator 项目 · {3} 个含 Scroll 设置</value></data>
+  <data name="ImportAgentCounts" xml:space="preserve"><value>{0} 个对话 · {1} 条消息 · {2} 份文档 · {3} 项技能 · {4} 个定时任务</value></data>
+  <data name="Files" xml:space="preserve"><value>文件</value></data>
+  <data name="NoAgents" xml:space="preserve"><value>没有可导入的智能体。</value></data>
+  <data name="ReviewImport" xml:space="preserve"><value>检查导入内容</value></data>
+  <data name="Destination" xml:space="preserve"><value>选择目标位置</value></data>
+  <data name="ScrollDefault" xml:space="preserve"><value>Scroll 将使用默认设置。</value></data>
+  <data name="Unlimited" xml:space="preserve"><value>回溯不限时长</value></data>
+  <data name="OneDay" xml:space="preserve"><value>回溯 1 天</value></data>
+  <data name="Days" xml:space="preserve"><value>回溯 {0} 天</value></data>
+  <data name="SummariesOn" xml:space="preserve"><value>已开启摘要，超时 {0} 秒</value></data>
+  <data name="SummariesOff" xml:space="preserve"><value>已关闭摘要</value></data>
+  <data name="ScrollOn" xml:space="preserve"><value>Scroll 已开启</value></data>
+  <data name="ScrollOff" xml:space="preserve"><value>Scroll 已关闭</value></data>
+  <data name="ScrollDetails" xml:space="preserve"><value>{0} · {1} · 触发阈值 {2:G6}% · 预留 {3:G6}% · {4} · {5} · 工具预览 {6:N0} 字节</value></data>
+  <data name="ArchiveCounts" xml:space="preserve"><value>{0} 个智能体 · {1} 个对话 · {2} 个定时任务 · {3} 个检查点</value></data>
+  <data name="ArchiveItems" xml:space="preserve"><value>{0} 个项目 · {1} 个数据集 · {2} 个已保存结果 · {3} 个循环 · {4} 张卡片</value></data>
+  <data name="ArchiveSize" xml:space="preserve"><value>{0:N0} 个文件 · {1:N0} 字节</value></data>
+  <data name="Checksum" xml:space="preserve"><value>归档文件的 SHA-256</value></data>
+  <data name="Excluded" xml:space="preserve"><value>已排除的文件和文件夹</value></data>
+  <data name="ExportWarning" xml:space="preserve"><value>导出内容包含每个所选智能体的私人对话和文件，不含共享收件箱历史记录和全局集成。</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>选择文件</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>请至少选择一个智能体。</value></data>
+  <data name="ExportNewFile" xml:space="preserve"><value>导出到新文件</value></data>
+  <data name="Exported" xml:space="preserve"><value>配置文件已导出</value></data>
+  <data name="KeepChecksum" xml:space="preserve"><value>如需还原受信任的设置，请单独保存此校验和。</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>为新配置文件选择父文件夹</value></data>
+  <data name="SelectArchive" xml:space="preserve"><value>选择原生配置文件归档</value></data>
+  <data name="Verified" xml:space="preserve"><value>备份验证通过</value></data>
+  <data name="OptionalChecksum" xml:space="preserve"><value>原始导出的 SHA-256（可选）</value></data>
+  <data name="NewProfile" xml:space="preserve"><value>新配置文件</value></data>
+  <data name="DisabledByDefault" xml:space="preserve"><value>默认禁用工具、连接器和定时操作。如需保留这些功能，请输入从可信来源单独保存的校验和。</value></data>
+  <data name="TrustedChecksum" xml:space="preserve"><value>可信校验和</value></data>
+  <data name="RestoreCopy" xml:space="preserve"><value>还原副本</value></data>
+  <data name="Restore" xml:space="preserve"><value>还原</value></data>
+  <data name="Ready" xml:space="preserve"><value>配置文件已就绪</value></data>
+  <data name="LaunchProfile" xml:space="preserve"><value>当前配置文件保持不变。请使用此选项启动 QwenPaw 以打开新配置文件。</value></data>
+</root>

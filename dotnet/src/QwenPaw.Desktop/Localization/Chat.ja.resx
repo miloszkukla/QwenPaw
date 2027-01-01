@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>以前のメッセージを読み込む</value></data>
+  <data name="Earlier" xml:space="preserve"><value>前へ</value></data>
+  <data name="Later" xml:space="preserve"><value>次へ</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>最新のメッセージへ</value></data>
+  <data name="Messages" xml:space="preserve"><value>メッセージ</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>チャットで続ける</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>バックグラウンドに移す</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>作業を続け、ツールの結果を受信トレイに送信します</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>このツールの呼び出しを許可しますか？</value></data>
+  <data name="Decline" xml:space="preserve"><value>拒否</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>今回のみ許可</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>このチャットを復元して続ける</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>今日はどんなお手伝いをしましょうか？</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>ワンタイムペアリングコード</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>共有を終了</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>選択を解除</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>スキルのみ</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>このスキルを読み込み、チャットと添付ファイルに基づいて回答します。他のツール、Scroll、自動で追加されるワークスペースのコンテキストは使用しません。</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>オフにする</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>アドバイザーをオフにする</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>添付ファイルを削除</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>エージェントにメッセージを送る…</value></data>
+  <data name="Message" xml:space="preserve"><value>メッセージ</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>ファイルを添付</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>目標とミッション</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>タスクモード</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>目標を設定</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>ミッションを計画</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>アドバイザーモードで質問</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>スキルを選択</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>ツールを選択</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>スクリーンショットを添付</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>このコンピューターを使う</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>進捗とレビュー</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>音声を文字に起こして下書きに追加</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>音声を文字に起こす</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>文字起こしをキャンセル</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>モデルを選択</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>モデルを管理</value></data>
+  <data name="Send" xml:space="preserve"><value>送信</value></data>
+  <data name="SendTip" xml:space="preserve"><value>メッセージを送信 (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>停止 (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>モデルを設定</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>ローカルモデルを設定するかプロバイダーに接続</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>今日の予定を立てる</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>ファイルを調べる</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>メッセージの下書きを作成</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter で送信 · Shift + Enter で改行</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>モバイルチャット · ここでは読み取り専用 · 共有設定は「接続 → Mobile」</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>中断</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>推論</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>ツール呼び出しリクエスト</value></data>
+  <data name="CopyText" xml:space="preserve"><value>テキストをコピー</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>メッセージを再利用</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>ここから分岐</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>メッセージを検索</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>検索範囲</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>メッセージ本文を検索</value></data>
+  <data name="Newer" xml:space="preserve"><value>新しい結果へ</value></data>
+  <data name="Older" xml:space="preserve"><value>古い結果へ</value></data>
+  <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+</root>

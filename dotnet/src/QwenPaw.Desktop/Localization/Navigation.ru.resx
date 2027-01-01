@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ShowSidebar" xml:space="preserve"><value>Показать боковую панель</value></data>
+  <data name="NewChat" xml:space="preserve"><value>Новый чат</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>Полученные файлы</value></data>
+  <data name="ScrollContext" xml:space="preserve"><value>Контекст Scroll</value></data>
+  <data name="ScrollContextTip" xml:space="preserve"><value>Контекст Scroll и история поиска по памяти</value></data>
+  <data name="ChatActions" xml:space="preserve"><value>Действия с чатом</value></data>
+  <data name="FindInChat" xml:space="preserve"><value>Найти в чате</value></data>
+  <data name="RenameChat" xml:space="preserve"><value>Переименовать чат</value></data>
+  <data name="ExportMarkdown" xml:space="preserve"><value>Экспортировать в Markdown</value></data>
+  <data name="DeleteChat" xml:space="preserve"><value>Удалить чат</value></data>
+  <data name="BackToChat" xml:space="preserve"><value>Вернуться в чат</value></data>
+  <data name="DismissMessage" xml:space="preserve"><value>Закрыть сообщение</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>Выбрать агента</value></data>
+  <data name="SwitchAgent" xml:space="preserve"><value>Сменить агента</value></data>
+  <data name="ManageAgents" xml:space="preserve"><value>Управление агентами</value></data>
+  <data name="HideSidebar" xml:space="preserve"><value>Скрыть боковую панель</value></data>
+  <data name="SearchChats" xml:space="preserve"><value>Поиск по чатам</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Найти сообщения</value></data>
+  <data name="Inbox" xml:space="preserve"><value>Входящие</value></data>
+  <data name="Workspace" xml:space="preserve"><value>Рабочая область</value></data>
+  <data name="Skills" xml:space="preserve"><value>Навыки</value></data>
+  <data name="Schedules" xml:space="preserve"><value>Расписания</value></data>
+  <data name="Connections" xml:space="preserve"><value>Подключения</value></data>
+  <data name="Apps" xml:space="preserve"><value>Приложения</value></data>
+  <data name="Coding" xml:space="preserve"><value>Разработка</value></data>
+  <data name="Creator" xml:space="preserve"><value>Студия</value></data>
+  <data name="ToggleArchivedChats" xml:space="preserve"><value>Показать или скрыть архивные чаты</value></data>
+  <data name="ChatHistory" xml:space="preserve"><value>История чатов</value></data>
+  <data name="Models" xml:space="preserve"><value>Модели</value></data>
+  <data name="Settings" xml:space="preserve"><value>Настройки</value></data>
+</root>

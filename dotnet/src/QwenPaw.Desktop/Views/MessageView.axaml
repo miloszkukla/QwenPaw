@@ -20,9 +20,9 @@
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Time}" Classes="muted" />
-                    <TextBlock Text="Interrupted" Classes="error" IsVisible="{Binding Interrupted}" />
+                    <TextBlock Text="{DynamicResource Loc.Chat.Interrupted}" Classes="error" IsVisible="{Binding Interrupted}" />
                 </StackPanel>
-                <Expander Header="Reasoning" IsVisible="{Binding HasReasoning}" HorizontalAlignment="Stretch"
+                <Expander Header="{DynamicResource Loc.Chat.Reasoning}" IsVisible="{Binding HasReasoning}" HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch">
                     <SelectableTextBlock Classes="muted" Text="{Binding Raw.Reasoning}" />
                 </Expander>
@@ -30,7 +30,7 @@
                                        IsVisible="{Binding HasMarkdown}" />
                 <SelectableTextBlock Text="{Binding Content}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
                                      LineHeight="24" IsVisible="{Binding Raw.IsPartial}" />
-                <Expander Header="Tool request" IsVisible="{Binding HasCalls}" HorizontalAlignment="Stretch"
+                <Expander Header="{DynamicResource Loc.Chat.ToolRequest}" IsVisible="{Binding HasCalls}" HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch">
                     <SelectableTextBlock Text="{Binding Calls}" Classes="code" />
                 </Expander>
@@ -44,15 +44,15 @@
         </Expander>
         <StackPanel x:Name="Actions" Orientation="Horizontal" Spacing="2" IsVisible="{Binding !IsTool}">
             <Button Classes="icon" Command="{Binding Shell.CopyCommand}" CommandParameter="{Binding .}"
-                    ToolTip.Tip="Copy text" AutomationProperties.Name="Copy text">
+                    ToolTip.Tip="{DynamicResource Loc.Chat.CopyText}" AutomationProperties.Name="{DynamicResource Loc.Chat.CopyText}">
                 <LucideIcon Kind="Copy" Size="15" />
             </Button>
             <Button Classes="icon" Command="{Binding Shell.ReuseCommand}" CommandParameter="{Binding .}"
-                    ToolTip.Tip="Reuse message" AutomationProperties.Name="Reuse message" IsVisible="{Binding CanReuse}">
+                    ToolTip.Tip="{DynamicResource Loc.Chat.ReuseMessage}" AutomationProperties.Name="{DynamicResource Loc.Chat.ReuseMessage}" IsVisible="{Binding CanReuse}">
                 <LucideIcon Kind="Pencil" Size="15" />
             </Button>
             <Button Classes="icon" Command="{Binding Shell.ForkCommand}" CommandParameter="{Binding .}"
-                    ToolTip.Tip="Fork from here" AutomationProperties.Name="Fork from here" IsVisible="{Binding CanFork}">
+                    ToolTip.Tip="{DynamicResource Loc.Chat.ForkHere}" AutomationProperties.Name="{DynamicResource Loc.Chat.ForkHere}" IsVisible="{Binding CanFork}">
                 <LucideIcon Kind="GitFork" Size="15" />
             </Button>
         </StackPanel>

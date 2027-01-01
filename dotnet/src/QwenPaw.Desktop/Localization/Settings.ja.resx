@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Preferences" xml:space="preserve"><value>環境設定</value></data>
+  <data name="Appearance" xml:space="preserve"><value>外観</value></data>
+  <data name="Language" xml:space="preserve"><value>言語</value></data>
+  <data name="ColorTheme" xml:space="preserve"><value>カラーテーマ</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>システムに従う</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>ライト</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>ダーク</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>{0}+N   新しいチャット      {0}+K   検索      {0}+B   サイドバー      {0}+,   設定</value></data>
+  <data name="ActiveAgent" xml:space="preserve"><value>使用中のエージェント</value></data>
+  <data name="DefaultProvider" xml:space="preserve"><value>既定のプロバイダー</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>モデルを管理</value></data>
+  <data name="Interactive" xml:space="preserve"><value>対話型の回答</value></data>
+  <data name="EnableInteractive" xml:space="preserve"><value>{0} で対話型の回答を有効にする</value></data>
+  <data name="InteractiveHelp" xml:space="preserve"><value>ローカルチャットでグラフやフォームを使用できます。操作は端末内で行われ、ボタンで確認用の下書きを作成できます。モデルのプロンプトに書式の指示が追加されます。生成されたフォームには機密情報を入力しないでください。</value></data>
+  <data name="Offload" xml:space="preserve"><value>ツールのバックグラウンド実行 · {0}</value></data>
+  <data name="AutomaticOffload" xml:space="preserve"><value>時間がかかるツールを自動的にバックグラウンドに移す</value></data>
+  <data name="OffloadHelp" xml:space="preserve"><value>制限時間の半分が経過すると、承認済みのシェル、ウェブ、MCP の呼び出しを「受信トレイ → タスク」で続行できます。チャット中に手動で移すこともできます。アプリを閉じると未完了のタスクは停止します。</value></data>
+  <data name="AgentUsage" xml:space="preserve"><value>トークン使用量 · {0}</value></data>
+  <data name="ViewReport" xml:space="preserve"><value>レポートを表示</value></data>
+  <data name="Runs" xml:space="preserve"><value>{0} · {1}  ·  {2:N0} 回実行</value></data>
+  <data name="Usage" xml:space="preserve"><value>入力 {0:N0}    出力 {1:N0}    キャッシュ {2:N0}</value></data>
+  <data name="NoRuns" xml:space="preserve"><value>このエージェントの実行記録はありません。</value></data>
+  <data name="LocalProfile" xml:space="preserve"><value>ローカルプロファイル</value></data>
+  <data name="RunChecks" xml:space="preserve"><value>ローカルチェックを実行</value></data>
+  <data name="BackupHelp" xml:space="preserve"><value>バックアップには非公開の会話、文書、設定が含まれます。安全な場所に保管してください。</value></data>
+  <data name="ExportProfile" xml:space="preserve"><value>プロファイルをエクスポート</value></data>
+  <data name="ExportAgents" xml:space="preserve"><value>選択したエージェントをエクスポート</value></data>
+  <data name="Verify" xml:space="preserve"><value>バックアップを検証</value></data>
+  <data name="RestoreProfile" xml:space="preserve"><value>新しいプロファイルに復元</value></data>
+  <data name="ImportWorkspace" xml:space="preserve"><value>QwenPaw ワークスペースをインポート</value></data>
+  <data name="ImportSource" xml:space="preserve"><value>Codex または Qoder からインポート</value></data>
+  <data name="Drafts" xml:space="preserve"><value>インポートした下書き</value></data>
+  <data name="SelectedChat" xml:space="preserve"><value>選択した会話のみ</value></data>
+  <data name="Report" xml:space="preserve"><value>使用状況レポート</value></data>
+  <data name="ChooseDates" xml:space="preserve"><value>現地の日付を YYYY-MM-DD 形式で選択してください。</value></data>
+  <data name="From" xml:space="preserve"><value>開始日</value></data>
+  <data name="Through" xml:space="preserve"><value>終了日</value></data>
+  <data name="Totals" xml:space="preserve"><value>{0:N0} トークン · {1:N0} 回実行</value></data>
+  <data name="UsageTotals" xml:space="preserve"><value>入力 {0:N0} · 出力 {1:N0} · キャッシュ {2:N0}</value></data>
+  <data name="NoUsage" xml:space="preserve"><value>指定期間の使用記録はありません。</value></data>
+  <data name="Breakdown" xml:space="preserve"><value>日別の内訳</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} トークン</value></data>
+  <data name="NoActivity" xml:space="preserve"><value>アクティビティはありません。</value></data>
+  <data name="TokenUsage" xml:space="preserve"><value>トークン使用量</value></data>
+  <data name="SaveJson" xml:space="preserve"><value>JSON を保存</value></data>
+  <data name="SelectWorkspace" xml:space="preserve"><value>QwenPaw のデータフォルダーまたはワークスペースを選択</value></data>
+  <data name="ImportReview" xml:space="preserve"><value>新しいプロファイルにコピーする内容を確認してください。元のフォルダーは変更されません。</value></data>
+  <data name="ImportCounts" xml:space="preserve"><value>カード {0} 件 · ミッション {1} 件 · Creator プロジェクト {2} 件 · Scroll 設定あり {3} 件</value></data>
+  <data name="ImportAgentCounts" xml:space="preserve"><value>チャット {0} 件 · メッセージ {1} 件 · 文書 {2} 件 · スキル {3} 件 · スケジュール {4} 件</value></data>
+  <data name="Files" xml:space="preserve"><value>ファイル</value></data>
+  <data name="NoAgents" xml:space="preserve"><value>インポートできるエージェントはありません。</value></data>
+  <data name="ReviewImport" xml:space="preserve"><value>インポート内容を確認</value></data>
+  <data name="Destination" xml:space="preserve"><value>保存先を選択</value></data>
+  <data name="ScrollDefault" xml:space="preserve"><value>Scroll は既定の設定を使用します。</value></data>
+  <data name="Unlimited" xml:space="preserve"><value>参照期間の制限なし</value></data>
+  <data name="OneDay" xml:space="preserve"><value>1 日分を参照</value></data>
+  <data name="Days" xml:space="preserve"><value>{0} 日分を参照</value></data>
+  <data name="SummariesOn" xml:space="preserve"><value>要約オン、タイムアウト {0} 秒</value></data>
+  <data name="SummariesOff" xml:space="preserve"><value>要約オフ</value></data>
+  <data name="ScrollOn" xml:space="preserve"><value>Scroll オン</value></data>
+  <data name="ScrollOff" xml:space="preserve"><value>Scroll オフ</value></data>
+  <data name="ScrollDetails" xml:space="preserve"><value>{0} · {1} · 開始 {2:G6}% · 予約 {3:G6}% · {4} · {5} · ツールのプレビュー {6:N0} バイト</value></data>
+  <data name="ArchiveCounts" xml:space="preserve"><value>エージェント {0} 件 · チャット {1} 件 · スケジュール {2} 件 · チェックポイント {3} 件</value></data>
+  <data name="ArchiveItems" xml:space="preserve"><value>プロジェクト {0} 件 · データセット {1} 件 · 保存済み結果 {2} 件 · ループ {3} 件 · カード {4} 件</value></data>
+  <data name="ArchiveSize" xml:space="preserve"><value>ファイル {0:N0} 件 · {1:N0} バイト</value></data>
+  <data name="Checksum" xml:space="preserve"><value>アーカイブの SHA-256</value></data>
+  <data name="Excluded" xml:space="preserve"><value>除外したファイルとフォルダー</value></data>
+  <data name="ExportWarning" xml:space="preserve"><value>選択した各エージェントの非公開の会話とファイルがエクスポートされます。共有受信トレイの履歴と全体の連携設定は含まれません。</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>ファイルを選択</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>エージェントを 1 つ以上選択してください。</value></data>
+  <data name="ExportNewFile" xml:space="preserve"><value>新しいファイルにエクスポート</value></data>
+  <data name="Exported" xml:space="preserve"><value>プロファイルをエクスポートしました</value></data>
+  <data name="KeepChecksum" xml:space="preserve"><value>信頼済みの設定を復元する場合は、このチェックサムを別の場所に保存してください。</value></data>
+  <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>新しいプロファイルの親フォルダーを選択</value></data>
+  <data name="SelectArchive" xml:space="preserve"><value>このアプリのプロファイルアーカイブを選択</value></data>
+  <data name="Verified" xml:space="preserve"><value>バックアップを検証しました</value></data>
+  <data name="OptionalChecksum" xml:space="preserve"><value>元のエクスポートの SHA-256（任意）</value></data>
+  <data name="NewProfile" xml:space="preserve"><value>新しいプロファイル</value></data>
+  <data name="DisabledByDefault" xml:space="preserve"><value>ツール、コネクター、スケジュール済みの操作は既定で無効です。保持する場合は、信頼できる提供元から別途保存したチェックサムを入力してください。</value></data>
+  <data name="TrustedChecksum" xml:space="preserve"><value>信頼できるチェックサム</value></data>
+  <data name="RestoreCopy" xml:space="preserve"><value>コピーを復元</value></data>
+  <data name="Restore" xml:space="preserve"><value>復元</value></data>
+  <data name="Ready" xml:space="preserve"><value>プロファイルの準備ができました</value></data>
+  <data name="LaunchProfile" xml:space="preserve"><value>現在のプロファイルは変更されていません。このオプションで QwenPaw を起動すると、新しいプロファイルが開きます。</value></data>
+</root>

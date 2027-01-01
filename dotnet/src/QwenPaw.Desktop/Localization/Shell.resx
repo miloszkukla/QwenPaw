@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Agents" xml:space="preserve"><value>Agents</value></data>
+  <data name="Recent" xml:space="preserve"><value>Recent</value></data>
+  <data name="Archived" xml:space="preserve"><value>Archived</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>No matching chats</value></data>
+  <data name="EmptyArchive" xml:space="preserve"><value>Nothing archived</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Your chats will appear here</value></data>
+  <data name="Greeting" xml:space="preserve"><value>Hi, I’m {0}</value></data>
+  <data name="Context" xml:space="preserve"><value>Context</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Context · {0:0}%</value></data>
+  <data name="Pin" xml:space="preserve"><value>Pin chat</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Unpin chat</value></data>
+  <data name="Archive" xml:space="preserve"><value>Archive chat</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restore chat</value></data>
+  <data name="ToolsOn" xml:space="preserve"><value>Tools on</value></data>
+  <data name="ChatOnly" xml:space="preserve"><value>Chat only</value></data>
+  <data name="ContextOnly" xml:space="preserve"><value>Context only</value></data>
+  <data name="ScrollOnly" xml:space="preserve"><value>Scroll only</value></data>
+  <data name="EditTools" xml:space="preserve"><value>Edit tools</value></data>
+  <data name="ImportedChat" xml:space="preserve"><value>Imported chat</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>Imported history has no workspace access. Toggle Scroll recall for this chat only.</value></data>
+  <data name="SkillHint" xml:space="preserve"><value>Uncheck Skill only to change tool access.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Restore this agent’s tools and workspace context</value></data>
+  <data name="UseScroll" xml:space="preserve"><value>Use Scroll recall without other tools or automatic workspace context</value></data>
+  <data name="UseChat" xml:space="preserve"><value>Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Next message only · {0}</value></data>
+  <data name="MoveTime" xml:space="preserve"><value>Moves to Inbox at {0:T}</value></data>
+  <data name="You" xml:space="preserve"><value>You</value></data>
+  <data name="Continuation" xml:space="preserve"><value>Continuation</value></data>
+  <data name="ToolResult" xml:space="preserve"><value>Tool result</value></data>
+  <data name="ToolError" xml:space="preserve"><value>Error · {0}</value></data>
+  <data name="NoSummary" xml:space="preserve"><value>No continuation summary yet.</value></data>
+  <data name="NoArchivedMessages" xml:space="preserve"><value>No archived messages.</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} / {1:N0} tokens</value></data>
+  <data name="Rows" xml:space="preserve"><value>{0:N0} archived · {1:N0} folded</value></data>
+  <data name="Shortened" xml:space="preserve"><value>{0:N0} shortened</value></data>
+  <data name="EnableRecall" xml:space="preserve"><value>Enable tools and recall_history in Agents to use Scroll.</value></data>
+  <data name="AutoScroll" xml:space="preserve"><value>Scroll runs automatically above {0:0}%.</value></data>
+  <data name="AutoOff" xml:space="preserve"><value>Automatic compaction is off.</value></data>
+  <data name="PetTitle" xml:space="preserve"><value>Desktop pet</value></data>
+  <data name="PetHelp" xml:space="preserve"><value>Show a floating companion for the selected local chat. It stays above other windows and displays activity and approval reminders without conversation text. Drag the pet to move it. Escape hides it.</value></data>
+  <data name="ReduceMotion" xml:space="preserve"><value>Reduce motion</value></data>
+  <data name="ShowStatus" xml:space="preserve"><value>Show status labels</value></data>
+  <data name="ShowPet" xml:space="preserve"><value>Show Snowpaw</value></data>
+  <data name="HidePet" xml:space="preserve"><value>Hide pet</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="OpenZip" xml:space="preserve"><value>Open ZIP</value></data>
+</root>

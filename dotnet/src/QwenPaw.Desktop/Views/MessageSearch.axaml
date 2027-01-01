@@ -2,19 +2,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="using:QwenPaw.Desktop.Views"
         x:Class="QwenPaw.Desktop.Views.MessageSearch"
-        Title="Find messages" Width="680" Height="610" MinWidth="420" MinHeight="360"
+        Title="{DynamicResource Loc.Chat.FindMessages}" Width="680" Height="610" MinWidth="420" MinHeight="360"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid Margin="24,20" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="14">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Spacing="4">
-                <TextBlock Text="Find messages" Classes="section" />
+                <TextBlock Text="{DynamicResource Loc.Chat.FindMessages}" Classes="section" />
                 <TextBlock x:Name="AgentName" Classes="muted" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <ComboBox Grid.Column="1" x:Name="Scope" MinWidth="156" VerticalAlignment="Center"
-                      AutomationProperties.Name="Search in" />
+                      AutomationProperties.Name="{DynamicResource Loc.Chat.SearchIn}" />
         </Grid>
-        <TextBox Grid.Row="1" x:Name="Query" MaxLength="256" PlaceholderText="Search message text"
-                 AutomationProperties.Name="Search message text" AutomationProperties.AutomationId="MessageQuery">
+        <TextBox Grid.Row="1" x:Name="Query" MaxLength="256" PlaceholderText="{DynamicResource Loc.Chat.SearchMessageText}"
+                 AutomationProperties.Name="{DynamicResource Loc.Chat.SearchMessageText}" AutomationProperties.AutomationId="MessageQuery">
             <TextBox.InnerLeftContent>
                 <LucideIcon Kind="Search" Margin="12,0,2,0" Classes="small" Foreground="{DynamicResource SecondaryBrush}" />
             </TextBox.InnerLeftContent>
@@ -42,9 +42,9 @@
             </ItemsControl>
         </ScrollViewer>
         <Grid Grid.Row="4" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
-            <Button x:Name="Previous" Classes="flat" Click="Back" Content="Newer" IsVisible="False" />
-            <Button x:Name="Next" Grid.Column="1" Click="More" Content="Older" IsVisible="False" />
-            <Button Grid.Column="3" Click="Dismiss" Content="Close" IsCancel="True" />
+            <Button x:Name="Previous" Classes="flat" Click="Back" Content="{DynamicResource Loc.Chat.Newer}" IsVisible="False" />
+            <Button x:Name="Next" Grid.Column="1" Click="More" Content="{DynamicResource Loc.Chat.Older}" IsVisible="False" />
+            <Button Grid.Column="3" Click="Dismiss" Content="{DynamicResource Loc.Chat.Close}" IsCancel="True" />
         </Grid>
     </Grid>
 </Window>

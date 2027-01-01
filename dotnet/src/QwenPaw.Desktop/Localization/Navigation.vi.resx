@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ShowSidebar" xml:space="preserve"><value>Hiện thanh bên</value></data>
+  <data name="NewChat" xml:space="preserve"><value>Trò chuyện mới</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>Tệp đã nhận</value></data>
+  <data name="ScrollContext" xml:space="preserve"><value>Ngữ cảnh Scroll</value></data>
+  <data name="ScrollContextTip" xml:space="preserve"><value>Ngữ cảnh Scroll và lịch sử truy xuất bộ nhớ</value></data>
+  <data name="ChatActions" xml:space="preserve"><value>Thao tác với cuộc trò chuyện</value></data>
+  <data name="FindInChat" xml:space="preserve"><value>Tìm trong cuộc trò chuyện</value></data>
+  <data name="RenameChat" xml:space="preserve"><value>Đổi tên cuộc trò chuyện</value></data>
+  <data name="ExportMarkdown" xml:space="preserve"><value>Xuất dưới dạng Markdown</value></data>
+  <data name="DeleteChat" xml:space="preserve"><value>Xóa cuộc trò chuyện</value></data>
+  <data name="BackToChat" xml:space="preserve"><value>Quay lại cuộc trò chuyện</value></data>
+  <data name="DismissMessage" xml:space="preserve"><value>Đóng thông báo</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>Đóng</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>Chọn tác tử</value></data>
+  <data name="SwitchAgent" xml:space="preserve"><value>Chuyển tác tử</value></data>
+  <data name="ManageAgents" xml:space="preserve"><value>Quản lý tác tử</value></data>
+  <data name="HideSidebar" xml:space="preserve"><value>Ẩn thanh bên</value></data>
+  <data name="SearchChats" xml:space="preserve"><value>Tìm cuộc trò chuyện</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Tìm tin nhắn</value></data>
+  <data name="Inbox" xml:space="preserve"><value>Hộp thư đến</value></data>
+  <data name="Workspace" xml:space="preserve"><value>Không gian làm việc</value></data>
+  <data name="Skills" xml:space="preserve"><value>Kỹ năng</value></data>
+  <data name="Schedules" xml:space="preserve"><value>Lịch tác vụ</value></data>
+  <data name="Connections" xml:space="preserve"><value>Kết nối</value></data>
+  <data name="Apps" xml:space="preserve"><value>Ứng dụng</value></data>
+  <data name="Coding" xml:space="preserve"><value>Lập trình</value></data>
+  <data name="Creator" xml:space="preserve"><value>Sáng tạo</value></data>
+  <data name="ToggleArchivedChats" xml:space="preserve"><value>Hiện hoặc ẩn cuộc trò chuyện đã lưu trữ</value></data>
+  <data name="ChatHistory" xml:space="preserve"><value>Lịch sử trò chuyện</value></data>
+  <data name="Models" xml:space="preserve"><value>Mô hình</value></data>
+  <data name="Settings" xml:space="preserve"><value>Cài đặt</value></data>
+</root>

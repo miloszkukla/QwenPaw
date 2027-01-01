@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>Загрузить предыдущие сообщения</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Ранее</value></data>
+  <data name="Later" xml:space="preserve"><value>Позднее</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>К последним сообщениям</value></data>
+  <data name="Messages" xml:space="preserve"><value>Сообщения</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>Оставить в чате</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>Перенести в фон</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>Продолжить работу и отправить результат инструмента во «Входящие»</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>Разрешить вызов инструмента?</value></data>
+  <data name="Decline" xml:space="preserve"><value>Отклонить</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Разрешить один раз</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>Восстановить чат, чтобы продолжить</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>Чем я могу помочь сегодня?</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>Одноразовый код сопряжения</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>Закрыть доступ</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>Сбросить выбор</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>Только навык</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>Загрузить этот навык и ответить на основе чата и вложений. Не использовать другие инструменты, Scroll и автоматически добавляемый контекст рабочей области.</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>Отключить</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>Отключить Советника</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>Убрать вложение</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>Напишите агенту…</value></data>
+  <data name="Message" xml:space="preserve"><value>Сообщение</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>Прикрепить файлы</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>Цели и миссии</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>Режим задачи</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>Задать цель</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>Спланировать миссию</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>Режим «Советник»</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>Выбрать навык</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>Выбрать инструменты</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>Прикрепить снимок экрана</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>Использовать компьютер</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>Ход работы и проверка</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>Расшифровать аудио в черновик</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>Расшифровать аудио</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>Отменить расшифровку</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>Выбрать модель</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Управление моделями</value></data>
+  <data name="Send" xml:space="preserve"><value>Отправить</value></data>
+  <data name="SendTip" xml:space="preserve"><value>Отправить сообщение (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>Остановить (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>Остановить</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>Настроить модель</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>Настроить локальную модель или подключить провайдера</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>Спланировать день</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>Изучить файлы</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>Составить сообщение</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter — отправить · Shift + Enter — новая строка</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>Мобильный чат · Только чтение · Доступ в разделе «Подключения → Mobile»</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>Прервано</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>Рассуждения</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>Запрос на вызов инструмента</value></data>
+  <data name="CopyText" xml:space="preserve"><value>Копировать текст</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>Использовать сообщение снова</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>Создать ветку отсюда</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Найти сообщения</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>Где искать</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>Поиск по тексту сообщений</value></data>
+  <data name="Newer" xml:space="preserve"><value>Новее</value></data>
+  <data name="Older" xml:space="preserve"><value>Старее</value></data>
+  <data name="Close" xml:space="preserve"><value>Закрыть</value></data>
+</root>

@@ -9,7 +9,24 @@ namespace QwenPaw.Desktop;
 public partial class App : Application
 {
     internal PawHost? Host { get; set; }
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    private Avalonia.Controls.ResourceDictionary? _translations;
+
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        SetLanguage(null);
+    }
+
+    internal void SetLanguage(string? language)
+    {
+        var next = Loc.Select(language);
+        var dictionaries = Resources.MergedDictionaries;
+        if (_translations == null) dictionaries.Add(next);
+        else dictionaries[dictionaries.IndexOf(_translations)] = next;
+        _translations = next;
+    }
+
+    internal void RestoreLanguage(PawHost host) => SetLanguage(host.Store.Setting(Loc.SettingName));
 
     public static void SetTheme(string? variant)
     {
@@ -25,6 +42,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && Host is { } host)
         {
+            RestoreLanguage(host);
             SetTheme(host.Store.Setting("theme"));
             desktop.MainWindow = new MainWindow(host);
         }

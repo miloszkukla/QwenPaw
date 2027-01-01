@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Agents" xml:space="preserve"><value>エージェント</value></data>
+  <data name="Recent" xml:space="preserve"><value>最近のチャット</value></data>
+  <data name="Archived" xml:space="preserve"><value>アーカイブ済み</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>一致するチャットはありません</value></data>
+  <data name="EmptyArchive" xml:space="preserve"><value>アーカイブは空です</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>ここにチャットが表示されます</value></data>
+  <data name="Greeting" xml:space="preserve"><value>こんにちは、{0} です</value></data>
+  <data name="Context" xml:space="preserve"><value>コンテキスト</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>コンテキスト · {0:0}%</value></data>
+  <data name="Pin" xml:space="preserve"><value>チャットを固定</value></data>
+  <data name="Unpin" xml:space="preserve"><value>固定を解除</value></data>
+  <data name="Archive" xml:space="preserve"><value>チャットをアーカイブ</value></data>
+  <data name="Restore" xml:space="preserve"><value>チャットを復元</value></data>
+  <data name="ToolsOn" xml:space="preserve"><value>ツール有効</value></data>
+  <data name="ChatOnly" xml:space="preserve"><value>チャットのみ</value></data>
+  <data name="ContextOnly" xml:space="preserve"><value>文脈のみ</value></data>
+  <data name="ScrollOnly" xml:space="preserve"><value>Scroll のみ</value></data>
+  <data name="EditTools" xml:space="preserve"><value>ツールを編集</value></data>
+  <data name="ImportedChat" xml:space="preserve"><value>インポート済み</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>インポートした履歴からワークスペースにはアクセスできません。このチャットだけで Scroll の参照を切り替えます。</value></data>
+  <data name="SkillHint" xml:space="preserve"><value>ツールのアクセス権を変更するには「スキルのみ」のチェックを外してください。</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>このエージェントのツールとワークスペースのコンテキストを復元</value></data>
+  <data name="UseScroll" xml:space="preserve"><value>ほかのツールや自動追加のワークスペース情報を使わずに Scroll で履歴を参照</value></data>
+  <data name="UseChat" xml:space="preserve"><value>チャット履歴のみを使用します。新しいメッセージにはツール、ワークスペース情報の自動追加、Scroll を使いません。</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>次のメッセージのみ · {0}</value></data>
+  <data name="MoveTime" xml:space="preserve"><value>{0:T} に受信トレイに移動</value></data>
+  <data name="You" xml:space="preserve"><value>あなた</value></data>
+  <data name="Continuation" xml:space="preserve"><value>続き</value></data>
+  <data name="ToolResult" xml:space="preserve"><value>ツールの結果</value></data>
+  <data name="ToolError" xml:space="preserve"><value>エラー · {0}</value></data>
+  <data name="NoSummary" xml:space="preserve"><value>続行用の要約はまだありません。</value></data>
+  <data name="NoArchivedMessages" xml:space="preserve"><value>アーカイブされたメッセージはありません。</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} / {1:N0} トークン</value></data>
+  <data name="Rows" xml:space="preserve"><value>アーカイブ {0:N0} 件 · 折りたたみ {1:N0} 件</value></data>
+  <data name="Shortened" xml:space="preserve"><value>短縮 {0:N0} 件</value></data>
+  <data name="EnableRecall" xml:space="preserve"><value>Scroll を使うには「エージェント」でツールと recall_history を有効にしてください。</value></data>
+  <data name="AutoScroll" xml:space="preserve"><value>{0:0}% を超えると Scroll が自動実行されます。</value></data>
+  <data name="AutoOff" xml:space="preserve"><value>自動圧縮はオフです。</value></data>
+  <data name="PetTitle" xml:space="preserve"><value>デスクトップペット</value></data>
+  <data name="PetHelp" xml:space="preserve"><value>選択したローカルチャットのペットをほかのウィンドウの手前に表示します。会話内容は表示せず、活動状況や承認の通知を表示します。ドラッグで移動し、Esc で非表示にできます。</value></data>
+  <data name="ReduceMotion" xml:space="preserve"><value>動きを減らす</value></data>
+  <data name="ShowStatus" xml:space="preserve"><value>状態ラベルを表示</value></data>
+  <data name="ShowPet" xml:space="preserve"><value>Snowpaw を表示</value></data>
+  <data name="HidePet" xml:space="preserve"><value>ペットを隠す</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>フォルダーを開く</value></data>
+  <data name="OpenZip" xml:space="preserve"><value>ZIP を開く</value></data>
+</root>

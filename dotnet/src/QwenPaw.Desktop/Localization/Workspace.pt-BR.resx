@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ScrollContext" xml:space="preserve"><value>Contexto do Scroll</value></data>
+  <data name="CloseContext" xml:space="preserve"><value>Fechar painel de contexto</value></data>
+  <data name="EstimatedInput" xml:space="preserve"><value>Entrada estimada</value></data>
+  <data name="EstimatedContextUse" xml:space="preserve"><value>Uso estimado do contexto</value></data>
+  <data name="Recall" xml:space="preserve"><value>Recuperar histórico</value></data>
+  <data name="RecallPlaceholder" xml:space="preserve"><value>Palavras, intervalo ou ID da chamada</value></data>
+  <data name="RecallQuery" xml:space="preserve"><value>Consulta ao histórico</value></data>
+  <data name="Search" xml:space="preserve"><value>Pesquisar</value></data>
+  <data name="Range" xml:space="preserve"><value>Intervalo</value></data>
+  <data name="Tool" xml:space="preserve"><value>Ferramenta</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Sessões</value></data>
+  <data name="AnalyzeHistory" xml:space="preserve"><value>Analisar histórico</value></data>
+  <data name="HistorySqlHint" xml:space="preserve"><value>Consultas SQL somente para leitura no histórico local deste agente. As prévias de conteúdo são limitadas a 8 KiB.</value></data>
+  <data name="HistorySql" xml:space="preserve"><value>SQL do histórico</value></data>
+  <data name="RunQuery" xml:space="preserve"><value>Executar consulta</value></data>
+  <data name="CancelLookup" xml:space="preserve"><value>Cancelar consulta</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Próxima página</value></data>
+  <data name="ContinuationSummary" xml:space="preserve"><value>Resumo para continuar</value></data>
+  <data name="EvictionIndex" xml:space="preserve"><value>Índice de mensagens arquivadas</value></data>
+  <data name="CompactNow" xml:space="preserve"><value>Compactar agora</value></data>
+  <data name="SummaryFocusPlaceholder" xml:space="preserve"><value>Foco do resumo (opcional)</value></data>
+  <data name="SummaryFocus" xml:space="preserve"><value>Foco do resumo</value></data>
+  <data name="CompactConversation" xml:space="preserve"><value>Compactar conversa</value></data>
+  <data name="StopCompaction" xml:space="preserve"><value>Parar compactação</value></data>
+  <data name="AgentSettings" xml:space="preserve"><value>Configurações do agente</value></data>
+  <data name="EnableScroll" xml:space="preserve"><value>Ativar Scroll</value></data>
+  <data name="GenerateSummaries" xml:space="preserve"><value>Gerar resumos</value></data>
+  <data name="TriggerPercent" xml:space="preserve"><value>Limite %</value></data>
+  <data name="ReservePercent" xml:space="preserve"><value>Reserva %</value></data>
+  <data name="TriggerAccessible" xml:space="preserve"><value>Percentual para iniciar a compactação</value></data>
+  <data name="ReserveAccessible" xml:space="preserve"><value>Percentual de reserva</value></data>
+  <data name="SaveSettings" xml:space="preserve"><value>Salvar configurações</value></data>
+  <data name="ProjectFiles" xml:space="preserve"><value>Arquivos do projeto</value></data>
+  <data name="RefreshFiles" xml:space="preserve"><value>Atualizar arquivos</value></data>
+  <data name="NewFile" xml:space="preserve"><value>Novo arquivo</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>Pasta superior</value></data>
+  <data name="FilterFolder" xml:space="preserve"><value>Filtrar nesta pasta</value></data>
+  <data name="FilesAndFolders" xml:space="preserve"><value>Arquivos e pastas</value></data>
+  <data name="OpenProjectFile" xml:space="preserve"><value>Abrir arquivo do projeto</value></data>
+  <data name="ProjectFileHint" xml:space="preserve"><value>Escolha um arquivo de texto de até 1 MiB. As edições ficam neste computador e só são gravadas quando você seleciona Salvar.</value></data>
+  <data name="Reload" xml:space="preserve"><value>Recarregar</value></data>
+  <data name="CloseFile" xml:space="preserve"><value>Fechar arquivo</value></data>
+  <data name="Save" xml:space="preserve"><value>Salvar</value></data>
+  <data name="WrapLines" xml:space="preserve"><value>Quebrar linhas</value></data>
+  <data name="Done" xml:space="preserve"><value>Concluir</value></data>
+</root>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Agents" xml:space="preserve"><value>Agentes</value></data>
+  <data name="Recent" xml:space="preserve"><value>Recentes</value></data>
+  <data name="Archived" xml:space="preserve"><value>Arquivados</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Nenhum chat encontrado</value></data>
+  <data name="EmptyArchive" xml:space="preserve"><value>Nenhum chat arquivado</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Seus chats aparecerão aqui</value></data>
+  <data name="Greeting" xml:space="preserve"><value>Olá, sou {0}</value></data>
+  <data name="Context" xml:space="preserve"><value>Contexto</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Contexto · {0:0}%</value></data>
+  <data name="Pin" xml:space="preserve"><value>Fixar chat</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Desafixar chat</value></data>
+  <data name="Archive" xml:space="preserve"><value>Arquivar chat</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restaurar chat</value></data>
+  <data name="ToolsOn" xml:space="preserve"><value>Ferramentas ativas</value></data>
+  <data name="ChatOnly" xml:space="preserve"><value>Só chat</value></data>
+  <data name="ContextOnly" xml:space="preserve"><value>Só contexto</value></data>
+  <data name="ScrollOnly" xml:space="preserve"><value>Só Scroll</value></data>
+  <data name="EditTools" xml:space="preserve"><value>Editar ferramentas</value></data>
+  <data name="ImportedChat" xml:space="preserve"><value>Chat importado</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>O histórico importado não tem acesso ao espaço de trabalho. Alterne a consulta do Scroll apenas para este chat.</value></data>
+  <data name="SkillHint" xml:space="preserve"><value>Desmarque “Apenas esta habilidade” para alterar o acesso às ferramentas.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Restaurar as ferramentas e o contexto do espaço de trabalho deste agente</value></data>
+  <data name="UseScroll" xml:space="preserve"><value>Usar a consulta do Scroll sem outras ferramentas ou contexto automático do espaço de trabalho</value></data>
+  <data name="UseChat" xml:space="preserve"><value>Usar apenas o histórico do chat. Omitir ferramentas, contexto automático do espaço de trabalho e Scroll nas novas mensagens.</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Só na próxima mensagem · {0}</value></data>
+  <data name="MoveTime" xml:space="preserve"><value>Vai para a Caixa de entrada às {0:T}</value></data>
+  <data name="You" xml:space="preserve"><value>Você</value></data>
+  <data name="Continuation" xml:space="preserve"><value>Continuação</value></data>
+  <data name="ToolResult" xml:space="preserve"><value>Resultado da ferramenta</value></data>
+  <data name="ToolError" xml:space="preserve"><value>Erro · {0}</value></data>
+  <data name="NoSummary" xml:space="preserve"><value>Ainda não há resumo de continuação.</value></data>
+  <data name="NoArchivedMessages" xml:space="preserve"><value>Nenhuma mensagem arquivada.</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} / {1:N0} tokens</value></data>
+  <data name="Rows" xml:space="preserve"><value>{0:N0} arquivadas · {1:N0} recolhidas</value></data>
+  <data name="Shortened" xml:space="preserve"><value>{0:N0} encurtadas</value></data>
+  <data name="EnableRecall" xml:space="preserve"><value>Ative as ferramentas e recall_history em Agentes para usar o Scroll.</value></data>
+  <data name="AutoScroll" xml:space="preserve"><value>O Scroll é executado automaticamente acima de {0:0}%.</value></data>
+  <data name="AutoOff" xml:space="preserve"><value>Compactação automática desativada.</value></data>
+  <data name="PetTitle" xml:space="preserve"><value>Mascote da área de trabalho</value></data>
+  <data name="PetHelp" xml:space="preserve"><value>Mostre um mascote flutuante para o chat local selecionado. Ele fica acima das janelas e exibe atividades e lembretes de aprovação sem o texto da conversa. Arraste para mover. Esc oculta o mascote.</value></data>
+  <data name="ReduceMotion" xml:space="preserve"><value>Reduzir movimento</value></data>
+  <data name="ShowStatus" xml:space="preserve"><value>Mostrar rótulos de status</value></data>
+  <data name="ShowPet" xml:space="preserve"><value>Mostrar Snowpaw</value></data>
+  <data name="HidePet" xml:space="preserve"><value>Ocultar mascote</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Abrir pasta</value></data>
+  <data name="OpenZip" xml:space="preserve"><value>Abrir ZIP</value></data>
+</root>

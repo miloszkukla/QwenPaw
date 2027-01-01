@@ -35,7 +35,7 @@
     <Grid x:Name="Body" RowDefinitions="*,Auto,Auto">
         <Grid IsVisible="{Binding !Welcome}" RowDefinitions="Auto,*,Auto,Auto">
             <Panel IsVisible="{Binding !BrowsingHistory}">
-                <Button Content="Load earlier messages" HorizontalAlignment="Center" Classes="flat" Margin="0,6"
+                <Button Content="{DynamicResource Loc.Chat.LoadEarlier}" HorizontalAlignment="Center" Classes="flat" Margin="0,6"
                         Command="{Binding MoreMessagesCommand}" IsVisible="{Binding HasPrevious}" />
             </Panel>
             <Border IsVisible="{Binding BrowsingHistory}" Background="{DynamicResource SubtleBrush}" Padding="8,4">
@@ -43,14 +43,14 @@
                     <LucideIcon Kind="TextSearch" Classes="small accent" Margin="4,0,8,0" />
                     <TextBlock Text="{Binding HistoryPosition}" Classes="label" VerticalAlignment="Center" Margin="0,0,10,0" />
                     <Button Command="{Binding PageHistoryCommand}" CommandParameter="earlier" Classes="flat"
-                            Content="Earlier" IsEnabled="{Binding CanLookBack}" />
+                            Content="{DynamicResource Loc.Chat.Earlier}" IsEnabled="{Binding CanLookBack}" />
                     <Button Command="{Binding PageHistoryCommand}" CommandParameter="later" Classes="flat"
-                            Content="Later" IsEnabled="{Binding CanLookAhead}" />
-                    <Button Command="{Binding LatestCommand}" Content="Jump to latest" Margin="6,0,0,0" />
+                            Content="{DynamicResource Loc.Chat.Later}" IsEnabled="{Binding CanLookAhead}" />
+                    <Button Command="{Binding LatestCommand}" Content="{DynamicResource Loc.Chat.JumpToLatest}" Margin="6,0,0,0" />
                 </WrapPanel>
             </Border>
             <ListBox x:Name="Transcript" Grid.Row="1" ItemsSource="{Binding TranscriptMessages}" Margin="0,4"
-                     AutomationProperties.Name="Messages" AutomationProperties.AutomationId="Transcript">
+                     AutomationProperties.Name="{DynamicResource Loc.Chat.Messages}" AutomationProperties.AutomationId="Transcript">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:MessageModel">
                         <Grid MaxWidth="780">
@@ -71,16 +71,16 @@
                 <WrapPanel IsVisible="{Binding !!PendingTool}">
                     <TextBlock Text="{Binding MoveTime}" IsVisible="{Binding !!MoveTime}" Classes="muted"
                                VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <Button Content="Keep in chat" IsVisible="{Binding !!MoveTime}" Command="{Binding OffloadCommand}"
+                    <Button Content="{DynamicResource Loc.Chat.KeepInChat}" IsVisible="{Binding !!MoveTime}" Command="{Binding OffloadCommand}"
                             CommandParameter="keep" Margin="0,0,8,0" />
-                    <Button Content="Move to background" Command="{Binding OffloadCommand}" CommandParameter="move"
-                            AutomationProperties.AutomationId="MoveTool" ToolTip.Tip="Keep working and send the tool result to Inbox" />
+                    <Button Content="{DynamicResource Loc.Chat.MoveToBackground}" Command="{Binding OffloadCommand}" CommandParameter="move"
+                            AutomationProperties.AutomationId="MoveTool" ToolTip.Tip="{DynamicResource Loc.Chat.BackgroundTip}" />
                 </WrapPanel>
                 <Border Classes="card" IsVisible="{Binding HasApproval}" BorderBrush="{DynamicResource AccentLineBrush}">
                     <StackPanel Spacing="10">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <LucideIcon Kind="ShieldQuestionMark" Classes="accent" />
-                            <TextBlock Classes="section" Text="Allow this tool call?" AutomationProperties.LiveSetting="Assertive" />
+                            <TextBlock Classes="section" Text="{DynamicResource Loc.Chat.AllowToolCall}" AutomationProperties.LiveSetting="Assertive" />
                         </StackPanel>
                         <TextBlock Text="{Binding Approval.Call.Name}" FontWeight="SemiBold" />
                         <ScrollViewer MaxHeight="185">
@@ -91,14 +91,14 @@
                             </StackPanel>
                         </ScrollViewer>
                         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                            <Button Command="{Binding DecideCommand}" CommandParameter="deny" Content="Decline" />
+                            <Button Command="{Binding DecideCommand}" CommandParameter="deny" Content="{DynamicResource Loc.Chat.Decline}" />
                             <Button Classes="primary" Command="{Binding DecideCommand}" CommandParameter="allow"
-                                    Content="Allow once" />
+                                    Content="{DynamicResource Loc.Chat.AllowOnce}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
-            <Button Grid.Row="3" Content="Restore this chat to continue" Margin="0,12,0,24"
+            <Button Grid.Row="3" Content="{DynamicResource Loc.Chat.RestoreChat}" Margin="0,12,0,24"
                     Command="{Binding ArchiveCommand}" IsVisible="{Binding Archived}" HorizontalAlignment="Center" />
         </Grid>
         <StackPanel Grid.Row="0" x:Name="WelcomePanel" IsVisible="{Binding Welcome}" VerticalAlignment="Bottom"
@@ -108,7 +108,7 @@
             <TextBlock Text="{Binding Greeting}" FontSize="{DynamicResource WelcomeSize}" FontWeight="SemiBold"
                        TextAlignment="Center" Margin="0,4,0,0" LetterSpacing="-0.8" MaxLines="2"
                        TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
-            <TextBlock Text="What can I help you with today?" Foreground="{DynamicResource SecondaryBrush}"
+            <TextBlock Text="{DynamicResource Loc.Chat.WelcomeQuestion}" Foreground="{DynamicResource SecondaryBrush}"
                        FontSize="{DynamicResource SectionSize}" HorizontalAlignment="Center" />
         </StackPanel>
         <Grid Grid.Row="1" Margin="24,4,24,0" IsVisible="{Binding HasComposer}" RowDefinitions="Auto,Auto"
@@ -122,24 +122,24 @@
                         <StackPanel Spacing="4" VerticalAlignment="Center">
                             <TextBlock Classes="label" Text="{Binding ChromeStatusText}" TextWrapping="Wrap" />
                             <SelectableTextBlock Classes="code" Text="{Binding ChromeCode}" IsVisible="{Binding PairingChrome}"
-                                                 TextWrapping="Wrap" AutomationProperties.Name="One-time pairing code" />
+                                                 TextWrapping="Wrap" AutomationProperties.Name="{DynamicResource Loc.Chat.PairingCode}" />
                         </StackPanel>
                         <Button Grid.Column="1" Classes="flat" VerticalAlignment="Center"
-                                Content="End sharing" Command="{Binding StopChromeCommand}" />
+                                Content="{DynamicResource Loc.Chat.EndSharing}" Command="{Binding StopChromeCommand}" />
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="8,0" IsVisible="{Binding HasToolSelection}">
                         <TextBlock Classes="label" Text="{Binding SelectionLabel}" TextWrapping="Wrap" MaxLines="2"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding SelectionLabel}" />
-                        <Button Grid.Column="1" Classes="flat" Content="Clear selection" Command="{Binding ClearToolsCommand}" />
+                        <Button Grid.Column="1" Classes="flat" Content="{DynamicResource Loc.Chat.ClearSelection}" Command="{Binding ClearToolsCommand}" />
                     </Grid>
                     <CheckBox IsVisible="{Binding ShowSkillOnly}" IsChecked="{Binding SkillOnly, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="SkillOnly" Content="Skill only"
-                              ToolTip.Tip="Load this skill and answer from the chat and attachments. Skip other tools, Scroll and automatic workspace context." />
+                              AutomationProperties.AutomationId="SkillOnly" Content="{DynamicResource Loc.Chat.SkillOnly}"
+                              ToolTip.Tip="{DynamicResource Loc.Chat.SkillOnlyTip}" />
                     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasAdvisor}">
                         <TextBlock Classes="label" VerticalAlignment="Center" Margin="8,0" Text="{Binding AdvisorLabel}"
                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AdvisorLabel}" />
-                        <Button Grid.Column="1" Classes="flat" IsEnabled="{Binding !Busy}" Content="Turn off"
-                                Command="{Binding EndAdviceCommand}" AutomationProperties.Name="Turn off Advisor" />
+                        <Button Grid.Column="1" Classes="flat" IsEnabled="{Binding !Busy}" Content="{DynamicResource Loc.Chat.TurnOff}"
+                                Command="{Binding EndAdviceCommand}" AutomationProperties.Name="{DynamicResource Loc.Chat.TurnOffAdvisor}" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasFiles}">
                         <ItemsControl.ItemsPanel>
@@ -147,7 +147,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="core:Attachment">
-                                <Button Classes="flat" Click="RemoveFile" ToolTip.Tip="Remove attachment"
+                                <Button Classes="flat" Click="RemoveFile" ToolTip.Tip="{DynamicResource Loc.Chat.RemoveAttachment}"
                                         AutomationProperties.Name="{Binding Name}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <LucideIcon Kind="File" Classes="small" />
@@ -160,51 +160,51 @@
                     </ItemsControl>
                     </StackPanel>
                     <TextBox Grid.Row="1" x:Name="Input" Classes="prompt" Text="{Binding Draft, Mode=TwoWay}"
-                             PlaceholderText="Message your agent…" FontSize="{DynamicResource ChatSize}"
-                             AutomationProperties.Name="Message" AutomationProperties.AutomationId="ComposerInput"
+                             PlaceholderText="{DynamicResource Loc.Chat.ComposerPlaceholder}" FontSize="{DynamicResource ChatSize}"
+                             AutomationProperties.Name="{DynamicResource Loc.Chat.Message}" AutomationProperties.AutomationId="ComposerInput"
                              AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" MaxHeight="170" Padding="8,4"
                              VerticalContentAlignment="Top" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="3">
-                            <Button Classes="icon" Command="{Binding AddFilesCommand}" ToolTip.Tip="Attach files"
-                                    AutomationProperties.Name="Attach files">
+                            <Button Classes="icon" Command="{Binding AddFilesCommand}" ToolTip.Tip="{DynamicResource Loc.Chat.AttachFiles}"
+                                    AutomationProperties.Name="{DynamicResource Loc.Chat.AttachFiles}">
                                 <LucideIcon Kind="Paperclip" Size="19" />
                             </Button>
-                            <Button x:Name="ModePicker" Classes="icon" ToolTip.Tip="Goals and missions" IsVisible="{Binding !ImportedDialogue}"
-                                    AutomationProperties.Name="Goals and missions" AutomationProperties.AutomationId="LoopMenu">
+                            <Button x:Name="ModePicker" Classes="icon" ToolTip.Tip="{DynamicResource Loc.Chat.GoalsAndMissions}" IsVisible="{Binding !ImportedDialogue}"
+                                    AutomationProperties.Name="{DynamicResource Loc.Chat.GoalsAndMissions}" AutomationProperties.AutomationId="LoopMenu">
                                 <LucideIcon Kind="Workflow" Size="18" />
                                 <Button.Flyout>
                                     <Flyout Placement="TopEdgeAlignedLeft">
                                         <StackPanel Width="252" Spacing="6">
-                                            <TextBlock Text="Task mode" Classes="label" Margin="12,4" />
-                                            <Button Classes="nav" Tag="goal" Click="SelectMode" Content="Set a goal" />
-                                            <Button Classes="nav" Tag="mission" Click="SelectMode" Content="Plan a mission" />
-                                            <Button Classes="nav" Tag="advisor" Click="SelectMode" Content="Ask with Advisor" />
-                                            <Button Classes="nav" Tag="skills" Click="SelectMode" Content="Choose a skill" />
-                                            <Button Classes="nav" Tag="tools" Click="SelectMode" Content="Choose tools" />
-                                            <Button Classes="nav" Tag="screenshot" Click="SelectMode" Content="Attach a screenshot" />
-                                            <Button Classes="nav" Tag="computer" Click="SelectMode" Content="Use this computer"
+                                            <TextBlock Text="{DynamicResource Loc.Chat.TaskMode}" Classes="label" Margin="12,4" />
+                                            <Button Classes="nav" Tag="goal" Click="SelectMode" Content="{DynamicResource Loc.Chat.SetGoal}" />
+                                            <Button Classes="nav" Tag="mission" Click="SelectMode" Content="{DynamicResource Loc.Chat.PlanMission}" />
+                                            <Button Classes="nav" Tag="advisor" Click="SelectMode" Content="{DynamicResource Loc.Chat.AskWithAdvisor}" />
+                                            <Button Classes="nav" Tag="skills" Click="SelectMode" Content="{DynamicResource Loc.Chat.ChooseSkill}" />
+                                            <Button Classes="nav" Tag="tools" Click="SelectMode" Content="{DynamicResource Loc.Chat.ChooseTools}" />
+                                            <Button Classes="nav" Tag="screenshot" Click="SelectMode" Content="{DynamicResource Loc.Chat.AttachScreenshot}" />
+                                            <Button Classes="nav" Tag="computer" Click="SelectMode" Content="{DynamicResource Loc.Chat.UseComputer}"
                                                     IsVisible="{Binding CanUseComputer}" />
                                             <Border Classes="rule" />
-                                            <Button Classes="nav" Tag="loops" Click="SelectMode" Content="Progress and review" />
+                                            <Button Classes="nav" Tag="loops" Click="SelectMode" Content="{DynamicResource Loc.Chat.ProgressAndReview}" />
                                         </StackPanel>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
                             <Button Classes="icon" IsVisible="{Binding VoiceReady}" Command="{Binding TranscribeCommand}"
-                                    ToolTip.Tip="Transcribe audio to draft" AutomationProperties.Name="Transcribe audio">
+                                    ToolTip.Tip="{DynamicResource Loc.Chat.TranscribeToDraft}" AutomationProperties.Name="{DynamicResource Loc.Chat.TranscribeAudio}">
                                 <LucideIcon Kind="AudioLines" Size="19" />
                             </Button>
                             <Button Classes="icon" IsVisible="{Binding TranscribeCommand.IsRunning}"
-                                    Command="{Binding TranscribeCancelCommand}" AutomationProperties.Name="Cancel transcription"
-                                    ToolTip.Tip="Cancel transcription">
+                                    Command="{Binding TranscribeCancelCommand}" AutomationProperties.Name="{DynamicResource Loc.Chat.CancelTranscription}"
+                                    ToolTip.Tip="{DynamicResource Loc.Chat.CancelTranscription}">
                                 <LucideIcon Kind="X" Size="17" />
                             </Button>
                         </StackPanel>
                         <Button Grid.Column="1" x:Name="ModelPicker" Classes="flat" HorizontalAlignment="Left"
                                 HorizontalContentAlignment="Stretch" IsEnabled="{Binding !Busy}"
-                                ToolTip.Tip="Choose a model" AutomationProperties.Name="Choose a model">
+                                ToolTip.Tip="{DynamicResource Loc.Chat.ChooseModel}" AutomationProperties.Name="{DynamicResource Loc.Chat.ChooseModel}">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                 <LucideIcon Kind="Box" Classes="small" Foreground="{DynamicResource SecondaryBrush}" />
                                 <TextBlock Grid.Column="1" Text="{Binding ModelLabel}" TextTrimming="CharacterEllipsis"
@@ -214,7 +214,7 @@
                             <Button.Flyout>
                                 <Flyout Placement="TopEdgeAlignedLeft">
                                     <StackPanel Width="260" Spacing="6">
-                                        <TextBlock Text="Choose a model" Classes="label" Margin="12,4" />
+                                        <TextBlock Text="{DynamicResource Loc.Chat.ChooseModel}" Classes="label" Margin="12,4" />
                                         <ScrollViewer MaxHeight="260">
                                             <ItemsControl ItemsSource="{Binding Providers}">
                                                 <ItemsControl.ItemTemplate>
@@ -230,7 +230,7 @@
                                             </ItemsControl>
                                         </ScrollViewer>
                                         <Border Classes="rule" />
-                                        <Button Classes="nav" Click="ManageModels" Content="Manage models" />
+                                        <Button Classes="nav" Click="ManageModels" Content="{DynamicResource Loc.Chat.ManageModels}" />
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
@@ -240,12 +240,12 @@
                                 FontSize="{DynamicResource CaptionSize}" Content="{Binding ToolLabel}"
                                 AutomationProperties.AutomationId="ToggleTools" />
                         <Button Grid.Column="3" Classes="primary icon" IsVisible="{Binding !Busy}" CornerRadius="20"
-                                IsEnabled="{Binding CanSend}" Command="{Binding SendCommand}" AutomationProperties.Name="Send"
-                                AutomationProperties.AutomationId="Send" ToolTip.Tip="Send message (Enter)">
+                                IsEnabled="{Binding CanSend}" Command="{Binding SendCommand}" AutomationProperties.Name="{DynamicResource Loc.Chat.Send}"
+                                AutomationProperties.AutomationId="Send" ToolTip.Tip="{DynamicResource Loc.Chat.SendTip}">
                             <LucideIcon Kind="ArrowUp" Size="21" StrokeWidth="2.2" />
                         </Button>
                         <Button Grid.Column="3" Classes="icon primary" IsVisible="{Binding Busy}" CornerRadius="20"
-                                Command="{Binding StopCommand}" ToolTip.Tip="Stop (Esc)" AutomationProperties.Name="Stop">
+                                Command="{Binding StopCommand}" ToolTip.Tip="{DynamicResource Loc.Chat.StopTip}" AutomationProperties.Name="{DynamicResource Loc.Chat.Stop}">
                             <LucideIcon Kind="Square" Classes="small" />
                         </Button>
                     </Grid>
@@ -253,10 +253,10 @@
             </Border>
             <Grid Grid.Row="1" IsVisible="{Binding ShowSetup}">
                 <Button HorizontalAlignment="Center" Classes="flat" Command="{Binding NavigateCommand}"
-                        CommandParameter="Models" AutomationProperties.Name="Set up a model">
+                        CommandParameter="Models" AutomationProperties.Name="{DynamicResource Loc.Chat.SetUpModel}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <LucideIcon Kind="Download" Classes="small accent" />
-                        <TextBlock Text="Set up a local model or connect a provider" Classes="muted" />
+                        <TextBlock Text="{DynamicResource Loc.Chat.SetUpProvider}" Classes="muted" />
                         <LucideIcon Kind="ChevronRight" Size="14" />
                     </StackPanel>
                 </Button>
@@ -268,31 +268,31 @@
                 <Button Classes="suggestion" Command="{Binding PromptCommand}" CommandParameter="Help me plan my day. Start by asking about my priorities and available time.">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <LucideIcon Kind="CalendarDays" Classes="small accent" />
-                        <TextBlock Text="Plan my day" />
+                        <TextBlock Text="{DynamicResource Loc.Chat.PlanDay}" />
                         <LucideIcon Kind="ArrowUpRight" Size="14" Foreground="{DynamicResource SecondaryBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="suggestion" Command="{Binding PromptCommand}" CommandParameter="Look through my workspace and summarize the files and folders you find.">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <LucideIcon Kind="FolderSearch" Classes="small accent" />
-                        <TextBlock Text="Explore files" />
+                        <TextBlock Text="{DynamicResource Loc.Chat.ExploreFiles}" />
                         <LucideIcon Kind="ArrowUpRight" Size="14" Foreground="{DynamicResource SecondaryBrush}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="suggestion" Command="{Binding PromptCommand}" CommandParameter="Help me draft a message. Ask me who it is for and what I want to say.">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <LucideIcon Kind="PenLine" Classes="small accent" />
-                        <TextBlock Text="Draft a message" />
+                        <TextBlock Text="{DynamicResource Loc.Chat.DraftMessage}" />
                         <LucideIcon Kind="ArrowUpRight" Size="14" Foreground="{DynamicResource SecondaryBrush}" />
                     </StackPanel>
                 </Button>
             </WrapPanel>
             <Border IsVisible="{Binding HasComposer}">
                 <TextBlock IsVisible="{Binding !Welcome}" Classes="muted" HorizontalAlignment="Center"
-                           Text="Enter to send · Shift + Enter for a new line" />
+                           Text="{DynamicResource Loc.Chat.ComposerHint}" />
             </Border>
             <TextBlock IsVisible="{Binding MobileChat}" Classes="muted" HorizontalAlignment="Center"
-                       Text="Mobile chat · Read only here · Manage sharing in Connections → Mobile" />
+                       Text="{DynamicResource Loc.Chat.MobileReadOnly}" />
         </Panel>
     </Grid>
 </UserControl>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="LoadEarlier" xml:space="preserve"><value>Tải tin nhắn trước đó</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Trước đó</value></data>
+  <data name="Later" xml:space="preserve"><value>Tiếp theo</value></data>
+  <data name="JumpToLatest" xml:space="preserve"><value>Đến tin nhắn mới nhất</value></data>
+  <data name="Messages" xml:space="preserve"><value>Tin nhắn</value></data>
+  <data name="KeepInChat" xml:space="preserve"><value>Giữ trong cuộc trò chuyện</value></data>
+  <data name="MoveToBackground" xml:space="preserve"><value>Chuyển sang chạy nền</value></data>
+  <data name="BackgroundTip" xml:space="preserve"><value>Tiếp tục làm việc và gửi kết quả của công cụ vào Hộp thư đến</value></data>
+  <data name="AllowToolCall" xml:space="preserve"><value>Cho phép gọi công cụ này?</value></data>
+  <data name="Decline" xml:space="preserve"><value>Từ chối</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Cho phép một lần</value></data>
+  <data name="RestoreChat" xml:space="preserve"><value>Khôi phục cuộc trò chuyện này để tiếp tục</value></data>
+  <data name="WelcomeQuestion" xml:space="preserve"><value>Hôm nay tôi có thể giúp gì cho bạn?</value></data>
+  <data name="PairingCode" xml:space="preserve"><value>Mã ghép nối dùng một lần</value></data>
+  <data name="EndSharing" xml:space="preserve"><value>Dừng chia sẻ</value></data>
+  <data name="ClearSelection" xml:space="preserve"><value>Bỏ chọn</value></data>
+  <data name="SkillOnly" xml:space="preserve"><value>Chỉ dùng kỹ năng này</value></data>
+  <data name="SkillOnlyTip" xml:space="preserve"><value>Tải kỹ năng này và trả lời dựa trên cuộc trò chuyện và tệp đính kèm. Bỏ qua các công cụ khác, Scroll và ngữ cảnh được thêm tự động từ không gian làm việc.</value></data>
+  <data name="TurnOff" xml:space="preserve"><value>Tắt</value></data>
+  <data name="TurnOffAdvisor" xml:space="preserve"><value>Tắt Cố vấn</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>Gỡ tệp đính kèm</value></data>
+  <data name="ComposerPlaceholder" xml:space="preserve"><value>Nhắn tin cho tác tử…</value></data>
+  <data name="Message" xml:space="preserve"><value>Tin nhắn</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>Đính kèm tệp</value></data>
+  <data name="GoalsAndMissions" xml:space="preserve"><value>Mục tiêu và nhiệm vụ</value></data>
+  <data name="TaskMode" xml:space="preserve"><value>Chế độ tác vụ</value></data>
+  <data name="SetGoal" xml:space="preserve"><value>Đặt mục tiêu</value></data>
+  <data name="PlanMission" xml:space="preserve"><value>Lập kế hoạch nhiệm vụ</value></data>
+  <data name="AskWithAdvisor" xml:space="preserve"><value>Hỏi với Cố vấn</value></data>
+  <data name="ChooseSkill" xml:space="preserve"><value>Chọn kỹ năng</value></data>
+  <data name="ChooseTools" xml:space="preserve"><value>Chọn công cụ</value></data>
+  <data name="AttachScreenshot" xml:space="preserve"><value>Đính kèm ảnh chụp màn hình</value></data>
+  <data name="UseComputer" xml:space="preserve"><value>Dùng máy tính này</value></data>
+  <data name="ProgressAndReview" xml:space="preserve"><value>Tiến độ và đánh giá</value></data>
+  <data name="TranscribeToDraft" xml:space="preserve"><value>Chép lời từ âm thanh vào bản nháp</value></data>
+  <data name="TranscribeAudio" xml:space="preserve"><value>Chép lời từ âm thanh</value></data>
+  <data name="CancelTranscription" xml:space="preserve"><value>Hủy chép lời</value></data>
+  <data name="ChooseModel" xml:space="preserve"><value>Chọn mô hình</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Quản lý mô hình</value></data>
+  <data name="Send" xml:space="preserve"><value>Gửi</value></data>
+  <data name="SendTip" xml:space="preserve"><value>Gửi tin nhắn (Enter)</value></data>
+  <data name="StopTip" xml:space="preserve"><value>Dừng (Esc)</value></data>
+  <data name="Stop" xml:space="preserve"><value>Dừng</value></data>
+  <data name="SetUpModel" xml:space="preserve"><value>Thiết lập mô hình</value></data>
+  <data name="SetUpProvider" xml:space="preserve"><value>Thiết lập mô hình cục bộ hoặc kết nối nhà cung cấp</value></data>
+  <data name="PlanDay" xml:space="preserve"><value>Lên kế hoạch trong ngày</value></data>
+  <data name="ExploreFiles" xml:space="preserve"><value>Khám phá tệp</value></data>
+  <data name="DraftMessage" xml:space="preserve"><value>Soạn tin nhắn</value></data>
+  <data name="ComposerHint" xml:space="preserve"><value>Enter để gửi · Shift + Enter để xuống dòng</value></data>
+  <data name="MobileReadOnly" xml:space="preserve"><value>Trò chuyện trên di động · Chỉ đọc ở đây · Quản lý chia sẻ trong Kết nối → Mobile</value></data>
+  <data name="Interrupted" xml:space="preserve"><value>Đã ngắt</value></data>
+  <data name="Reasoning" xml:space="preserve"><value>Suy luận</value></data>
+  <data name="ToolRequest" xml:space="preserve"><value>Yêu cầu gọi công cụ</value></data>
+  <data name="CopyText" xml:space="preserve"><value>Sao chép văn bản</value></data>
+  <data name="ReuseMessage" xml:space="preserve"><value>Dùng lại tin nhắn</value></data>
+  <data name="ForkHere" xml:space="preserve"><value>Tạo nhánh từ đây</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Tìm tin nhắn</value></data>
+  <data name="SearchIn" xml:space="preserve"><value>Tìm trong</value></data>
+  <data name="SearchMessageText" xml:space="preserve"><value>Tìm trong nội dung tin nhắn</value></data>
+  <data name="Newer" xml:space="preserve"><value>Mới hơn</value></data>
+  <data name="Older" xml:space="preserve"><value>Cũ hơn</value></data>
+  <data name="Close" xml:space="preserve"><value>Đóng</value></data>
+</root>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ShowSidebar" xml:space="preserve"><value>Tampilkan bilah samping</value></data>
+  <data name="NewChat" xml:space="preserve"><value>Chat baru</value></data>
+  <data name="ReceivedFiles" xml:space="preserve"><value>File yang diterima</value></data>
+  <data name="ScrollContext" xml:space="preserve"><value>Konteks Scroll</value></data>
+  <data name="ScrollContextTip" xml:space="preserve"><value>Konteks Scroll dan riwayat pencarian memori</value></data>
+  <data name="ChatActions" xml:space="preserve"><value>Tindakan chat</value></data>
+  <data name="FindInChat" xml:space="preserve"><value>Cari di chat</value></data>
+  <data name="RenameChat" xml:space="preserve"><value>Ubah nama chat</value></data>
+  <data name="ExportMarkdown" xml:space="preserve"><value>Ekspor sebagai Markdown</value></data>
+  <data name="DeleteChat" xml:space="preserve"><value>Hapus chat</value></data>
+  <data name="BackToChat" xml:space="preserve"><value>Kembali ke chat</value></data>
+  <data name="DismissMessage" xml:space="preserve"><value>Tutup pesan</value></data>
+  <data name="Dismiss" xml:space="preserve"><value>Tutup</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>Pilih agen</value></data>
+  <data name="SwitchAgent" xml:space="preserve"><value>Ganti agen</value></data>
+  <data name="ManageAgents" xml:space="preserve"><value>Kelola agen</value></data>
+  <data name="HideSidebar" xml:space="preserve"><value>Sembunyikan bilah samping</value></data>
+  <data name="SearchChats" xml:space="preserve"><value>Cari chat</value></data>
+  <data name="FindMessages" xml:space="preserve"><value>Cari pesan</value></data>
+  <data name="Inbox" xml:space="preserve"><value>Kotak masuk</value></data>
+  <data name="Workspace" xml:space="preserve"><value>Ruang kerja</value></data>
+  <data name="Skills" xml:space="preserve"><value>Keterampilan</value></data>
+  <data name="Schedules" xml:space="preserve"><value>Jadwal</value></data>
+  <data name="Connections" xml:space="preserve"><value>Koneksi</value></data>
+  <data name="Apps" xml:space="preserve"><value>Aplikasi</value></data>
+  <data name="Coding" xml:space="preserve"><value>Pemrograman</value></data>
+  <data name="Creator" xml:space="preserve"><value>Studio kreatif</value></data>
+  <data name="ToggleArchivedChats" xml:space="preserve"><value>Tampilkan atau sembunyikan chat yang diarsipkan</value></data>
+  <data name="ChatHistory" xml:space="preserve"><value>Riwayat chat</value></data>
+  <data name="Models" xml:space="preserve"><value>Model</value></data>
+  <data name="Settings" xml:space="preserve"><value>Pengaturan</value></data>
+</root>

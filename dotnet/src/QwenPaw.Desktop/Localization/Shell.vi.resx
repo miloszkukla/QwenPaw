@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Agents" xml:space="preserve"><value>Tác tử</value></data>
+  <data name="Recent" xml:space="preserve"><value>Gần đây</value></data>
+  <data name="Archived" xml:space="preserve"><value>Đã lưu trữ</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Không tìm thấy cuộc trò chuyện phù hợp</value></data>
+  <data name="EmptyArchive" xml:space="preserve"><value>Chưa có nội dung lưu trữ</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Các cuộc trò chuyện sẽ xuất hiện ở đây</value></data>
+  <data name="Greeting" xml:space="preserve"><value>Xin chào, tôi là {0}</value></data>
+  <data name="Context" xml:space="preserve"><value>Ngữ cảnh</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Ngữ cảnh · {0:0}%</value></data>
+  <data name="Pin" xml:space="preserve"><value>Ghim cuộc trò chuyện</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Bỏ ghim cuộc trò chuyện</value></data>
+  <data name="Archive" xml:space="preserve"><value>Lưu trữ cuộc trò chuyện</value></data>
+  <data name="Restore" xml:space="preserve"><value>Khôi phục cuộc trò chuyện</value></data>
+  <data name="ToolsOn" xml:space="preserve"><value>Bật công cụ</value></data>
+  <data name="ChatOnly" xml:space="preserve"><value>Chỉ trò chuyện</value></data>
+  <data name="ContextOnly" xml:space="preserve"><value>Chỉ ngữ cảnh</value></data>
+  <data name="ScrollOnly" xml:space="preserve"><value>Chỉ Scroll</value></data>
+  <data name="EditTools" xml:space="preserve"><value>Sửa công cụ</value></data>
+  <data name="ImportedChat" xml:space="preserve"><value>Trò chuyện đã nhập</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>Lịch sử đã nhập không thể truy cập không gian làm việc. Chỉ bật hoặc tắt tra cứu Scroll cho cuộc trò chuyện này.</value></data>
+  <data name="SkillHint" xml:space="preserve"><value>Bỏ chọn “Chỉ dùng kỹ năng này” để thay đổi quyền truy cập công cụ.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Khôi phục công cụ và ngữ cảnh không gian làm việc của tác tử này</value></data>
+  <data name="UseScroll" xml:space="preserve"><value>Dùng tra cứu Scroll mà không dùng công cụ khác hay tự động thêm ngữ cảnh không gian làm việc</value></data>
+  <data name="UseChat" xml:space="preserve"><value>Chỉ dùng lịch sử trò chuyện. Tin nhắn mới sẽ không dùng công cụ, ngữ cảnh không gian làm việc tự động hay Scroll.</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Chỉ tin nhắn tiếp theo · {0}</value></data>
+  <data name="MoveTime" xml:space="preserve"><value>Chuyển vào Hộp thư đến lúc {0:T}</value></data>
+  <data name="You" xml:space="preserve"><value>Bạn</value></data>
+  <data name="Continuation" xml:space="preserve"><value>Phần tiếp theo</value></data>
+  <data name="ToolResult" xml:space="preserve"><value>Kết quả công cụ</value></data>
+  <data name="ToolError" xml:space="preserve"><value>Lỗi · {0}</value></data>
+  <data name="NoSummary" xml:space="preserve"><value>Chưa có bản tóm tắt để tiếp tục.</value></data>
+  <data name="NoArchivedMessages" xml:space="preserve"><value>Chưa có tin nhắn lưu trữ.</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} / {1:N0} token</value></data>
+  <data name="Rows" xml:space="preserve"><value>Đã lưu trữ {0:N0} · Đã thu gọn {1:N0}</value></data>
+  <data name="Shortened" xml:space="preserve"><value>Đã rút ngắn {0:N0}</value></data>
+  <data name="EnableRecall" xml:space="preserve"><value>Bật công cụ và recall_history trong Tác tử để dùng Scroll.</value></data>
+  <data name="AutoScroll" xml:space="preserve"><value>Scroll tự động chạy khi vượt {0:0}%.</value></data>
+  <data name="AutoOff" xml:space="preserve"><value>Đã tắt nén tự động.</value></data>
+  <data name="PetTitle" xml:space="preserve"><value>Thú cưng trên màn hình</value></data>
+  <data name="PetHelp" xml:space="preserve"><value>Hiển thị thú cưng nổi cho cuộc trò chuyện cục bộ đã chọn. Thú cưng ở trên các cửa sổ khác, hiển thị hoạt động và lời nhắc phê duyệt mà không hiện nội dung trò chuyện. Kéo để di chuyển. Nhấn Esc để ẩn.</value></data>
+  <data name="ReduceMotion" xml:space="preserve"><value>Giảm chuyển động</value></data>
+  <data name="ShowStatus" xml:space="preserve"><value>Hiện nhãn trạng thái</value></data>
+  <data name="ShowPet" xml:space="preserve"><value>Hiện Snowpaw</value></data>
+  <data name="HidePet" xml:space="preserve"><value>Ẩn thú cưng</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Mở thư mục</value></data>
+  <data name="OpenZip" xml:space="preserve"><value>Mở ZIP</value></data>
+</root>

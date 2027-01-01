@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Agents" xml:space="preserve"><value>Агенты</value></data>
+  <data name="Recent" xml:space="preserve"><value>Недавние</value></data>
+  <data name="Archived" xml:space="preserve"><value>Архив</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Чаты не найдены</value></data>
+  <data name="EmptyArchive" xml:space="preserve"><value>Архив пуст</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>Здесь появятся ваши чаты</value></data>
+  <data name="Greeting" xml:space="preserve"><value>Привет, я {0}</value></data>
+  <data name="Context" xml:space="preserve"><value>Контекст</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Контекст · {0:0}%</value></data>
+  <data name="Pin" xml:space="preserve"><value>Закрепить чат</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Открепить чат</value></data>
+  <data name="Archive" xml:space="preserve"><value>В архив</value></data>
+  <data name="Restore" xml:space="preserve"><value>Вернуть из архива</value></data>
+  <data name="ToolsOn" xml:space="preserve"><value>Инструменты вкл.</value></data>
+  <data name="ChatOnly" xml:space="preserve"><value>Только чат</value></data>
+  <data name="ContextOnly" xml:space="preserve"><value>Только контекст</value></data>
+  <data name="ScrollOnly" xml:space="preserve"><value>Только Scroll</value></data>
+  <data name="EditTools" xml:space="preserve"><value>Настроить инструменты</value></data>
+  <data name="ImportedChat" xml:space="preserve"><value>Импорт чата</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>Импортированная история не имеет доступа к рабочей области. Измените доступ к поиску Scroll только для этого чата.</value></data>
+  <data name="SkillHint" xml:space="preserve"><value>Снимите флажок «Только навык», чтобы изменить доступ к инструментам.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Вернуть инструменты и контекст рабочей области этого агента</value></data>
+  <data name="UseScroll" xml:space="preserve"><value>Искать через Scroll без других инструментов и автозагрузки контекста рабочей области</value></data>
+  <data name="UseChat" xml:space="preserve"><value>Использовать только историю чата. В новых сообщениях отключить инструменты, автозагрузку контекста и Scroll.</value></data>
+  <data name="NextMessage" xml:space="preserve"><value>Только следующее сообщение · {0}</value></data>
+  <data name="MoveTime" xml:space="preserve"><value>Перейдёт во «Входящие» в {0:T}</value></data>
+  <data name="You" xml:space="preserve"><value>Вы</value></data>
+  <data name="Continuation" xml:space="preserve"><value>Продолжение</value></data>
+  <data name="ToolResult" xml:space="preserve"><value>Результат инструмента</value></data>
+  <data name="ToolError" xml:space="preserve"><value>Ошибка · {0}</value></data>
+  <data name="NoSummary" xml:space="preserve"><value>Пока нет сводки для продолжения.</value></data>
+  <data name="NoArchivedMessages" xml:space="preserve"><value>Нет архивных сообщений.</value></data>
+  <data name="Usage" xml:space="preserve"><value>{0:N0} / {1:N0} токенов</value></data>
+  <data name="Rows" xml:space="preserve"><value>В архиве {0:N0} · Свёрнуто {1:N0}</value></data>
+  <data name="Shortened" xml:space="preserve"><value>Сокращено {0:N0}</value></data>
+  <data name="EnableRecall" xml:space="preserve"><value>Чтобы использовать Scroll, включите инструменты и recall_history в разделе «Агенты».</value></data>
+  <data name="AutoScroll" xml:space="preserve"><value>Scroll запускается автоматически при превышении {0:0}%.</value></data>
+  <data name="AutoOff" xml:space="preserve"><value>Автоматическое сжатие отключено.</value></data>
+  <data name="PetTitle" xml:space="preserve"><value>Питомец на рабочем столе</value></data>
+  <data name="PetHelp" xml:space="preserve"><value>Показать питомца для выбранного локального чата. Он остаётся поверх окон и показывает активность и напоминания о подтверждении без текста беседы. Перетащите питомца, чтобы переместить его. Нажмите Esc, чтобы скрыть.</value></data>
+  <data name="ReduceMotion" xml:space="preserve"><value>Уменьшить движение</value></data>
+  <data name="ShowStatus" xml:space="preserve"><value>Показывать подписи статуса</value></data>
+  <data name="ShowPet" xml:space="preserve"><value>Показать Snowpaw</value></data>
+  <data name="HidePet" xml:space="preserve"><value>Скрыть питомца</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
+  <data name="OpenZip" xml:space="preserve"><value>Открыть ZIP</value></data>
+</root>

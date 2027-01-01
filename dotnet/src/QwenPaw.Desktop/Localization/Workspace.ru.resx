@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ScrollContext" xml:space="preserve"><value>Контекст Scroll</value></data>
+  <data name="CloseContext" xml:space="preserve"><value>Закрыть панель контекста</value></data>
+  <data name="EstimatedInput" xml:space="preserve"><value>Оценка объёма ввода</value></data>
+  <data name="EstimatedContextUse" xml:space="preserve"><value>Оценка использования контекста</value></data>
+  <data name="Recall" xml:space="preserve"><value>Поиск в истории</value></data>
+  <data name="RecallPlaceholder" xml:space="preserve"><value>Слова, диапазон или ID вызова</value></data>
+  <data name="RecallQuery" xml:space="preserve"><value>Запрос к истории</value></data>
+  <data name="Search" xml:space="preserve"><value>Поиск</value></data>
+  <data name="Range" xml:space="preserve"><value>Диапазон</value></data>
+  <data name="Tool" xml:space="preserve"><value>Инструмент</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Сессии</value></data>
+  <data name="AnalyzeHistory" xml:space="preserve"><value>Анализ истории</value></data>
+  <data name="HistorySqlHint" xml:space="preserve"><value>SQL-запросы к локальной истории этого агента только для чтения. Предпросмотр содержимого ограничен 8 KiB.</value></data>
+  <data name="HistorySql" xml:space="preserve"><value>SQL-запрос к истории</value></data>
+  <data name="RunQuery" xml:space="preserve"><value>Выполнить запрос</value></data>
+  <data name="CancelLookup" xml:space="preserve"><value>Отменить поиск</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Следующая страница</value></data>
+  <data name="ContinuationSummary" xml:space="preserve"><value>Сводка для продолжения</value></data>
+  <data name="EvictionIndex" xml:space="preserve"><value>Индекс архивных сообщений</value></data>
+  <data name="CompactNow" xml:space="preserve"><value>Сжать сейчас</value></data>
+  <data name="SummaryFocusPlaceholder" xml:space="preserve"><value>На чём сосредоточиться в сводке (необязательно)</value></data>
+  <data name="SummaryFocus" xml:space="preserve"><value>Основная тема сводки</value></data>
+  <data name="CompactConversation" xml:space="preserve"><value>Сжать диалог</value></data>
+  <data name="StopCompaction" xml:space="preserve"><value>Остановить сжатие</value></data>
+  <data name="AgentSettings" xml:space="preserve"><value>Настройки агента</value></data>
+  <data name="EnableScroll" xml:space="preserve"><value>Включить Scroll</value></data>
+  <data name="GenerateSummaries" xml:space="preserve"><value>Создавать сводки</value></data>
+  <data name="TriggerPercent" xml:space="preserve"><value>Порог, %</value></data>
+  <data name="ReservePercent" xml:space="preserve"><value>Резерв, %</value></data>
+  <data name="TriggerAccessible" xml:space="preserve"><value>Порог сжатия в процентах</value></data>
+  <data name="ReserveAccessible" xml:space="preserve"><value>Резерв в процентах</value></data>
+  <data name="SaveSettings" xml:space="preserve"><value>Сохранить настройки</value></data>
+  <data name="ProjectFiles" xml:space="preserve"><value>Файлы проекта</value></data>
+  <data name="RefreshFiles" xml:space="preserve"><value>Обновить список файлов</value></data>
+  <data name="NewFile" xml:space="preserve"><value>Новый файл</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>Родительская папка</value></data>
+  <data name="FilterFolder" xml:space="preserve"><value>Фильтр в этой папке</value></data>
+  <data name="FilesAndFolders" xml:space="preserve"><value>Файлы и папки</value></data>
+  <data name="OpenProjectFile" xml:space="preserve"><value>Открыть файл проекта</value></data>
+  <data name="ProjectFileHint" xml:space="preserve"><value>Выберите текстовый файл размером до 1 MiB. Изменения остаются на этом компьютере и сохраняются только при нажатии «Сохранить».</value></data>
+  <data name="Reload" xml:space="preserve"><value>Перезагрузить</value></data>
+  <data name="CloseFile" xml:space="preserve"><value>Закрыть файл</value></data>
+  <data name="Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="WrapLines" xml:space="preserve"><value>Перенос строк</value></data>
+  <data name="Done" xml:space="preserve"><value>Готово</value></data>
+</root>

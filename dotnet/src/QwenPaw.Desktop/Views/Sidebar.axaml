@@ -20,7 +20,7 @@
         <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12,12,12,10">
             <Grid ColumnDefinitions="*,Auto" Margin="4,0,0,16">
                 <Button x:Name="AgentPicker" Classes="flat" Padding="4,2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                        AutomationProperties.Name="Choose agent" ToolTip.Tip="Choose agent">
+                        AutomationProperties.Name="{DynamicResource Loc.Navigation.ChooseAgent}" ToolTip.Tip="{DynamicResource Loc.Navigation.ChooseAgent}">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <Image Source="/Assets/qwenpaw.png" Width="34" Height="34"
                                RenderOptions.BitmapInterpolationMode="HighQuality" />
@@ -32,7 +32,7 @@
                     <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedLeft">
                             <StackPanel Width="216" Spacing="6">
-                                <TextBlock Classes="label" Text="Switch agent" Margin="10,4" />
+                                <TextBlock Classes="label" Text="{DynamicResource Loc.Navigation.SwitchAgent}" Margin="10,4" />
                                 <ScrollViewer MaxHeight="280">
                                     <ItemsControl ItemsSource="{Binding Agents}">
                                         <ItemsControl.ItemTemplate>
@@ -48,7 +48,7 @@
                                 <Button Classes="nav" Click="ManageAgents">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
                                         <LucideIcon Kind="Users" />
-                                        <TextBlock Text="Manage agents" />
+                                        <TextBlock Text="{DynamicResource Loc.Navigation.ManageAgents}" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -56,28 +56,28 @@
                     </Button.Flyout>
                 </Button>
                 <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleSidebarCommand}"
-                        ToolTip.Tip="Hide sidebar" AutomationProperties.Name="Hide sidebar">
+                        ToolTip.Tip="{DynamicResource Loc.Navigation.HideSidebar}" AutomationProperties.Name="{DynamicResource Loc.Navigation.HideSidebar}">
                     <LucideIcon Kind="PanelLeftClose" />
                 </Button>
             </Grid>
             <StackPanel Grid.Row="1" Spacing="8">
                 <Button Classes="primary" Padding="14,10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                        Command="{Binding NewChatCommand}" AutomationProperties.Name="New chat" AutomationProperties.AutomationId="NewChat">
+                        Command="{Binding NewChatCommand}" AutomationProperties.Name="{DynamicResource Loc.Navigation.NewChat}" AutomationProperties.AutomationId="NewChat">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                         <LucideIcon Kind="SquarePen" />
-                        <TextBlock Grid.Column="1" Text="New chat" />
+                        <TextBlock Grid.Column="1" Text="{DynamicResource Loc.Navigation.NewChat}" />
                         <TextBlock Grid.Column="2" Text="{OnPlatform macOS=⌘N, Default=Ctrl+N}" Opacity="0.74"
                                    FontWeight="Medium" FontSize="{DynamicResource CaptionSize}" />
                     </Grid>
                 </Button>
-                <TextBox x:Name="FindBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search chats"
-                         AutomationProperties.Name="Search chats" Padding="6,8" Background="Transparent">
+                <TextBox x:Name="FindBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{DynamicResource Loc.Navigation.SearchChats}"
+                         AutomationProperties.Name="{DynamicResource Loc.Navigation.SearchChats}" Padding="6,8" Background="Transparent">
                     <TextBox.InnerLeftContent>
                         <LucideIcon Kind="Search" Margin="10,0,2,0" Classes="small" Foreground="{DynamicResource SecondaryBrush}" />
                     </TextBox.InnerLeftContent>
                     <TextBox.InnerRightContent>
-                        <Button Classes="icon" Click="FindMessages" ToolTip.Tip="Find messages"
-                                AutomationProperties.Name="Find messages" AutomationProperties.AutomationId="FindMessages">
+                        <Button Classes="icon" Click="FindMessages" ToolTip.Tip="{DynamicResource Loc.Navigation.FindMessages}"
+                                AutomationProperties.Name="{DynamicResource Loc.Navigation.FindMessages}" AutomationProperties.AutomationId="FindMessages">
                             <LucideIcon Kind="TextSearch" Classes="small" />
                         </Button>
                     </TextBox.InnerRightContent>
@@ -89,49 +89,49 @@
                 <Button Classes="nav" Tag="Inbox" Command="{Binding NavigateCommand}" CommandParameter="Inbox">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="Inbox" />
-                        <TextBlock Text="Inbox" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Inbox}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Workspace" Command="{Binding NavigateCommand}" CommandParameter="Workspace">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="FolderOpen" />
-                        <TextBlock Text="Workspace" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Workspace}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Skills" Command="{Binding NavigateCommand}" CommandParameter="Skills">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="Blocks" />
-                        <TextBlock Text="Skills" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Skills}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Schedules" Command="{Binding NavigateCommand}" CommandParameter="Schedules">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="CalendarClock" />
-                        <TextBlock Text="Schedules" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Schedules}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Connections" Command="{Binding NavigateCommand}" CommandParameter="Connections">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="Cable" />
-                        <TextBlock Text="Connections" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Connections}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Apps" Command="{Binding NavigateCommand}" CommandParameter="Apps">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="LayoutGrid" />
-                        <TextBlock Text="Apps" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Apps}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Coding" Command="{Binding NavigateCommand}" CommandParameter="Coding">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="SquareTerminal" />
-                        <TextBlock Text="Coding" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Coding}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Creator" Command="{Binding NavigateCommand}" CommandParameter="Creator">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="Clapperboard" />
-                        <TextBlock Text="Creator" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Creator}" />
                     </StackPanel>
                 </Button>
                     </StackPanel>
@@ -139,14 +139,14 @@
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="12,12,0,2">
                     <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding HistoryHeading}" />
                     <Button Grid.Column="1" Classes="icon" Classes.active="{Binding ShowArchived}"
-                            Command="{Binding ToggleArchivedCommand}" ToolTip.Tip="Toggle archived chats"
-                            AutomationProperties.Name="Toggle archived chats">
+                            Command="{Binding ToggleArchivedCommand}" ToolTip.Tip="{DynamicResource Loc.Navigation.ToggleArchivedChats}"
+                            AutomationProperties.Name="{DynamicResource Loc.Navigation.ToggleArchivedChats}">
                         <LucideIcon Kind="Archive" Classes="small" />
                     </Button>
                 </Grid>
                 <Grid Grid.Row="2">
                     <TextBlock Text="{Binding EmptyHistory}" Classes="muted" Margin="12,8" IsVisible="{Binding !HasHistory}" />
-                    <ListBox ItemsSource="{Binding Recent}" IsVisible="{Binding HasHistory}" AutomationProperties.Name="Chat history">
+                    <ListBox ItemsSource="{Binding Recent}" IsVisible="{Binding HasHistory}" AutomationProperties.Name="{DynamicResource Loc.Navigation.ChatHistory}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:SidebarChat">
                                 <Button Classes="flat session" Classes.active="{Binding Active}" ToolTip.Tip="{Binding Name}"
@@ -168,13 +168,13 @@
                 <Button Classes="nav" Tag="Models" Command="{Binding NavigateCommand}" CommandParameter="Models">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="Cpu" />
-                        <TextBlock Text="Models" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Models}" />
                     </StackPanel>
                 </Button>
                 <Button Classes="nav" Tag="Settings" Command="{Binding NavigateCommand}" CommandParameter="Settings">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <LucideIcon Kind="Settings2" />
-                        <TextBlock Text="Settings" />
+                        <TextBlock Text="{DynamicResource Loc.Navigation.Settings}" />
                     </StackPanel>
                 </Button>
             </StackPanel>

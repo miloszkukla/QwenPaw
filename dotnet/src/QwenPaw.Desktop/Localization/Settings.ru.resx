@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Preferences" xml:space="preserve"><value>Параметры</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Внешний вид</value></data>
+  <data name="Language" xml:space="preserve"><value>Язык</value></data>
+  <data name="ColorTheme" xml:space="preserve"><value>Цветовая тема</value></data>
+  <data name="ThemeSystem" xml:space="preserve"><value>Как в системе</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Светлая</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>{0}+N   Новый чат      {0}+K   Поиск      {0}+B   Боковая панель      {0}+,   Настройки</value></data>
+  <data name="ActiveAgent" xml:space="preserve"><value>Активный агент</value></data>
+  <data name="DefaultProvider" xml:space="preserve"><value>Провайдер по умолчанию</value></data>
+  <data name="ManageModels" xml:space="preserve"><value>Управление моделями</value></data>
+  <data name="Interactive" xml:space="preserve"><value>Интерактивные ответы</value></data>
+  <data name="EnableInteractive" xml:space="preserve"><value>Включить интерактивные ответы для {0}</value></data>
+  <data name="InteractiveHelp" xml:space="preserve"><value>Разрешить диаграммы и формы в локальных чатах. Элементы управления работают на устройстве. Кнопки могут создавать черновики для проверки. В запрос к модели добавляются инструкции по форматированию. Никогда не вводите секретные данные в созданную моделью форму.</value></data>
+  <data name="Offload" xml:space="preserve"><value>Фоновая работа инструментов · {0}</value></data>
+  <data name="AutomaticOffload" xml:space="preserve"><value>Автоматически переводить медленные инструменты в фоновый режим</value></data>
+  <data name="OffloadHelp" xml:space="preserve"><value>По истечении половины времени ожидания разрешённые вызовы оболочки, веб-сервисов и MCP могут продолжаться в разделе «Входящие → Задачи». Их можно перенести и вручную во время чата. При закрытии приложения незавершённые задачи останавливаются.</value></data>
+  <data name="AgentUsage" xml:space="preserve"><value>Использование токенов · {0}</value></data>
+  <data name="ViewReport" xml:space="preserve"><value>Открыть отчёт</value></data>
+  <data name="Runs" xml:space="preserve"><value>{0} · {1}  ·  Запусков {2:N0}</value></data>
+  <data name="Usage" xml:space="preserve"><value>Вход {0:N0}    Выход {1:N0}    В кэше {2:N0}</value></data>
+  <data name="NoRuns" xml:space="preserve"><value>Для этого агента нет записанных запусков.</value></data>
+  <data name="LocalProfile" xml:space="preserve"><value>Локальный профиль</value></data>
+  <data name="RunChecks" xml:space="preserve"><value>Запустить проверку</value></data>
+  <data name="BackupHelp" xml:space="preserve"><value>В резервной копии есть личные чаты, документы и настройки. Храните её в безопасном месте.</value></data>
+  <data name="ExportProfile" xml:space="preserve"><value>Экспорт профиля</value></data>
+  <data name="ExportAgents" xml:space="preserve"><value>Экспорт выбранных агентов</value></data>
+  <data name="Verify" xml:space="preserve"><value>Проверить копию</value></data>
+  <data name="RestoreProfile" xml:space="preserve"><value>Восстановить в новый профиль</value></data>
+  <data name="ImportWorkspace" xml:space="preserve"><value>Импорт рабочей области QwenPaw</value></data>
+  <data name="ImportSource" xml:space="preserve"><value>Импорт из Codex или Qoder</value></data>
+  <data name="Drafts" xml:space="preserve"><value>Импортированные черновики</value></data>
+  <data name="SelectedChat" xml:space="preserve"><value>Только выбранный чат</value></data>
+  <data name="Report" xml:space="preserve"><value>Отчёт об использовании</value></data>
+  <data name="ChooseDates" xml:space="preserve"><value>Укажите местные даты в формате ГГГГ-ММ-ДД.</value></data>
+  <data name="From" xml:space="preserve"><value>С</value></data>
+  <data name="Through" xml:space="preserve"><value>По</value></data>
+  <data name="Totals" xml:space="preserve"><value>Токенов {0:N0} · Запусков {1:N0}</value></data>
+  <data name="UsageTotals" xml:space="preserve"><value>Вход {0:N0} · Выход {1:N0} · В кэше {2:N0}</value></data>
+  <data name="NoUsage" xml:space="preserve"><value>Нет данных за эти даты.</value></data>
+  <data name="Breakdown" xml:space="preserve"><value>По дням</value></data>
+  <data name="Tokens" xml:space="preserve"><value>Токенов {0:N0}</value></data>
+  <data name="NoActivity" xml:space="preserve"><value>Нет активности.</value></data>
+  <data name="TokenUsage" xml:space="preserve"><value>Использование токенов</value></data>
+  <data name="SaveJson" xml:space="preserve"><value>Сохранить JSON</value></data>
+  <data name="SelectWorkspace" xml:space="preserve"><value>Выберите папку данных или рабочую область QwenPaw</value></data>
+  <data name="ImportReview" xml:space="preserve"><value>Проверьте, что будет скопировано в новый профиль. Исходная папка не изменится.</value></data>
+  <data name="ImportCounts" xml:space="preserve"><value>Карточек {0} · Миссий {1} · Проектов Creator {2} · С настройками Scroll {3}</value></data>
+  <data name="ImportAgentCounts" xml:space="preserve"><value>Чатов {0} · Сообщений {1} · Документов {2} · Навыков {3} · Расписаний {4}</value></data>
+  <data name="Files" xml:space="preserve"><value>Файлы</value></data>
+  <data name="NoAgents" xml:space="preserve"><value>Нет агентов для импорта.</value></data>
+  <data name="ReviewImport" xml:space="preserve"><value>Проверка импорта</value></data>
+  <data name="Destination" xml:space="preserve"><value>Выбрать место назначения</value></data>
+  <data name="ScrollDefault" xml:space="preserve"><value>Scroll будет использовать стандартные настройки.</value></data>
+  <data name="Unlimited" xml:space="preserve"><value>поиск без ограничения срока</value></data>
+  <data name="OneDay" xml:space="preserve"><value>поиск за 1 день</value></data>
+  <data name="Days" xml:space="preserve"><value>глубина поиска в днях {0}</value></data>
+  <data name="SummariesOn" xml:space="preserve"><value>сводки включены, ожидание {0} с</value></data>
+  <data name="SummariesOff" xml:space="preserve"><value>сводки выключены</value></data>
+  <data name="ScrollOn" xml:space="preserve"><value>Scroll включён</value></data>
+  <data name="ScrollOff" xml:space="preserve"><value>Scroll выключен</value></data>
+  <data name="ScrollDetails" xml:space="preserve"><value>{0} · {1} · порог {2:G6}% · резерв {3:G6}% · {4} · {5} · предпросмотр инструмента {6:N0} байт</value></data>
+  <data name="ArchiveCounts" xml:space="preserve"><value>Агентов {0} · Чатов {1} · Расписаний {2} · Контрольных точек {3}</value></data>
+  <data name="ArchiveItems" xml:space="preserve"><value>Проектов {0} · Наборов данных {1} · Сохранённых результатов {2} · Циклов {3} · Карточек {4}</value></data>
+  <data name="ArchiveSize" xml:space="preserve"><value>Файлов {0:N0} · Байт {1:N0}</value></data>
+  <data name="Checksum" xml:space="preserve"><value>SHA-256 архива</value></data>
+  <data name="Excluded" xml:space="preserve"><value>Исключённые файлы и папки</value></data>
+  <data name="ExportWarning" xml:space="preserve"><value>В экспорт войдут личные чаты и файлы каждого выбранного агента. История общей папки «Входящие» и глобальные интеграции не включаются.</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Выбрать файл</value></data>
+  <data name="ChooseAgent" xml:space="preserve"><value>Выберите хотя бы одного агента.</value></data>
+  <data name="ExportNewFile" xml:space="preserve"><value>Экспорт в новый файл</value></data>
+  <data name="Exported" xml:space="preserve"><value>Профиль экспортирован</value></data>
+  <data name="KeepChecksum" xml:space="preserve"><value>Если вы планируете восстановить доверенные настройки, сохраните эту контрольную сумму отдельно.</value></data>
+  <data name="Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="ParentFolder" xml:space="preserve"><value>Выберите родительскую папку для нового профиля</value></data>
+  <data name="SelectArchive" xml:space="preserve"><value>Выберите архив профиля этого приложения</value></data>
+  <data name="Verified" xml:space="preserve"><value>Резервная копия проверена</value></data>
+  <data name="OptionalChecksum" xml:space="preserve"><value>SHA-256 из исходного экспорта (необязательно)</value></data>
+  <data name="NewProfile" xml:space="preserve"><value>Новый профиль</value></data>
+  <data name="DisabledByDefault" xml:space="preserve"><value>По умолчанию инструменты, подключения и действия по расписанию отключены. Чтобы сохранить их, введите контрольную сумму из доверенного источника, сохранённую отдельно.</value></data>
+  <data name="TrustedChecksum" xml:space="preserve"><value>Доверенная контрольная сумма</value></data>
+  <data name="RestoreCopy" xml:space="preserve"><value>Восстановить копию</value></data>
+  <data name="Restore" xml:space="preserve"><value>Восстановить</value></data>
+  <data name="Ready" xml:space="preserve"><value>Профиль готов</value></data>
+  <data name="LaunchProfile" xml:space="preserve"><value>Текущий профиль не изменён. Чтобы открыть новый, запустите QwenPaw с этим параметром.</value></data>
+</root>
