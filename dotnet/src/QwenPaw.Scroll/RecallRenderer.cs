@@ -39,7 +39,8 @@ internal sealed class RecallRenderer : IDisposable
     public void AppendLine(string? value = null)
     {
         if (!string.IsNullOrEmpty(value)) Append(value);
-        Append(Environment.NewLine);
+        // Generated separators are part of the snapshot and page budget. Keep message text verbatim.
+        Append("\n");
     }
 
     private void Append(ReadOnlySpan<char> value)

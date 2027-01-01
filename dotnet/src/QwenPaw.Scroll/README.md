@@ -104,6 +104,8 @@ The model's session listing and replay leave out its active turn so calling the 
 
 Search skips the active model turn, incomplete responses and the recall tools’ own calls and results. Exact tool replay and expansion intentionally read original rows. Use the returned `next_cursor` with the same arguments. Cursors are bound to the operation, reader, parameters and snapshot. If the underlying history changes, restart the query. A repeated model page in the same turn is rejected.
 
+The archive index and generated separators in structured history use LF on every OS. Saved text keeps its original line endings, including CRLF. A matching CLI query can continue on another machine after transferring the same snapshot with the same IDs and access settings. Restart queries begun with an earlier Windows build. The desktop’s localized display pages use separate cursors.
+
 For word searches, `blue AND hat` is equivalent to `blue hat`. Use `blue NOT red` to exclude a term. Chinese, Japanese and Korean queries use literal whitespace-separated substrings and uppercase `OR`, preserving punctuation within terms. Matched turns share a budget of 1,000 rows and 4 MiB of text and tool arguments. A partial result includes the affected sequence range for `expand`.
 
 By default, local search stays with the current agent’s owner-initiated local console chats. A local operator can enable wider structured reads in **Models → Context → Recall access** or with `scroll cross-agent on`. A model must then request an `agent_id` or set `all_agents`. Scheduled, background and channel sessions stay isolated in both directions.

@@ -5,6 +5,37 @@ namespace QwenPaw.Runtime.Tests;
 
 public sealed partial class ScrollRecoveryTests
 {
+    [Fact]
+    public void RecallPageBoundariesAndSeparatorsArePortableAndPayloadLineEndingsAreVerbatim()
+    {
+        var text = "first\r\nsecond\n" + string.Concat(Enumerable.Repeat("🟢 ", 80));
+        Add(new(Role.User, text));
+        Add(new(Role.Assistant, "done\r\n⟦ totals saved ⟧"));
+        Add(new(Role.User, "current"));
+        var rows = _store.Rows(_chat.Id, 1, 2);
+        var expected = string.Concat(rows.Select(row =>
+            $"[seq {row.Seq} · {row.Message.CreatedAt:O} · agent_id=main session_id={_chat.SessionId} · {row.Message.Role}]\n{row.Message.Text}\n"));
+        var query = new RecallQuery("expand", 1, 2);
+        var options = new ScrollOptions(RecallPageBytes: 512);
+        var first = new RecallHistory(_store, _chat, options).Read(query, Token);
+        Assert.NotNull(first.NextCursor);
+        Assert.Equal(expected[..TextBounds.Utf8Prefix(expected, 512 - 120)], first.Text);
+        var next = new RecallHistory(_store, _chat, options).Read(query with { Cursor = first.NextCursor }, Token);
+        Assert.Null(next.NextCursor);
+        Assert.Equal(expected, first.Text + next.Text);
+        Assert.Contains("first\r\nsecond\n", first.Text);
+    }
+
+    [Fact]
+    public void ArchiveIndexUsesTheSameExactDirectoryBudgetOnEveryPlatform()
+    {
+        var index = new EvictionIndex();
+        index.Add([new(1, new(Role.User, "ask")), new(2, new(Role.Assistant, "done\r\n⟦ totals saved ⟧"))]);
+        const string directory = "===== Tier 0 =====\n  [seq 1-2]\n    · seq 2  ⟦ totals saved ⟧";
+        Assert.EndsWith("\n" + directory, index.Describe(directory.Length));
+        Assert.Contains("Details folded", index.Describe(directory.Length - 1));
+    }
+
     [Theory]
     [InlineData("scheduled")]
     [InlineData("mission-import")]

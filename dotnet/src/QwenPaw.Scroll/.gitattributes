@@ -1,0 +1,2 @@
+# Keep multiline prompt literals identical across checkouts.
+*.cs text eol=lf

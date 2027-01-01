@@ -57,4 +57,6 @@ See the [Scroll verification guide](src/QwenPaw.Scroll/README.md#verification) f
 
 ## Validation scope
 
-Linux x64 is the exercised desktop and CLI platform. Tests used a virtual X11 display and synthetic documents. They did not read an owner's screen or record an owner's microphone. Synthetic handlers and loopback fixtures exercise integrations without contacting real recipients. No live third-party messaging or calling accounts were required. Cross-publishing an unsigned archive for another platform checks its contents. It does not establish that the OS, device permissions or display environment work on a particular machine.
+Linux x64 is the native test platform. The packaged Linux arm64 build also ran under QEMU user-mode emulation and the Windows x64 build under Wine. In both environments the CLI initialized a profile and ran diagnostics, and the desktop rendered its welcome screen. These checks leave native Windows, macOS and ARM hardware unverified.
+
+Tests used a virtual X11 display and synthetic documents. They did not read an owner's screen or record an owner's microphone. Synthetic handlers and loopback fixtures exercise integrations without contacting real recipients. No live third-party messaging or calling accounts were required. Cross-publishing an unsigned archive for another platform checks its contents. It does not establish that the OS, device permissions or display environment work on a particular machine.

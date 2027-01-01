@@ -106,13 +106,13 @@ public sealed partial class EvictionIndex
                 .Replace("<", "‹").Replace(">", "›");
             string label = first == last ? Label(first) : $"{Label(first)} – {Label(last)}";
             string span = lo == hi ? $"{lo}" : $"{lo}-{hi}";
-            text.AppendLine($"    · seq {span}  ⟦ {label} ⟧");
-            return text.Length - Environment.NewLine.Length > budget;
+            text.Append($"    · seq {span}  ⟦ {label} ⟧\n");
+            return text.Length - 1 > budget;
         }
         for (int tier = Tiers.Count - 1; tier >= 0; tier--)
         {
             string suffix = endpoints ? (chinese ? " (明细已折叠)" : " (details folded)") : "";
-            text.AppendLine($"===== Tier {tier}{suffix} =====");
+            text.Append($"===== Tier {tier}{suffix} =====\n");
             foreach (var block in Tiers[tier])
             {
                 if (endpoints)
@@ -120,7 +120,7 @@ public sealed partial class EvictionIndex
                     if (Append(block.Lo, block.Hi, block.Lines[0].First, block.Lines[^1].Last)) return null;
                     continue;
                 }
-                text.AppendLine($"  [seq {block.Lo}-{block.Hi}]");
+                text.Append($"  [seq {block.Lo}-{block.Hi}]\n");
                 foreach (var line in block.Lines)
                     if (Append(line.Lo, line.Hi, line.First, line.Last)) return null;
             }
