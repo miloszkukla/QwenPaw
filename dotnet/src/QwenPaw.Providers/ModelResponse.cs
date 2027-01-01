@@ -72,9 +72,9 @@ internal sealed partial class ModelResponse(ProviderKind protocol, bool budgeted
                     }
                     if (string.IsNullOrWhiteSpace(item.Data))
                         continue;
-                    var pending = _prefix?.Length;
+                    var pending = PendingCharacters;
                     Accept(JsonElement.Parse(item.Data), item.EventType);
-                    if (_deltas.Count > 0 || _calls.Count > 0 || _prefix?.Length != pending)
+                    if (_deltas.Count > 0 || _calls.Count > 0 || PendingCharacters != pending)
                         timeout.CancelAfter(idleLimit);
                     while (_deltas.TryDequeue(out var delta))
                         yield return delta;
@@ -84,8 +84,12 @@ internal sealed partial class ModelResponse(ProviderKind protocol, bool budgeted
             }
         }
 
-        if (_finished && _prefix is { Length: > 0 })
-            Append(_prefix);
+        if (_finished)
+        {
+            if (_prefix is { Length: > 0 })
+                Append(_prefix);
+            FlushRepeat();
+        }
         while (_deltas.TryDequeue(out var delta))
             yield return delta;
         token.ThrowIfCancellationRequested();

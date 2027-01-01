@@ -44,10 +44,13 @@ internal sealed partial class ModelResponse
 
     private string? _prefix = budgetedReasoning ? "" : null;
     private string? _localAnswerPrefix;
+    private List<string>? _possibleRepeat;
+    private int _repeatLength;
+    private (int? Line, int Repeat) PendingCharacters => (_prefix?.Length, _repeatLength);
 
     // A managed model can finish its thought in the content channel after the server
-    // has already closed it at the reasoning budget. Defer at most one short plain
-    // line and its delimiter. Never parse markup from an arbitrary provider.
+    // has already closed it at the reasoning budget. Defer one short plain line and
+    // at most one exact repeat. Never parse markup from an arbitrary provider.
     private void AppendChatText(string? text)
     {
         if (string.IsNullOrEmpty(text))
@@ -55,7 +58,7 @@ internal sealed partial class ModelResponse
         if (_prefix is null || _reasoning.Length == 0)
         {
             _prefix = null;
-            Append(text);
+            AppendAnswer(text);
             return;
         }
 
@@ -83,12 +86,51 @@ internal sealed partial class ModelResponse
                 && !char.IsWhiteSpace(rest[marker.Length]))
             {
                 _localAnswerPrefix = candidate[..(split + marker.Length)];
+                _possibleRepeat = [];
                 candidate = candidate[(split + marker.Length)..];
             }
         }
         _prefix = null;
-        Append(candidate);
-        Append(text[take..]);
+        AppendAnswer(candidate);
+        AppendAnswer(text[take..]);
+    }
+
+    private void AppendAnswer(string text)
+    {
+        if (text.Length == 0)
+            return;
+        if (_possibleRepeat is not null)
+        {
+            var prefix = _localAnswerPrefix!;
+            var remaining = prefix.AsSpan(_repeatLength);
+            if (remaining.StartsWith(text, StringComparison.Ordinal))
+            {
+                _possibleRepeat.Add(text);
+                _repeatLength += text.Length;
+                return;
+            }
+            if (text.Length > remaining.Length && text.AsSpan().StartsWith(remaining, StringComparison.Ordinal)
+                && !char.IsWhiteSpace(text[remaining.Length]))
+            {
+                _localAnswerPrefix = prefix + prefix;
+                _possibleRepeat = null;
+                _repeatLength = 0;
+                text = text[remaining.Length..];
+            }
+            else
+                FlushRepeat();
+        }
+        Append(text);
+    }
+
+    private void FlushRepeat()
+    {
+        if (_possibleRepeat is null)
+            return;
+        foreach (var piece in _possibleRepeat)
+            Append(piece);
+        _possibleRepeat = null;
+        _repeatLength = 0;
     }
 
     private void ReadUsage(JsonElement usage)

@@ -41,6 +41,71 @@ public sealed class LocalReasoningTests
     }
 
     [Theory]
+    [InlineData("3 51", "\n")]
+    [InlineData("東京", "\r\n")]
+    public async Task IdenticalSecondBoundaryKeepsTheEntireOriginalReply(string line, string newline)
+    {
+        var prefix = $"{line}{newline}</think>{newline}{newline}";
+        var wire = prefix + prefix + Answer;
+        for (var split = 0; split <= wire.Length; split++)
+            await Verify(Sse(Thought, Chunk(wire[..split]), Chunk(wire[split..]), "[DONE]"), Answer, prefix: prefix + prefix);
+        await Verify(Fragmented(wire), Answer, prefix: prefix + prefix);
+        var json = JsonSerializer.Serialize(new
+        {
+            choices = new[] { new { message = new { reasoning_content = "separate", content = wire } } }
+        });
+        var saved = (await Verify(Json(json), Answer, prefix: prefix + prefix)).BuildMessage();
+        var restored = JsonSerializer.Deserialize<ChatMessage>(JsonSerializer.Serialize(saved))!;
+        Assert.Equal(wire, restored.LocalAnswerPrefix + restored.Text);
+        await Verify(Fragmented(wire), wire, budgeted: false);
+        await Verify(Sse(Chunk(wire), "[DONE]"), wire, reasoning: null);
+    }
+
+    [Theory]
+    [InlineData("3 52\n</think>\n\nanswer")]
+    [InlineData("3 51\r\n</think>\r\n\r\nanswer")]
+    [InlineData("3 51\n</think>\n\n answer")]
+    [InlineData("3 51\n</think>\n\n")]
+    [InlineData("3 51\n</thi")]
+    [InlineData("3 51")]
+    public async Task AnUnconfirmedSecondBoundaryRemainsPartOfTheAnswer(string answer)
+    {
+        const string prefix = "3 51\n</think>\n\n";
+        await Verify(Fragmented(prefix + answer), answer, prefix: prefix);
+        await Verify(Sse(Thought, Chunk(prefix + answer), "[DONE]"), answer, prefix: prefix);
+    }
+
+    [Fact]
+    public async Task OnlyOneExactRepeatIsRecognizedEvenAcrossContentBlocks()
+    {
+        const string prefix = "same\n</think>\n\n";
+        var packet = JsonSerializer.Serialize(new
+        {
+            choices = new[] { new { delta = new { content = new[]
+            {
+                new { text = prefix + "sa" }, new { text = "me\n</think>\n\n" }, new { text = prefix + Answer }
+            } } } }
+        });
+        await Verify(Sse(Thought, packet, "[DONE]"), prefix + Answer, prefix: prefix + prefix);
+        await Verify(Fragmented(prefix + prefix + prefix + Answer), prefix + Answer, prefix: prefix + prefix);
+    }
+
+    [Fact]
+    public async Task ToolCallsNeitherConfirmNorConsumeAPartialRepeat()
+    {
+        const string prefix = "3 51\n</think>\n\n";
+        const string tool = """
+            {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"read","function":{"name":"catalog","arguments":"{}"}}]}}]}
+            """;
+        var pending = Sse(Thought, Chunk(prefix + "3"), tool, Chunk(" 51"), "[DONE]");
+        var response = await Verify(pending, "3 51", prefix: prefix);
+        Assert.Equal("catalog", Assert.Single(response.BuildMessage().ToolCalls!).Name);
+        var confirmed = Sse(Thought, Chunk(prefix + prefix), tool, Chunk(Answer), "[DONE]");
+        response = await Verify(confirmed, Answer, prefix: prefix + prefix);
+        Assert.Equal("read", Assert.Single(response.BuildMessage().ToolCalls!).Id);
+    }
+
+    [Theory]
     [InlineData("\n")]
     [InlineData("\r\n")]
     public async Task AmbiguousLiteralIsRecoverableByteForByte(string newline)
@@ -160,6 +225,17 @@ public sealed class LocalReasoningTests
         await Verify(Fragmented(reply), matches ? answer : reply, prefix: matches ? answer + "\n</think>\n\n" : null);
     }
 
+    [Theory]
+    [InlineData(256, true)]
+    [InlineData(257, false)]
+    public async Task ARepeatedLineCannotExtendTheLookaheadLimit(int length, bool matches)
+    {
+        var prefix = new string('x', length) + "\r\n</think>\r\n\r\n";
+        var reply = prefix + prefix + Answer;
+        await Verify(Fragmented(reply), matches ? Answer : reply, prefix: matches ? prefix + prefix : null);
+        await Verify(Sse(Thought, Chunk(reply), "[DONE]"), matches ? Answer : reply, prefix: matches ? prefix + prefix : null);
+    }
+
     [Fact]
     public async Task ContentArraysCanSpanTheEchoAndEndWithUsage()
     {
@@ -170,10 +246,12 @@ public sealed class LocalReasoningTests
         Assert.Equal(new TokenUsage(12, 9), response.Usage);
     }
 
-    [Fact]
-    public async Task ATransportCutStillFailsWithoutAnotherAttempt()
+    [Theory]
+    [InlineData("")]
+    [InlineData(Answer + "\n</think>\n\n")]
+    public async Task ATransportCutStillFailsWithoutAnotherAttempt(string prefix)
     {
-        var handler = new ScriptedHandler(Sse(Thought, Chunk(Answer), Chunk("\n</thi")));
+        var handler = new ScriptedHandler(Sse(Thought, Chunk(prefix + Answer), Chunk("\n</thi")));
         using var client = new HttpClient(handler);
         var response = new ModelResponse(ProviderKind.OpenAI, true);
         var events = new List<TurnEvent>();
