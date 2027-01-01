@@ -27,12 +27,19 @@ public sealed class ProjectAccess : IDisposable
             policy == owner.Store.Setting("security:" + agentId);
         _project = new ProjectSelection(_policy.Root).OpenForTurn(Path.GetFullPath(directory), owner.Root,
             _policy.IsProtected, Current);
-        if (!Current()) throw new InvalidOperationException("The selected project or protection settings changed.");
+        try
+        {
+            if (!Current()) throw new InvalidOperationException("The selected project or protection settings changed.");
+        }
+        catch { _project.Dispose(); throw; }
     }
 
     private bool Current() => Volatile.Read(ref _closed) == 0 && _selected();
 
-    public void Dispose() => Interlocked.Exchange(ref _closed, 1);
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _closed, 1) == 0) _project.Dispose();
+    }
 
     internal IReadOnlyList<ToolBinding> Start(ChatSpec chat)
     {

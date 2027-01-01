@@ -21,7 +21,9 @@ After an owner explicitly selects a trusted local project, call the instance met
 - Require separate, existing local roots. The project and any external worktree owner must stay outside the profile and workspace and cannot contain either. The editor rejects filesystem and home roots, private application directories, ambiguous paths, links and internal `.qwenpaw` worktrees. On Windows, projects beneath the current user's known `AppData\Local\Temp` folder are eligible independently of `TMP` and `TEMP`.
 - A checkout directly at `~/.codex/worktrees/<id>/<repo>` is eligible only with reciprocal pointers to a permitted outside repository. Select the checkout root and access source subdirectories through the editor. Other Codex state remains private. Worktree pointers must be regular, single-link UTF-8 files of at most 8 KiB. Use absolute `gitdir` paths. The usual `../..` common directory is supported.
 
-Directory checks use filesystem identifiers on Linux, macOS and Windows. Use trusted local filesystems. The checks cannot isolate hostile concurrent path swaps, arbitrary mount aliases or a filesystem that reuses identities. The host should discard the handle when a turn ends.
+Use `using var editor = selection.OpenForTurn(...)` and dispose the editor when its authorization ends. On Windows the grant holds open directory handles for the approved roots and Git metadata. Each operation checks the original handles and the current paths against the original volume and full 128-bit file IDs. A filesystem that cannot supply these IDs cannot open a grant. Changes to a directory's creation time alone leave its identity intact. Linux and macOS retain their device, inode and birth-time checks.
+
+Use trusted local filesystems. The checks cannot isolate hostile concurrent path swaps, arbitrary mount aliases or a filesystem that reuses identities.
 
 ## Local file editor
 

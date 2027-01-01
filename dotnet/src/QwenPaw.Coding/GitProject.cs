@@ -1,7 +1,7 @@
 namespace QwenPaw.Coding;
 
 /// <summary>A trusted local checkout. Read operations never initialize, clone, fetch or switch a repository.</summary>
-public sealed partial class GitProject
+public sealed partial class GitProject : IDisposable
 {
     // Bounded lock stripes also serialize linked worktrees that share the same Git metadata.
     private static readonly SemaphoreSlim[] Gates = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
@@ -17,6 +17,9 @@ public sealed partial class GitProject
     private readonly bool agentWorkspace;
     private readonly string authorName;
     private readonly string authorEmail;
+
+    /// <summary>Revoke a scoped editor and release its directory handles. Ordinary checkouts own no handles.</summary>
+    public void Dispose() => Turn?.Dispose();
 
     public GitProject(string root, string authorName = "QwenPaw", string authorEmail = "qwenpaw@localhost",
         bool agentWorkspace = false)

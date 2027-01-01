@@ -108,9 +108,21 @@ internal sealed class EditorDirectory : IDisposable
 
     public void Dispose() => pinned?.Dispose();
 
-    internal readonly record struct DirectoryId(ulong Device, ulong Inode, long Created, long Fraction);
+    internal readonly record struct DirectoryId(ulong Device, ulong Inode, long Created, long Fraction, ulong High = 0);
 
-    internal static DirectoryId Identify(string absolute)
+    // Keep an open reference to every approved Windows directory. A path can be replaced
+    // and a timestamp can change while the original file object remains alive.
+    internal sealed class DirectoryLease(SafeFileHandle handle, DirectoryId original) : IDisposable
+    {
+        internal void Recheck()
+        {
+            if (handle.IsClosed || WindowsIdentity(handle) != original) throw new ProjectFileConflictException();
+        }
+
+        public void Dispose() => handle.Dispose();
+    }
+
+    internal static DirectoryId Identify(string absolute, List<DirectoryLease>? retain = null)
     {
         if (OperatingSystem.IsLinux())
         {
@@ -126,14 +138,33 @@ internal sealed class EditorDirectory : IDisposable
         else if (OperatingSystem.IsWindows())
         {
             const uint readAttributes = 0x80, openExisting = 3, directory = 0x02000000, noFollow = 0x00200000;
-            using var handle = CreateFileW(absolute, readAttributes, FileShare.ReadWrite | FileShare.Delete,
+            var handle = CreateFileW(absolute, readAttributes, FileShare.ReadWrite | FileShare.Delete,
                 0, openExisting, directory | noFollow, 0);
-            if (!handle.IsInvalid && GetFileInformationByHandle(handle, out var info) && info.FileIndex != 0 &&
-                (info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory)
-                return new(info.Volume, info.FileIndex, info.Created, 0);
+            try
+            {
+                var identity = WindowsIdentity(handle);
+                if (retain != null)
+                {
+                    retain.Add(new(handle, identity));
+                    handle = null;
+                }
+                return identity;
+            }
+            finally { handle?.Dispose(); }
         }
         else throw new PlatformNotSupportedException("Turn projects require Linux, macOS or Windows directory checks.");
         throw new UnauthorizedAccessException("Could not verify the selected folder's identity.");
+    }
+
+    private static DirectoryId WindowsIdentity(SafeFileHandle handle)
+    {
+        const int fileIdInfo = 18;
+        if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) ||
+            (info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory ||
+            !GetFileInformationByHandleEx(handle, fileIdInfo, out var id, (uint)Marshal.SizeOf<FileIdentifier>()) ||
+            (id.Low | id.High) == 0)
+            throw new UnauthorizedAccessException("Could not verify the Windows folder's volume and file ID.");
+        return new(id.Volume, id.Low, 0, 0, id.High);
     }
 
     internal static bool RegularPointer(FileInfo file)
@@ -222,10 +253,13 @@ internal sealed class EditorDirectory : IDisposable
     private struct FileInformation
     {
         [FieldOffset(0)] public FileAttributes Attributes;
-        [FieldOffset(4)] public long Created;
-        [FieldOffset(28)] public uint Volume;
         [FieldOffset(40)] public uint LinkCount;
-        [FieldOffset(44)] public ulong FileIndex;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileIdentifier
+    {
+        internal ulong Volume, Low, High;
     }
 
     [DllImport("libc", SetLastError = true)]
@@ -255,4 +289,8 @@ internal sealed class EditorDirectory : IDisposable
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileInformation information);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandleEx(SafeFileHandle file, int infoClass,
+        out FileIdentifier identifier, uint size);
 }

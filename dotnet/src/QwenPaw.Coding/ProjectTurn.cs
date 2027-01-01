@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text;
 using DirectoryId = QwenPaw.Coding.EditorDirectory.DirectoryId;
+using DirectoryLease = QwenPaw.Coding.EditorDirectory.DirectoryLease;
 
 namespace QwenPaw.Coding;
 
 /// <summary>One editor grant. No saved project settings or Git command access.</summary>
-internal sealed class ProjectTurn
+internal sealed class ProjectTurn : IDisposable
 {
     private static readonly HashSet<string> PrivateDirectories = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -16,10 +17,10 @@ internal sealed class ProjectTurn
 
     private sealed record Folder(string Path, DirectoryId Identity)
     {
-        internal static Folder Capture(string path)
+        internal static Folder Capture(string path, List<DirectoryLease>? retain = null)
         {
             var directory = ProjectPaths.DirectoryPath(path);
-            return new(directory, EditorDirectory.Identify(directory));
+            return new(directory, EditorDirectory.Identify(directory, retain));
         }
 
         internal void Recheck()
@@ -37,6 +38,7 @@ internal sealed class ProjectTurn
     private readonly Repository repository;
     private readonly Func<string, bool> protectedPath;
     private readonly Func<bool> stillSelected;
+    private readonly List<DirectoryLease>? leases = OperatingSystem.IsWindows() ? [] : null;
     private int revoked;
 
     internal Guid Id { get; } = Guid.NewGuid();
@@ -48,13 +50,23 @@ internal sealed class ProjectTurn
         this.protectedPath = protectedPath;
         this.stillSelected = stillSelected;
         if (!stillSelected()) throw new ProjectFileConflictException();
-        profile = Folder.Capture(LiteralPath(profileRoot));
-        workspace = Folder.Capture(LiteralPath(workspaceRoot));
-        var selected = LiteralPath(directory);
-        var codex = CodexParent(selected);
-        source = ProjectFolder(selected, codex);
-        repository = InspectRepository();
-        if (codex != null && repository.Owner == null) throw Denied();
+        try
+        {
+            profile = Folder.Capture(LiteralPath(profileRoot), leases);
+            workspace = Folder.Capture(LiteralPath(workspaceRoot), leases);
+            var selected = LiteralPath(directory);
+            var codex = CodexParent(selected);
+            source = ProjectFolder(selected, codex, leases);
+            repository = InspectRepository(leases);
+            if (codex != null && repository.Owner == null) throw Denied();
+        }
+        catch { Dispose(); throw; }
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref revoked, 1) != 0 || leases == null) return;
+        foreach (var lease in leases) lease.Dispose();
     }
 
     internal string? CheckedMetadata()
@@ -62,32 +74,35 @@ internal sealed class ProjectTurn
         try
         {
             if (Volatile.Read(ref revoked) != 0 || !stillSelected()) throw new ProjectFileConflictException();
+            if (leases != null)
+                foreach (var lease in leases) lease.Recheck();
             profile.Recheck();
             workspace.Recheck();
             source.Recheck();
-            if (repository != InspectRepository()) throw new ProjectFileConflictException();
+            if (repository != InspectRepository() || Volatile.Read(ref revoked) != 0)
+                throw new ProjectFileConflictException();
             return repository.Common;
         }
         catch
         {
             // A stale grant cannot be resurrected by moving a directory back or reselecting it.
-            Interlocked.Exchange(ref revoked, 1);
+            Dispose();
             throw;
         }
     }
 
-    private Repository InspectRepository()
+    private Repository InspectRepository(List<DirectoryLease>? retain = null)
     {
         Folder? owner = null;
         string? admin = null;
         string? common = ProjectPaths.Metadata(Root, (candidate, record) =>
         {
             // Check the owner before opening its reciprocal Git pointers.
-            owner = ProjectFolder(candidate);
+            owner = ProjectFolder(candidate, retain: retain);
             admin = record;
         });
-        return new(common, common == null ? null : EditorDirectory.Identify(common), owner,
-            admin, admin == null ? null : EditorDirectory.Identify(admin));
+        return new(common, common == null ? null : EditorDirectory.Identify(common, retain), owner,
+            admin, admin == null ? null : EditorDirectory.Identify(admin, retain));
     }
 
     internal void CheckPath(string path)
@@ -159,7 +174,7 @@ internal sealed class ProjectTurn
         return codex.FullName;
     }
 
-    private Folder ProjectFolder(string path, string? codex = null)
+    private Folder ProjectFolder(string path, string? codex = null, List<DirectoryLease>? retain = null)
     {
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
         if (Path.IsPathFullyQualified(home) &&
@@ -177,7 +192,7 @@ internal sealed class ProjectTurn
             if (Private(ancestor.Name) && !ProjectPaths.Comparer.Equals(ancestor.FullName, codex) &&
                 !WindowsTempParent(ancestor, path)) throw Denied();
         }
-        var folder = Folder.Capture(path);
+        var folder = Folder.Capture(path, retain);
         Separate(folder, profile);
         Separate(folder, workspace);
         return folder;

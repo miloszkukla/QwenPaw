@@ -78,6 +78,48 @@ public sealed partial class TurnProjectTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DirectoryActivityDoesNotRevokeTheSameFolders(bool repository)
+    {
+        Write("sample.md", "Room A-635");
+        var directories = new List<string> { Root, profile, agent };
+        if (repository) directories.Add(Directory.CreateDirectory(FileAt(".git")).FullName);
+        using var editor = Turn();
+        foreach (var directory in directories)
+        {
+            File.WriteAllText(Path.Combine(directory, "activity.log"), "updated");
+            if (OperatingSystem.IsWindows()) Directory.SetCreationTimeUtc(directory, DateTime.UtcNow.AddDays(-1));
+        }
+        Assert.Equal("Room A-635", (await editor.OpenTextAsync("sample.md", Ct)).Text);
+        await editor.CreateTextAsync("other.md", "Room A-636", Ct);
+        Assert.Equal("Room A-636", (await editor.OpenTextAsync("other.md", Ct)).Text);
+    }
+
+    [Fact]
+    public async Task ClosingTheGrantDuringASelectionCheckPermanentlyRevokesIt()
+    {
+        Write("sample.md", "before");
+        GitProject? editor = null;
+        bool close = false;
+        editor = Turn(selected: () =>
+        {
+            if (close) editor!.Dispose();
+            return true;
+        });
+        using (editor)
+        {
+            var file = await editor.OpenTextAsync("sample.md", Ct);
+            close = true;
+            await Assert.ThrowsAsync<ProjectFileConflictException>(() => editor.SaveTextAsync(file, "after", Ct));
+            close = false;
+            await Assert.ThrowsAsync<ProjectFileConflictException>(() => editor.OpenTextAsync("sample.md", Ct));
+        }
+        using var fresh = Turn();
+        Assert.Equal("before", (await fresh.OpenTextAsync("sample.md", Ct)).Text);
+    }
+
+    [Theory]
     [InlineData("source")]
     [InlineData("profile")]
     [InlineData("workspace")]
