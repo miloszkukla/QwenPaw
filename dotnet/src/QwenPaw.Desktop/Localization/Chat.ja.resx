@@ -70,4 +70,8 @@
   <data name="Newer" xml:space="preserve"><value>新しい結果へ</value></data>
   <data name="Older" xml:space="preserve"><value>古い結果へ</value></data>
   <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="Code" xml:space="preserve"><value>コード</value></data>
+  <data name="SaveCode" xml:space="preserve"><value>コードを保存</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>コードをコピー</value></data>
+  <data name="CodeSaved" xml:space="preserve"><value>コードを保存しました。</value></data>
 </root>

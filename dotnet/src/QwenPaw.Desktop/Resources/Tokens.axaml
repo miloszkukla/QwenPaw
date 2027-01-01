@@ -20,6 +20,10 @@
             <SolidColorBrush x:Key="PressedBrush">#18231B0F</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorBrush">#A92F26</SolidColorBrush>
             <SolidColorBrush x:Key="SuccessBrush">#207348</SolidColorBrush>
+            <SolidColorBrush x:Key="CodeKeywordBrush">#713E99</SolidColorBrush>
+            <SolidColorBrush x:Key="CodeTypeBrush">#05646C</SolidColorBrush>
+            <SolidColorBrush x:Key="CodeStringBrush">#1D6639</SolidColorBrush>
+            <SolidColorBrush x:Key="CodePropertyBrush">#3158A0</SolidColorBrush>
             <SolidColorBrush x:Key="BubbleBrush">#F4F3F0</SolidColorBrush>
             <BoxShadows x:Key="ComposerShadow">0 3 12 0 #09201A11, 0 1 4 0 #08201A11</BoxShadows>
             <Color x:Key="SystemAccentColor">#AC4E00</Color>
@@ -43,6 +47,10 @@
             <SolidColorBrush x:Key="PressedBrush">#22FFFFFF</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorBrush">#FFA296</SolidColorBrush>
             <SolidColorBrush x:Key="SuccessBrush">#82D6A8</SolidColorBrush>
+            <SolidColorBrush x:Key="CodeKeywordBrush">#D1A5F7</SolidColorBrush>
+            <SolidColorBrush x:Key="CodeTypeBrush">#68CCDC</SolidColorBrush>
+            <SolidColorBrush x:Key="CodeStringBrush">#99D797</SolidColorBrush>
+            <SolidColorBrush x:Key="CodePropertyBrush">#A1BEFF</SolidColorBrush>
             <SolidColorBrush x:Key="BubbleBrush">#30302E</SolidColorBrush>
             <BoxShadows x:Key="ComposerShadow">0 1 4 0 #20000000</BoxShadows>
             <Color x:Key="SystemAccentColor">#FF9D4D</Color>

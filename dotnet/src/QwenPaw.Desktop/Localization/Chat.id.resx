@@ -70,4 +70,8 @@
   <data name="Newer" xml:space="preserve"><value>Lebih baru</value></data>
   <data name="Older" xml:space="preserve"><value>Lebih lama</value></data>
   <data name="Close" xml:space="preserve"><value>Tutup</value></data>
+  <data name="Code" xml:space="preserve"><value>Kode</value></data>
+  <data name="SaveCode" xml:space="preserve"><value>Simpan kode</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>Salin kode</value></data>
+  <data name="CodeSaved" xml:space="preserve"><value>Kode disimpan.</value></data>
 </root>

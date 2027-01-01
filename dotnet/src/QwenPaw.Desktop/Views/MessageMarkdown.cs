@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Layout;
 using Avalonia.Media;
 using Markdig;
 using Markdig.Extensions.Tables;
@@ -25,10 +24,13 @@ public sealed class MessageMarkdown : ContentControl
         AvaloniaProperty.Register<MessageMarkdown, bool>(nameof(AllowInteractive));
     public bool AllowInteractive { get => GetValue(AllowInteractiveProperty); set => SetValue(AllowInteractiveProperty, value); }
 
+    private int _remainingHighlights;
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property != SourceProperty && change.Property != AllowInteractiveProperty) return;
+        _remainingHighlights = 900;
         string text = Source ?? "";
         if (text.Length == 0) { Content = null; return; }
         if (text.Length <= 128 * 1024)
@@ -208,30 +210,6 @@ public sealed class MessageMarkdown : ContentControl
         }
     }
 
-    private Control Code(CodeBlock code)
-    {
-        var content = code.Lines.ToString();
-        var caption = new TextBlock { Text = (code as FencedCodeBlock)?.Info ?? "Code",
-            Classes = { "label" }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        var copy = new Button { Content = "Copy code", Classes = { "flat" } };
-        copy.Click += async (_, _) =>
-        {
-            if (DataContext is not MessageModel model) return;
-            await model.Shell.GuardAsync(async () =>
-            {
-                await model.Shell.Actions.CopyAsync(content);
-                model.Shell.Report("Code copied.", false);
-            });
-        };
-        var header = new Grid { ColumnDefinitions = new("*,Auto"), Children = { caption, copy } };
-        Grid.SetColumn(copy, 1);
-        return new Border
-        {
-            Classes = { "snippet" },
-            Child = new StackPanel
-            {
-                Spacing = 6, Children = { header, new QuoteText { Classes = { "code" }, Text = content } }
-            }
-        };
-    }
+    private Control Code(CodeBlock code) =>
+        new CodeSnippet((code as FencedCodeBlock)?.Info, code.Lines.ToString(), ref _remainingHighlights);
 }

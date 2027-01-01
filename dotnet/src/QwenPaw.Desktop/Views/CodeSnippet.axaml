@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+             xmlns:views="using:QwenPaw.Desktop.Views"
+             x:Class="QwenPaw.Desktop.Views.CodeSnippet" x:DataType="vm:MessageModel">
+    <Border Classes="snippet">
+        <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                <TextBlock x:Name="Caption" Classes="label"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Button Grid.Column="1" Classes="icon" Click="SaveCode" AutomationProperties.AutomationId="SaveCode"
+                        ToolTip.Tip="{DynamicResource Loc.Chat.SaveCode}" AutomationProperties.Name="{DynamicResource Loc.Chat.SaveCode}">
+                    <LucideIcon Kind="Download" Size="15" />
+                </Button>
+                <Button Grid.Column="2" Classes="icon" Click="CopyCode" AutomationProperties.AutomationId="CopyCode"
+                        ToolTip.Tip="{DynamicResource Loc.Chat.CopyCode}" AutomationProperties.Name="{DynamicResource Loc.Chat.CopyCode}">
+                    <LucideIcon Kind="Copy" Size="15" />
+                </Button>
+            </Grid>
+            <views:QuoteText x:Name="Body" Classes="code" FontSize="{DynamicResource BodySize}" LineHeight="21" />
+        </StackPanel>
+    </Border>
+</UserControl>

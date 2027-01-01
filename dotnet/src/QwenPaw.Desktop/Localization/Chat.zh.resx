@@ -70,4 +70,8 @@
   <data name="Newer" xml:space="preserve"><value>较新</value></data>
   <data name="Older" xml:space="preserve"><value>较早</value></data>
   <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Code" xml:space="preserve"><value>代码</value></data>
+  <data name="SaveCode" xml:space="preserve"><value>保存代码</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>复制代码</value></data>
+  <data name="CodeSaved" xml:space="preserve"><value>代码已保存。</value></data>
 </root>

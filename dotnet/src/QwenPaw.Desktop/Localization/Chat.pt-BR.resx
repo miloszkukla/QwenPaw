@@ -70,4 +70,8 @@
   <data name="Newer" xml:space="preserve"><value>Mais recentes</value></data>
   <data name="Older" xml:space="preserve"><value>Mais antigas</value></data>
   <data name="Close" xml:space="preserve"><value>Fechar</value></data>
+  <data name="Code" xml:space="preserve"><value>Código</value></data>
+  <data name="SaveCode" xml:space="preserve"><value>Salvar código</value></data>
+  <data name="CopyCode" xml:space="preserve"><value>Copiar código</value></data>
+  <data name="CodeSaved" xml:space="preserve"><value>Código salvo.</value></data>
 </root>
