@@ -148,8 +148,9 @@ public sealed partial class WorkspaceService
                     SaveSkill(Required("name"), Required("markdown"));
                     return Result("Skill saved. Ask the user to review and enable it in the workspace.");
                 case "get_current_time":
-                    var zone = Optional("timezone_name") is { } id ? TimeZoneInfo.FindSystemTimeZoneById(id) : TimeZoneInfo.Local;
-                    return Result($"{TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone):O} ({zone.Id})");
+                    var zone = Optional("timezone_name") is { } id ? UserTimeZone.Resolve(id) :
+                        DefaultTimeZone?.Invoke() ?? UserTimeZone.SystemZone;
+                    return Result(UserTimeZone.Describe(DateTimeOffset.UtcNow, zone));
                 case "execute_shell_command":
                     var result = await ShellAsync(Required("command"), Optional("cwd") ?? ".", Number("timeout", 60),
                         variables, cancellationToken).ConfigureAwait(false);

@@ -47,7 +47,7 @@ public sealed partial class Program
         }
         if (args is ["set", var cron, .. var fields])
         {
-            var zone = Option(fields, "--timezone") ?? TimeZoneInfo.Local.Id;
+            var zone = Option(fields, "--timezone") ?? host.MemorySchedule(agentId, kind)?.Job.Schedule.TimeZoneId ?? host.TimeZone.Id;
             var enabled = !Flag(fields, "--paused");
             Json(host.SaveMemorySchedule(agentId, Routine(kind, fields), JobSchedule.Cron(cron, zone), enabled));
             return;

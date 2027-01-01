@@ -218,6 +218,11 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["receipts", .. var receipts]:
                 await ReceiptsAsync([.. receipts]);
                 return;
+            case ["timezone"] or ["timezone", "reset"] or ["timezone", "set", _]:
+                if (args.Length != 1) host.SetTimeZone(args.Length == 3 ? args[2] : null);
+                var zone = host.TimeZone;
+                Json(new { timezone = zone.Id, system = host.UsesSystemTimeZone, now = UserTimeZone.Describe(DateTimeOffset.UtcNow, zone) });
+                return;
             case ["usage"]:
                 Json(Store.Usage(agentId));
                 return;
@@ -417,7 +422,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         memory schedule papers|finance|dream show|run|history|on|off|remove
         memory schedule papers|finance|dream set <cron> [--timezone <zone>] [--paused] [--model]
                          [--hint <dream-focus>] [resource options except --date and --force]
-        cron list | add <title> <cron> <zone> <prompt> | once <title> <timestamp> <prompt>
+        cron list | add <title> <cron> <zone|-> <prompt> | once <title> <timestamp> <prompt>
         cron history|pause|resume|run|delete <id> | serve | tools on|off
         mcp list | add <name> <https-url> [token-variable] | stdio <name> <executable> [args...]
         mcp discover <name> --trust | remove <name>
@@ -466,6 +471,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         profile export-agents <file.zip> <agent-ids...>       Omit unrelated agents and shared journals
         profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
+        timezone [set <IANA-zone>|reset]         Profile time zone for tools and new schedules
         import codex <home> | import qoder <home> [--user-data <directory>]
           Preview a local directory. Repeat with --apply <fingerprint> --item <key> [--item <key> ...]
         import drafts | import discard <draft-key> --confirm

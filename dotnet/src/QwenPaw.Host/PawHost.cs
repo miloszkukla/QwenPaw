@@ -222,6 +222,7 @@ public sealed partial class PawHost : IAsyncDisposable
         var files = new WorkspaceService(path, agent.ShellEnabled, ReadSecurity(policy))
         {
             Persona = new(persona.Files, heartbeat, persona.Onboarding, persona.Language),
+            DefaultTimeZone = () => TimeZone,
             AutomaticMemory = persona.AutomaticMemory
         };
         if (initialize) files.InitializeAgentFiles(persona.Language, persona.Onboarding);

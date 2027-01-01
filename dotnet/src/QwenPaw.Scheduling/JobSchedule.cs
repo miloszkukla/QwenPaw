@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace QwenPaw.Scheduling;
@@ -49,6 +50,29 @@ public sealed record JobSchedule
     public static JobSchedule Once(DateTimeOffset runAt, int? repeatEveryDays = null,
         int? repeatCount = null, DateTimeOffset? repeatUntil = null) =>
         new(null, "UTC", runAt, repeatEveryDays, repeatCount, repeatUntil);
+
+    public static JobSchedule OnceInZone(string runAt, string timeZoneId, int? repeatEveryDays = null,
+        int? repeatCount = null, string? repeatUntil = null)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        return new(null, timeZoneId, Instant(runAt), repeatEveryDays, repeatCount,
+            repeatUntil == null ? null : Instant(repeatUntil));
+
+        DateTimeOffset Instant(string value)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            if (value.EndsWith('Z') || value.Length >= 6 && value[^6] is '+' or '-' && value[^3] == ':')
+                return DateTimeOffset.ParseExact(value,
+                    ["yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
+                        "yyyy-MM-dd HH:mm zzz", "yyyy-MM-dd HH:mm:ss zzz"], CultureInfo.InvariantCulture, DateTimeStyles.None);
+            var wall = DateTime.ParseExact(value,
+                ["yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF",
+                    "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None);
+            if (zone.IsInvalidTime(wall) || zone.IsAmbiguousTime(wall))
+                throw new FormatException("Specify a UTC offset for an ambiguous or missing local time.");
+            return new DateTimeOffset(wall, zone.GetUtcOffset(wall));
+        }
+    }
 
     public static JobSchedule OnceLocal(DateTime localTime, string timeZoneId, int? repeatEveryDays = null,
         int? repeatCount = null, DateTimeOffset? repeatUntil = null)

@@ -6,9 +6,9 @@ namespace QwenPaw.ManagementApi;
 
 public sealed partial class DesktopApi
 {
-    private static object Heartbeat(JobInfo? job)
+    private object Heartbeat(JobInfo? job)
     {
-        var rule = job == null ? new HeartbeatRule() : JobPlan.From(job.Job).Heartbeat!;
+        var rule = job == null ? new HeartbeatRule(TimeZoneId: _host.TimeZone.Id) : JobPlan.From(job.Job).Heartbeat!;
         return new Dictionary<string, object?>
         {
             ["enabled"] = job?.Job.Enabled == true,
@@ -32,7 +32,7 @@ public sealed partial class DesktopApi
         if (body.Has("timeoutSeconds") && body.Has("timeout_seconds") || body.Has("activeHours") && body.Has("active_hours"))
             throw new Rejected(400, "Specify each heartbeat setting only once.");
         var previous = _host.Heartbeat(call.AgentId);
-        var prior = previous == null ? new HeartbeatRule() : JobPlan.From(previous.Job).Heartbeat!;
+        var prior = previous == null ? new HeartbeatRule(TimeZoneId: _host.TimeZone.Id) : JobPlan.From(previous.Job).Heartbeat!;
         var enabled = body.Flag("enabled") ?? previous?.Job.Enabled ?? false;
         if (enabled) call.Confirm();
         var target = body.Text("target") switch

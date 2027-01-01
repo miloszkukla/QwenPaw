@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Routing;
 using QwenPaw.Host;
 using QwenPaw.Scheduling;
@@ -143,15 +142,16 @@ public sealed partial class DesktopApi
         var plan = new JobPlan(call.AgentId, body.Need("name", 256), request.Prompt());
         if (plan.Title.Any(char.IsControl) || Protected(plan.Title) || Protected(plan.Prompt))
             throw new Rejected(400, "Use a plain title and a prompt without embedded credentials.");
-        var schedule = Schedule(body.Object("schedule") ?? throw new Rejected(400, "Provide a schedule."));
+        var schedule = Schedule(body.Object("schedule") ?? throw new Rejected(400, "Provide a schedule."),
+            existing?.Job.Schedule.TimeZoneId ?? _host.TimeZone.Id);
         return Spec(_host.SaveJob(plan, schedule, existing?.Job.Id, enabled,
             runtime.Number("timeout_seconds") ?? existing?.Job.TimeoutSeconds ?? 600));
     }
 
-    private static JobSchedule Schedule(Payload input)
+    private static JobSchedule Schedule(Payload input, string fallback)
     {
         input.Only("type", "cron", "timezone", "run_at", "repeat_every_days", "repeat_count", "repeat_until", "repeat_end_type");
-        var zone = input.Text("timezone", 128) ?? "UTC";
+        var zone = input.Text("timezone", 128) ?? fallback;
         var type = input.Text("type") ?? "cron";
         var days = input.Number("repeat_every_days");
         var count = input.Number("repeat_count");
@@ -162,31 +162,6 @@ public sealed partial class DesktopApi
         if (type != "once" || input.Text("cron") != null ||
             end != null && end != (count != null ? "count" : until != null ? "until" : "never"))
             throw new Rejected(400, "Invalid schedule type or repeat limit.");
-        var run = input.Need("run_at", 48);
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(zone);
-        DateTimeOffset? stop = until == null ? null : Instant(until, timeZone);
-        if (!HasOffset(run)) return JobSchedule.OnceLocal(WallTime(run), zone, days, count, stop);
-        var instant = Instant(run, timeZone);
-        if (timeZone.Equals(TimeZoneInfo.Utc)) return JobSchedule.Once(instant, days, count, stop);
-        var wall = TimeZoneInfo.ConvertTime(instant, timeZone).DateTime;
-        if (days == null && timeZone.IsAmbiguousTime(wall)) return JobSchedule.Once(instant);
-        return JobSchedule.OnceLocal(wall, zone, days, count, stop);
-    }
-
-    private static bool HasOffset(string value) => value.EndsWith('Z') ||
-        value.Length >= 6 && value[^6] is '+' or '-' && value[^3] == ':';
-
-    private static DateTime WallTime(string value) => DateTime.ParseExact(value,
-        ["yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF"],
-        CultureInfo.InvariantCulture, DateTimeStyles.None);
-
-    private static DateTimeOffset Instant(string value, TimeZoneInfo zone)
-    {
-        if (HasOffset(value)) return DateTimeOffset.ParseExact(value,
-            ["yyyy-MM-dd'T'HH:mmK", "yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"],
-            CultureInfo.InvariantCulture, DateTimeStyles.None);
-        var time = WallTime(value);
-        if (zone.IsInvalidTime(time) || zone.IsAmbiguousTime(time)) throw new FormatException();
-        return new DateTimeOffset(time, zone.GetUtcOffset(time));
+        return JobSchedule.OnceInZone(input.Need("run_at", 48), zone, days, count, until);
     }
 }

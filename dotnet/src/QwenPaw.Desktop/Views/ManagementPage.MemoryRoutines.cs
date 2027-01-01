@@ -25,7 +25,8 @@ public sealed partial class ManagementPage
             var info = Host.MemorySchedule(_agentId, kind);
             var routine = info == null ? new(kind, new AutoResourceOptions()) : JobPlan.From(info.Job).Memory!;
             var state = info == null ? "Not scheduled" : info.Running != null ? "Running"
-                : info.Job.Enabled ? $"Next · {info.NextRunAt?.LocalDateTime:g}" : "Paused";
+                : !info.Job.Enabled ? "Paused" : info.NextRunAt is { } next
+                    ? $"Next · {TimeZoneInfo.ConvertTimeBySystemTimeZoneId(next, info.Job.Schedule.TimeZoneId):g}" : "Finished";
             var detail = Stack(Pair(Text(routine.Name, "section"), Text(state)), Text(RoutineDescription(kind)));
             var actions = Row(ActionButton(info == null ? "Set schedule" : "Edit schedule",
                 () => EditMemoryRoutineAsync(kind, true), info == null ? "primary" : null));
@@ -34,7 +35,7 @@ public sealed partial class ManagementPage
                 detail.Children.Add(Text($"{info.Job.Schedule.Expression} · {info.Job.Schedule.TimeZoneId} · " +
                     (routine.Options.UseSummarizer ? "Uses the agent’s model" : "Local processing")));
                 if (info.LastRun is { } last)
-                    detail.Children.Add(Text($"Last run · {last.StartedAt.LocalDateTime:g} · {last.Status} {last.Error}"));
+                    detail.Children.Add(Text($"Last run · {TimeZoneInfo.ConvertTimeBySystemTimeZoneId(last.StartedAt, info.Job.Schedule.TimeZoneId):g} · {last.Status} {last.Error}"));
                 actions.Children.Add(ActionButton(info.Job.Enabled ? "Pause" : "Resume", async () =>
                 {
                     if (info.Job.Enabled) Host.Scheduler.Pause(info.Job.Id);
@@ -76,7 +77,7 @@ public sealed partial class ManagementPage
         var force = Toggle("Refresh even if a report already exists", false);
         var model = Toggle("Use the agent’s model for summaries", options.UseSummarizer);
         var expression = Entry(info?.Job.Schedule.Expression ?? (kind == MemoryRoutineKind.Dream ? "0 2 * * *" : "0 8 * * *"));
-        var zone = Entry(info?.Job.Schedule.TimeZoneId ?? TimeZoneInfo.Local.Id);
+        var zone = Entry(info?.Job.Schedule.TimeZoneId ?? Host.TimeZone.Id);
         var enabled = Toggle("Enable this schedule", info?.Job.Enabled == true);
         if (scheduled)
         {

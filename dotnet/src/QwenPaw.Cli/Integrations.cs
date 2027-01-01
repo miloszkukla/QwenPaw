@@ -10,7 +10,7 @@ public sealed partial class Program
     private async Task HeartbeatAsync(List<string> args)
     {
         var info = host.Heartbeat(Agent.Id);
-        var current = info == null ? new HeartbeatRule() : JobPlan.From(info.Job).Heartbeat!;
+        var current = info == null ? new HeartbeatRule(TimeZoneId: host.TimeZone.Id) : JobPlan.From(info.Job).Heartbeat!;
         switch (args)
         {
             case [] or ["show"]:
@@ -19,7 +19,7 @@ public sealed partial class Program
                 return;
             case ["set", ..]:
                 var target = Option(args, "--target") ?? "main";
-                var zone = Option(args, "--timezone") ?? "UTC";
+                var zone = Option(args, "--timezone") ?? current.TimeZoneId;
                 var timeout = Option(args, "--timeout");
                 var enabled = Flag(args, "--enable");
                 TimeOnly? Hour(string option) => Option(args, option) is { } time
@@ -58,11 +58,12 @@ public sealed partial class Program
                 Store.SetSetting("scheduling-tools:" + Agent.Id, On(state) ? "1" : null);
                 return;
             case ["add", var title, var expression, var zone, .. var words]:
-                Json(host.SaveJob(new(agentId, title, string.Join(" ", words)), JobSchedule.Cron(expression, zone)));
+                Json(host.SaveJob(new(agentId, title, string.Join(" ", words)),
+                    JobSchedule.Cron(expression, zone == "-" ? host.TimeZone.Id : zone)));
                 return;
             case ["once", var title, var timestamp, .. var words]:
                 Json(host.SaveJob(new(agentId, title, string.Join(" ", words)),
-                    JobSchedule.Once(DateTimeOffset.Parse(timestamp, CultureInfo.InvariantCulture))));
+                    JobSchedule.OnceInZone(timestamp, host.TimeZone.Id)));
                 return;
             case ["serve"]:
                 host.StartSuggestions();

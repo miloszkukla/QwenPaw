@@ -6,6 +6,10 @@ The server binds to IPv4 loopback. Use the existing bearer token over the same l
 
 Use the prefix `/api/agents/{agentId}` before each path below. The shorter `/api` prefix accepts `X-Agent-Id` or `agent_id` and otherwise selects the active agent. Conflicting selectors fail. Send one JSON object per mutation, up to 256 KiB. Duplicate keys, unsupported fields and mismatched resource owners are rejected. Use `"confirm": true` only after the user has reviewed the exact operation.
 
+## Profile clock
+
+Use `GET /api/config/user-timezone` for the effective time zone and `system` flag. `PUT /api/config/user-timezone` accepts `{"timezone":"Europe/Warsaw"}` or `{"system":true}`. This setting applies to every agent. Omit agent selectors. It changes clock readings and defaults for new schedules. Existing jobs and heartbeat rules keep their saved time zones.
+
 ## Scheduling and heartbeat
 
 | Method and path | Behavior |

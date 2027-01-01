@@ -10,7 +10,7 @@ public sealed partial class ManagementPage
     private void Heartbeat()
     {
         var info = Host.Heartbeat(_agentId);
-        var current = info == null ? new HeartbeatRule() : JobPlan.From(info.Job).Heartbeat!;
+        var current = info == null ? new HeartbeatRule(TimeZoneId: Host.TimeZone.Id) : JobPlan.From(info.Job).Heartbeat!;
         var enabled = Toggle("Enable automatic checks", info?.Job.Enabled == true);
         var interval = Entry(current.Every, "6h");
         var zone = Entry(current.TimeZoneId, "UTC");
@@ -23,7 +23,8 @@ public sealed partial class ManagementPage
             "With no connected recipient, the result stays local.");
         warning.IsVisible = target.SelectedIndex == 2;
         target.SelectionChanged += (_, _) => warning.IsVisible = target.SelectedIndex == 2;
-        var state = info?.Running != null ? "Running" : info?.NextRunAt is { } next ? $"Next check {next.LocalDateTime:g}" : "Paused";
+        var state = info?.Running != null ? "Running" : info?.NextRunAt is { } next
+            ? $"Next check {TimeZoneInfo.ConvertTimeBySystemTimeZoneId(next, current.TimeZoneId):g} · {current.TimeZoneId}" : "Paused";
         var workspace = Host.Workspace(_agentId);
 
         async Task EditAsync()

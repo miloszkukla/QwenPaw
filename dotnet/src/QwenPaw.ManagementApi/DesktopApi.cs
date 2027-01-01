@@ -22,6 +22,19 @@ public sealed partial class DesktopApi
             (id, text, files) => host.StartLiteral(id, text, files),
             host.DeleteConversationAsync, host.DeleteAgentAsync, host.ArchiveConversationAsync);
         var api = new DesktopApi(host);
+        var profile = app.MapGroup("/api");
+        object Clock() => new { timezone = host.TimeZone.Id, system = host.UsesSystemTimeZone };
+        api.Map(profile, "GET", "/config/user-timezone", _ => Clock());
+        api.Map(profile, "PUT", "/config/user-timezone", call =>
+        {
+            if (call.Context.Request.Headers.ContainsKey("X-Agent-Id") || call.Query("agent_id") != null)
+                throw new Rejected(400, "The time zone applies to the whole profile. Omit agent selectors.");
+            call.Body.Only("timezone", "system");
+            if (call.Body.Has("system") && (call.Body.Flag("system") != true || call.Body.Has("timezone")))
+                throw new Rejected(400, "Supply one time zone or set system to true.");
+            host.SetTimeZone(call.Body.Has("system") ? null : call.Body.Need("timezone", 128));
+            return Clock();
+        });
         foreach (var group in new[] { app.MapGroup("/api"), app.MapGroup("/api/agents/{agentId}") })
         {
             api.Schedules(group);

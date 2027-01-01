@@ -18,6 +18,7 @@ public sealed partial class WorkspaceService : IWorkspace
 
     public string Root { get; }
     public IReadOnlyList<ToolDefinition> Tools { get; }
+    public Func<TimeZoneInfo>? DefaultTimeZone { get; init; }
 
     // Share serialization across service instances without retaining an unbounded
     // set of paths. Atomic replacement also keeps readers off incomplete files.

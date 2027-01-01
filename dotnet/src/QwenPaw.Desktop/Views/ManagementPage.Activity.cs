@@ -173,17 +173,20 @@ public sealed partial class ManagementPage
             Heartbeat();
             return;
         }
-        Add(Pair(Text("Scheduled tasks", "title"), Row(ActionButton("Refresh", () => ReloadAsync()),
+        Add(Pair(Text("Scheduled tasks", "title"), Row(ActionButton("Time zone", TimeZoneAsync),
+            ActionButton("Refresh", () => ReloadAsync()),
             ActionButton("New schedule", () => EditScheduleAsync(null), "primary"))),
-            Text("Tasks run while the scheduler is active. Each schedule has its own chat and reports to the inbox."));
+            Text("Tasks run while the scheduler is active. Each schedule has its own chat and reports to the inbox."),
+            Text("Default time zone · " + Host.TimeZone.Id, "label"));
         Add(ListItems(Host.Jobs(_agentId), info =>
         {
             var job = info.Job;
             var plan = JobPlan.From(job);
-            var rule = job.Schedule.Expression == null ? job.Schedule.RunAt?.LocalDateTime.ToString("g")
+            var clock = TimeZoneInfo.FindSystemTimeZoneById(job.Schedule.TimeZoneId);
+            var rule = job.Schedule.RunAt is { } at ? $"{TimeZoneInfo.ConvertTime(at, clock):g} · {clock.Id}"
                 : $"{job.Schedule.Expression} · {job.Schedule.TimeZoneId}";
             var status = info.Running != null ? "Running" : !job.Enabled ? "Paused" :
-                info.NextRunAt is { } next ? $"Next run {next.LocalDateTime:g}" : "Finished";
+                info.NextRunAt is { } next ? $"Next run {TimeZoneInfo.ConvertTime(next, clock):g}" : "Finished";
             var run = ActionButton("Run now", async () =>
             {
                 if (!await _shell.Actions.ConfirmAsync("Run task now?", plan.Prompt, "Run now")) return;
@@ -219,12 +222,13 @@ public sealed partial class ManagementPage
         var instructions = Entry(plan?.Prompt, lines: 4);
         var type = Select(["Cron", "Date and time"], schedule?.RunAt == null ? "Cron" : "Date and time");
         var cron = Entry(schedule?.Expression ?? "0 9 * * 1-5");
-        var zone = Entry(schedule?.TimeZoneId ?? TimeZoneInfo.Local.Id);
-        var runAt = Entry((schedule?.RunAt ?? DateTimeOffset.Now.AddHours(1)).ToString("yyyy-MM-dd HH:mm zzz"));
+        var zone = Entry(schedule?.TimeZoneId ?? Host.TimeZone.Id);
+        var runAt = Entry(TimeZoneInfo.ConvertTime(schedule?.RunAt ?? DateTimeOffset.UtcNow.AddHours(1),
+            TimeZoneInfo.FindSystemTimeZoneById(Value(zone))).ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
         var interval = Entry(schedule?.RepeatEveryDays?.ToString(), "Once");
         var count = Entry(schedule?.RepeatCount?.ToString(), "No limit");
         var until = Entry(schedule?.RepeatUntil?.ToString("O"), "Optional alternative to repeat count");
-        var recurring = Stack(Field("Cron expression", cron), Field("Time zone", zone));
+        var recurring = Field("Cron expression", cron);
         var dated = Stack(Field("Start with UTC offset", runAt), Columns(Field("Every N days", interval),
             Field("Total runs", count)), Field("Repeat until", until));
         var timeout = Entry((existing?.TimeoutSeconds ?? 600).ToString());
@@ -237,13 +241,13 @@ public sealed partial class ManagementPage
         SetForm();
         type.SelectionChanged += (_, _) => SetForm();
         if (!await WindowActions.DialogAsync(Owner, existing == null ? "New schedule" : "Edit schedule",
-            Stack(Field("Name", title), Field("Prompt", instructions), Field("Schedule", type), recurring, dated,
+            Stack(Field("Name", title), Field("Prompt", instructions), Field("Schedule", type), Field("Time zone", zone), recurring, dated,
                 Columns(Field("Timeout in seconds", timeout), enabled)), "Save")) return;
         var rule = recurring.IsVisible ? JobSchedule.Cron(Value(cron), Value(zone))
-            : JobSchedule.Once(DateTimeOffset.Parse(Value(runAt), CultureInfo.InvariantCulture),
+            : JobSchedule.OnceInZone(Value(runAt), Value(zone),
                 Optional(interval) is { } days ? int.Parse(days) : null,
                 Optional(count) is { } total ? int.Parse(total) : null,
-                Optional(until) is { } end ? DateTimeOffset.Parse(end, CultureInfo.InvariantCulture) : null);
+                Optional(until));
         Host.SaveJob(new(_agentId, Value(title), Value(instructions)), rule, existing?.Id,
             enabled.IsChecked == true, int.Parse(Value(timeout)));
         await ReloadAsync("Schedule saved.");

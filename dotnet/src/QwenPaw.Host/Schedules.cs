@@ -107,9 +107,10 @@ public sealed partial class PawHost
             token.ThrowIfCancellationRequested();
             using var doc = JsonDocument.Parse(call.Arguments);
             var obj = doc.RootElement;
+            var zone = obj.TryGetProperty("timezone", out var tz) ? UserTimeZone.Resolve(tz.GetString()!).Id : TimeZone.Id;
             var schedule = obj.TryGetProperty("cron", out var cron)
-                ? JobSchedule.Cron(cron.GetString()!, obj.TryGetProperty("timezone", out var tz) ? tz.GetString()! : "UTC")
-                : JobSchedule.Once(obj.GetProperty("run_at").GetDateTimeOffset());
+                ? JobSchedule.Cron(cron.GetString()!, zone)
+                : JobSchedule.OnceInZone(obj.GetProperty("run_at").GetString()!, zone);
             var job = SaveJob(new(chat.AgentId, obj.GetProperty("title").GetString()!,
                 obj.GetProperty("prompt").GetString()!), schedule);
             return Task.FromResult(new ChatMessage(Role.Tool, "Scheduled " + job.Id));

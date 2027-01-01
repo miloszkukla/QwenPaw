@@ -446,6 +446,19 @@ In **Schedules → Proactive** or with `/proactive on`, opt a local chat into a 
 
 From the terminal, use `proactive <chat-id> status` to see the due time and `proactive <chat-id> check` to check eligibility immediately.
 
+### Time zone
+
+Choose **Schedules → Time zone** to preview a profile clock. It follows the system until you select an IANA zone. All agents use this default for `get_current_time` and new schedules. For a single clock reading pass `timezone_name` to the tool. A model request to change the profile clock with `set_user_timezone` requires interactive owner approval.
+
+```sh
+qwenpaw timezone
+qwenpaw timezone set Asia/Shanghai
+qwenpaw cron add "Weekly report" "0 9 * * mon" - "Prepare this week’s notes"
+qwenpaw timezone reset
+```
+
+A dash selects the current profile zone for a new cron job. The saved schedule keeps that zone after reset. A one-time ISO timestamp without an offset uses the profile clock. Supply an explicit offset for the repeated hour when daylight saving ends. Day repeats are elapsed 24-hour intervals. Use cron for the same local hour across daylight saving changes.
+
 ### Heartbeat
 
 Open **Schedules → Heartbeat** to edit the agent’s `HEARTBEAT.md` and choose an interval such as `2h30m` or a five-field cron expression. Empty and comment-only checklists skip model calls. Time windows use the selected time zone and can cross midnight. Automatic checks start disabled. To keep them running, leave the desktop open or use `cron serve`.
