@@ -17,6 +17,7 @@ public interface IWindowActions
     Task<IReadOnlyList<Attachment>> PickFilesAsync();
     Task<string[]?> ChooseToolsAsync(IReadOnlyList<ToolDefinition> choices, string[] selected, CancellationToken token);
     Task<Attachment?> CaptureScreenAsync(string model, Func<bool> current, CancellationToken token);
+    Task<string?> DictateAsync(VoiceProfile profile, Func<bool> current, CancellationToken token);
     Task<string?> PickAudioAsync();
     Task<bool> SaveAsync(string name, string text);
     Task ShowReceivedAsync(IReadOnlyList<ReceivedFile> files, Func<ReceivedFile, Task<byte[]>> read,
@@ -142,6 +143,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool LocalConversation => Chat is { Channel: "console", Source: "chat", UserId: "local" };
     public bool HasReceived => LocalConversation && Host.Store.Setting("delivery:" + Chat!.Id) != null;
     public bool VoiceReady => Host.Store.Setting("voice:" + Agent.Id) != null;
+    public bool CanDictate => VoiceReady && HasComposer && (Chat == null || LocalConversation);
     public bool Archived => Chat?.Archived == true;
     public string Header => InChat ? Chat?.Name ?? Loc.Get("Navigation.NewChat") : Loc.PageTitle(Page);
     public bool HasProviderOverride => Chat?.ProviderId != null;
@@ -272,7 +274,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             nameof(ModelPickerHeading), nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer), nameof(CanRenderAnswers),
             nameof(MobileChat), nameof(HasComposer), nameof(Welcome),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
-            nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));
+            nameof(VoiceReady), nameof(CanDictate), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));
     }
 
     public void Report(string? message, bool error = true)

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Voice input</value></data>
+  <data name="Ready" xml:space="preserve"><value>Record a voice note</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Seconds recorded</value></data>
+  <data name="Instructions" xml:space="preserve"><value>Record up to one minute with your default microphone. Only the transcript goes into your draft.</value></data>
+  <data name="Remote" xml:space="preserve"><value>Upload for transcription uses {0} at {1}. You decide after recording.</value></data>
+  <data name="Local" xml:space="preserve"><value>Transcription runs on this device.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Start" xml:space="preserve"><value>Start recording</value></data>
+  <data name="Opening" xml:space="preserve"><value>Opening microphone…</value></data>
+  <data name="Active" xml:space="preserve"><value>Recording…</value></data>
+  <data name="Limit" xml:space="preserve"><value>Recording stops at one minute. You can discard it at any time.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop recording</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Finishing recording…</value></data>
+  <data name="Recorded" xml:space="preserve"><value>Recording complete</value></data>
+  <data name="Review" xml:space="preserve"><value>Transcribe this note to add editable text to the draft. You can review it before sending.</value></data>
+  <data name="Upload" xml:space="preserve"><value>Upload and transcribe</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Transcribe</value></data>
+  <data name="Transcribing" xml:space="preserve"><value>Transcribing…</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+</root>

@@ -306,6 +306,8 @@ In **Models → Embeddings**, choose a backend and vector size. **Test connectio
 
 In **Models → Voice**, choose a local Whisper executable with a model file or an OpenAI-compatible transcription endpoint. The audio button in chat opens a recording and puts the transcript in an editable draft. A remote upload needs confirmation. The CLI writes the transcript to stdout. See the [media guide](src/QwenPaw.Media/README.md).
 
+For [live voice input](src/QwenPaw.Media/Microphone.md), open a local chat and select the microphone. **Start recording** uses the default input device for up to one minute. After stopping, choose **Transcribe** for local Whisper or review the destination and choose **Upload and transcribe** for a configured service. **Discard** closes the recorder. Only the resulting text goes into your draft. Sending it remains a separate action.
+
 ### Workspace media and received files
 
 Enable [media tools](src/QwenPaw.MediaTools/README.md) under **Workspace → Security**. Every request shows the exact relative path for your approval. The workspace read rules still apply. The model cannot specify a recipient or a destination path.

@@ -34,6 +34,8 @@ Set `Dimensions` to the vector size the selected model actually returns. `CheckA
 
 ## Voice attachments
 
+The [microphone recorder](Microphone.md) supplies a bounded in-memory PCM WAV. After user confirmation, `TranscribeWavAsync` accepts its byte array. Keep the buffer unchanged until the call completes and clear it afterwards. The desktop closes the device before offering transcription. A remote endpoint receives the recording only after the user chooses **Upload and transcribe**.
+
 Choose one backend explicitly. The HTTP client sends the selected recording to an [OpenAI-compatible transcription service](https://developers.openai.com/api/docs/guides/speech-to-text) as a multipart upload with a generated filename. A root URL selects `/v1/audio/transcriptions`. A path is an explicit API prefix or the full transcription URL.
 
 ```csharp

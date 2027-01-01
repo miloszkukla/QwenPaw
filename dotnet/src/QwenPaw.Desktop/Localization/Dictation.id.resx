@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Masukan suara</value></data>
+  <data name="Ready" xml:space="preserve"><value>Rekam catatan suara</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Detik yang direkam</value></data>
+  <data name="Instructions" xml:space="preserve"><value>Rekam hingga satu menit dengan mikrofon default. Hanya transkrip yang ditambahkan ke draf.</value></data>
+  <data name="Remote" xml:space="preserve"><value>Setelah merekam, pilih apakah audio akan diunggah untuk ditranskripsi dengan {0} di {1}.</value></data>
+  <data name="Local" xml:space="preserve"><value>Transkripsi dilakukan di perangkat ini.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Buang</value></data>
+  <data name="Start" xml:space="preserve"><value>Mulai merekam</value></data>
+  <data name="Opening" xml:space="preserve"><value>Membuka mikrofon…</value></data>
+  <data name="Active" xml:space="preserve"><value>Merekam…</value></data>
+  <data name="Limit" xml:space="preserve"><value>Rekaman berhenti setelah satu menit. Anda dapat membuangnya kapan saja.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Berhenti merekam</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Menyelesaikan rekaman…</value></data>
+  <data name="Recorded" xml:space="preserve"><value>Rekaman selesai</value></data>
+  <data name="Review" xml:space="preserve"><value>Transkripsikan catatan ini ke draf. Tinjau dan edit teks sebelum mengirim.</value></data>
+  <data name="Upload" xml:space="preserve"><value>Unggah dan transkripsikan</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Transkripsikan</value></data>
+  <data name="Transcribing" xml:space="preserve"><value>Mentranskripsikan…</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Batal</value></data>
+</root>

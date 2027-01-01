@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Голосовой ввод</value></data>
+  <data name="Ready" xml:space="preserve"><value>Запись голосовой заметки</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Записано секунд</value></data>
+  <data name="Instructions" xml:space="preserve"><value>Запишите до минуты с основного микрофона. В черновик попадёт только текст.</value></data>
+  <data name="Remote" xml:space="preserve"><value>После записи вы сможете отправить аудио для расшифровки в {0} по адресу {1}.</value></data>
+  <data name="Local" xml:space="preserve"><value>Расшифровка выполняется на этом устройстве.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Start" xml:space="preserve"><value>Начать запись</value></data>
+  <data name="Opening" xml:space="preserve"><value>Подключение микрофона…</value></data>
+  <data name="Active" xml:space="preserve"><value>Идёт запись…</value></data>
+  <data name="Limit" xml:space="preserve"><value>Запись завершится через минуту. Её можно удалить в любой момент.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Остановить запись</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Завершение записи…</value></data>
+  <data name="Recorded" xml:space="preserve"><value>Запись завершена</value></data>
+  <data name="Review" xml:space="preserve"><value>Добавьте расшифровку в черновик. Перед отправкой текст можно изменить.</value></data>
+  <data name="Upload" xml:space="preserve"><value>Отправить и расшифровать</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Расшифровать</value></data>
+  <data name="Transcribing" xml:space="preserve"><value>Идёт расшифровка…</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+</root>

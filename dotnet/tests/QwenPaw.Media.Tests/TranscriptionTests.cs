@@ -41,6 +41,32 @@ public sealed class TranscriptionTests
     }
 
     [Fact]
+    public async Task WavRecordingRemainsInMemoryAndUsesTheConfiguredTransport()
+    {
+        byte[] source = new byte[46];
+        "RIFF"u8.CopyTo(source);
+        "WAVE"u8.CopyTo(source.AsSpan(8));
+        source[44] = 15;
+        using var fixture = new ServiceFixture(async (request, token) =>
+        {
+            var form = Assert.IsType<MultipartFormDataContent>(request.Content);
+            var file = Assert.Single(form, item => item.Headers.ContentDisposition!.FileName != null);
+            Assert.Equal("audio/wav", file.Headers.ContentType!.MediaType);
+            Assert.Equal(source, await file.ReadAsByteArrayAsync(token));
+            return Json("""{"text":"  voice note  "}""");
+        });
+        var client = new TranscriptionClient(Options, fixture.Transport);
+        await Assert.ThrowsAsync<MediaException>(() => client.TranscribeWavAsync(new byte[64]));
+        await Assert.ThrowsAsync<MediaException>(() => client.TranscribeWavAsync(source[..44]));
+        await Assert.ThrowsAsync<MediaException>(() => client.TranscribeWavAsync(new byte[TranscriptionClient.MaximumAudioBytes + 1]));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.TranscribeWavAsync(source, new(true)));
+        Assert.Equal(0, fixture.Requests);
+        Assert.Equal("voice note", await client.TranscribeWavAsync(source));
+        Assert.Equal(1, fixture.Requests);
+        Assert.Equal(15, source[44]);
+    }
+
+    [Fact]
     public async Task DoesNotSendLanguageOrCredentialsForAutoDetectedAnonymousAudio()
     {
         using var fixture = new ServiceFixture((request, _) =>

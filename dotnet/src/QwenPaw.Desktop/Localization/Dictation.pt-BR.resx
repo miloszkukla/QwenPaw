@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Entrada de voz</value></data>
+  <data name="Ready" xml:space="preserve"><value>Gravar uma nota de voz</value></data>
+  <data name="Seconds" xml:space="preserve"><value>Segundos gravados</value></data>
+  <data name="Instructions" xml:space="preserve"><value>Grave até um minuto com o microfone padrão. Só a transcrição vai para o rascunho.</value></data>
+  <data name="Remote" xml:space="preserve"><value>Após gravar, escolha se deseja enviar o áudio para transcrição com {0} em {1}.</value></data>
+  <data name="Local" xml:space="preserve"><value>A transcrição é feita neste dispositivo.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Descartar</value></data>
+  <data name="Start" xml:space="preserve"><value>Iniciar gravação</value></data>
+  <data name="Opening" xml:space="preserve"><value>Abrindo microfone…</value></data>
+  <data name="Active" xml:space="preserve"><value>Gravando…</value></data>
+  <data name="Limit" xml:space="preserve"><value>A gravação para em um minuto. Você pode descartá-la a qualquer momento.</value></data>
+  <data name="Stop" xml:space="preserve"><value>Parar gravação</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Finalizando gravação…</value></data>
+  <data name="Recorded" xml:space="preserve"><value>Gravação concluída</value></data>
+  <data name="Review" xml:space="preserve"><value>Transcreva a nota no rascunho. Você poderá revisar e editar o texto antes de enviar.</value></data>
+  <data name="Upload" xml:space="preserve"><value>Enviar e transcrever</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Transcrever</value></data>
+  <data name="Transcribing" xml:space="preserve"><value>Transcrevendo…</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancelar</value></data>
+</root>

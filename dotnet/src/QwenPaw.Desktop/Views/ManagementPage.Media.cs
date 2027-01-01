@@ -85,7 +85,7 @@ public sealed partial class ManagementPage
                 ? new(Local: new(Value(executable), Value(file), Optional(language), Optional(converter)))
                 : new(Remote: new(Value(url), Value(model), Optional(key), Optional(language)));
             Host.SaveVoice(_agentId, profile);
-            await ReloadAsync("Use the audio button next to Attach files to transcribe a recording.");
+            await ReloadAsync("Use the microphone to record a voice note or the audio button to open a recording.");
         }, "primary"));
         if (current != null) actions.Children.Add(ActionButton("Turn off", async () =>
         {

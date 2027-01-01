@@ -192,6 +192,11 @@
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
+                            <Button Classes="icon" IsVisible="{Binding CanDictate}" Command="{Binding DictateCommand}"
+                                    IsEnabled="{Binding !TranscribeCommand.IsRunning}" AutomationProperties.AutomationId="VoiceInput"
+                                    ToolTip.Tip="{DynamicResource Loc.Dictation.Title}" AutomationProperties.Name="{DynamicResource Loc.Dictation.Title}">
+                                <LucideIcon Kind="Mic" Size="19" />
+                            </Button>
                             <Button Classes="icon" IsVisible="{Binding VoiceReady}" Command="{Binding TranscribeCommand}"
                                     ToolTip.Tip="{DynamicResource Loc.Chat.TranscribeToDraft}" AutomationProperties.Name="{DynamicResource Loc.Chat.TranscribeAudio}">
                                 <LucideIcon Kind="AudioLines" Size="19" />

@@ -65,6 +65,17 @@ public sealed class TranscriptionClient
             TranscribeAsync(Convert.FromBase64String(audio.DataBase64), format, token), cancellationToken);
     }
 
+    /// <summary>Transcribe an in-memory recording. The caller owns the buffer until this task completes.</summary>
+    public Task<string> TranscribeWavAsync(byte[] wav, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(wav);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (wav.Length is <= 44 or > MaximumAudioBytes || !wav.AsSpan(0, 4).SequenceEqual("RIFF"u8) ||
+            !wav.AsSpan(8, 4).SequenceEqual("WAVE"u8))
+            throw new MediaException("Choose a nonempty WAV recording under 24 MB.");
+        return MediaTransport.RunAsync(_timeout, token => TranscribeAsync(wav, "wav", token), cancellationToken);
+    }
+
     /// <summary>Read a host-selected file. Attachment names are never used as paths.</summary>
     public Task<string> TranscribeFileAsync(string path, CancellationToken cancellationToken = default)
     {

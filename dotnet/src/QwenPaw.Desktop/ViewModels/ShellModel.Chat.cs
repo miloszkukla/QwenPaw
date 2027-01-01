@@ -144,6 +144,30 @@ public sealed partial class ShellModel
         foreach (var file in picked) Attachments.Add(file);
     });
 
+    [RelayCommand]
+    private Task DictateAsync() => GuardAsync(async () =>
+    {
+        var (key, agent) = (DraftKey, Agent.Id);
+        if (!CanDictate || Host.Voice(agent) is not { } settings || TranscribeCommand.IsRunning) return;
+        bool Current() => !Lifetime.IsCancellationRequested && InChat && Agent.Id == agent && DraftKey == key &&
+            CanDictate && Host.Voice(agent) == settings;
+        using var recording = CancellationTokenSource.CreateLinkedTokenSource(Lifetime);
+        void DraftChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(Chat) or nameof(Agent) or nameof(Page) &&
+                (!InChat || DraftKey != key || Agent.Id != agent || Archived)) recording.Cancel();
+        }
+        PropertyChanged += DraftChanged;
+        try
+        {
+            var text = await Actions.DictateAsync(settings, Current, recording.Token);
+            if (string.IsNullOrEmpty(text) || recording.IsCancellationRequested || !Current()) return;
+            Draft = Draft.Length == 0 ? text : Draft + "\n" + text;
+            FocusRequested?.Invoke();
+        }
+        finally { PropertyChanged -= DraftChanged; }
+    });
+
     [RelayCommand(IncludeCancelCommand = true)]
     private Task TranscribeAsync(CancellationToken cancellationToken) => GuardAsync(async () =>
     {

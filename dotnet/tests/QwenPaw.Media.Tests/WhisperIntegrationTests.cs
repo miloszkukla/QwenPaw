@@ -32,6 +32,15 @@ public sealed class WhisperIntegrationTests
         Assert.Contains("blue book", result, StringComparison.OrdinalIgnoreCase);
     }
 
+    [WhisperFact]
+    public async Task TranscribesSynthesizedWavFromMemory()
+    {
+        var audio = await File.ReadAllBytesAsync(Path.Combine(Root, "speech.wav"));
+        var result = await Client().TranscribeWavAsync(audio);
+        Assert.Contains("Monday", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("blue book", result, StringComparison.OrdinalIgnoreCase);
+    }
+
     [WhisperFact(ffmpeg: true)]
     public async Task ConvertsWebmVoiceBeforeTranscribing()
     {
