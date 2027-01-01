@@ -24,7 +24,7 @@ internal sealed record ChromeTarget(int TabId, string Origin, string DocumentId)
         return HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(data));
     }
 
-    // The local socket name is public. Prove possession of the one-use code in both directions
+    // The local endpoint name is public. Prove possession of the one-use code in both directions
     // and bind that exchange to this exact tab, document and origin.
     internal async Task AuthenticateAsync(Stream pipe, byte[] key, CancellationToken token)
     {

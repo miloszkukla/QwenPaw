@@ -84,10 +84,12 @@ internal static class ChromeWire
         return key;
     }
 
+    internal static string LocalName(byte[] key) =>
+        "qpc-" + Convert.ToHexStringLower(SHA256.HashData(key).AsSpan(0, 16));
+
     internal static UnixDomainSocketEndPoint Endpoint(byte[] key)
     {
-        string file = "qpc-" + Convert.ToHexStringLower(SHA256.HashData(key).AsSpan(0, 16));
-        string path = Path.Combine(Path.GetTempPath(), file);
+        string path = Path.Combine(Path.GetTempPath(), LocalName(key));
         if (!Socket.OSSupportsUnixDomainSockets || !Path.IsPathFullyQualified(path) ||
             path.StartsWith(@"\\", StringComparison.Ordinal) || Encoding.UTF8.GetByteCount(path) > 103)
             throw new PlatformNotSupportedException("A short local temporary path and Unix-domain sockets are required.");
@@ -98,5 +100,6 @@ internal static class ChromeWire
 
     internal static bool IsWireFailure(Exception error) => error is IOException or SocketException or JsonException
         or InvalidDataException or ArgumentException or FormatException or InvalidOperationException
-        or OperationCanceledException or NotSupportedException or UnauthorizedAccessException;
+        or OperationCanceledException or NotSupportedException or UnauthorizedAccessException
+        or TimeoutException or System.Security.SecurityException or System.ComponentModel.Win32Exception;
 }

@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using QwenPaw.Core;
 using QwenPaw.Runtime;
@@ -12,14 +11,14 @@ public sealed partial class ChromeBridge : IAsyncDisposable
     private Share? _share;
     private bool _disposed;
 
-    private sealed class Share(ChatSpec chat, ChromeOptions options, Socket listener, DateTimeOffset expiresAt)
+    private sealed class Share(ChatSpec chat, ChromeOptions options, ChromeListener listener, DateTimeOffset expiresAt)
     {
         internal readonly ChatSpec Chat = chat;
         internal readonly ChromeOptions Options = options;
-        internal readonly Socket Listener = listener;
+        internal readonly ChromeListener Listener = listener;
         internal readonly string Session = Guid.NewGuid().ToString("N");
         internal readonly CancellationTokenSource Stop = new(TimeSpan.FromSeconds(options.PairingSeconds));
-        internal readonly TaskCompletionSource<NetworkStream> Connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal readonly TaskCompletionSource<Stream> Connected = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal DateTimeOffset Deadline = expiresAt;
         internal DateTimeOffset ExpiresAt = expiresAt;
         internal ChromeState State = ChromeState.Pairing;
@@ -63,15 +62,10 @@ public sealed partial class ChromeBridge : IAsyncDisposable
             if (_share is { Active: true })
                 throw new InvalidOperationException("Disable the current Chrome share before starting another.");
             byte[] key = RandomNumberGenerator.GetBytes(32);
-            Socket? listener = null;
+            ChromeListener? listener = null;
             try
             {
-                var endpoint = ChromeWire.Endpoint(key);
-                listener = ChromeWire.LocalSocket();
-                listener.Bind(endpoint);
-                if (!OperatingSystem.IsWindows())
-                    File.SetUnixFileMode(endpoint.ToString(), UnixFileMode.UserRead | UnixFileMode.UserWrite);
-                listener.Listen(1);
+                listener = ChromeListener.Open(key);
                 var pairing = new ChromePairing(ChromeWire.Encode(key), DateTimeOffset.UtcNow.AddSeconds(options.PairingSeconds));
                 var share = new Share(chat, options, listener, pairing.ExpiresAt);
                 _share = share;
@@ -181,13 +175,12 @@ public sealed partial class ChromeBridge : IAsyncDisposable
         }
     }
 
-    private static async Task<(NetworkStream, ChromeTarget)> AcceptAsync(Share share, byte[] key, CancellationToken token)
+    private static async Task<(Stream, ChromeTarget)> AcceptAsync(Share share, byte[] key, CancellationToken token)
     {
         while (true)
         {
             token.ThrowIfCancellationRequested();
-            var socket = await share.Listener.AcceptAsync(token).ConfigureAwait(false);
-            var pipe = new NetworkStream(socket, ownsSocket: true);
+            var pipe = await share.Listener.AcceptAsync(token).ConfigureAwait(false);
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -199,6 +192,7 @@ public sealed partial class ChromeBridge : IAsyncDisposable
             {
                 pipe.Dispose();
             }
+            catch { pipe.Dispose(); throw; }
         }
     }
 }

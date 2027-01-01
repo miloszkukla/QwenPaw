@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using System.Security.Cryptography;
 
 namespace QwenPaw.Chrome;
@@ -20,19 +19,7 @@ public static class ChromeNativeHost
                 .WaitAsync(token).ConfigureAwait(false);
             frame.Require("type", "protocolVersion", "entryId", "tabId", "origin", "documentId", "code");
             var target = ChromeTarget.Parse(frame);
-            using var socket = ChromeWire.LocalSocket();
-            var key = ChromeWire.Decode(frame.Text("code"));
-            try
-            {
-                await socket.ConnectAsync(ChromeWire.Endpoint(key), token).ConfigureAwait(false);
-                using var handshake = new NetworkStream(socket, ownsSocket: false);
-                await target.AuthenticateAsync(handshake, key, token).ConfigureAwait(false);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(key);
-            }
-            using var pipe = new NetworkStream(socket, ownsSocket: false);
+            using var pipe = await ConnectAsync(target, ChromeWire.Decode(frame.Text("code")), token).ConfigureAwait(false);
             var ack = await ChromeWire.ReadAsync(pipe, token).ConfigureAwait(false);
             if (ack.Text("type") != "hello_ack" || ack.Text("status") != "ok" ||
                 ack.Number("protocolVersion") != ChromeWire.Version || ack.Text("entryId") != ChromePackage.ExtensionId)
@@ -44,6 +31,19 @@ public static class ChromeNativeHost
         {
             return cancellationToken.IsCancellationRequested ? 0 : 1;
         }
+    }
+
+    private static async Task<Stream> ConnectAsync(ChromeTarget target, byte[] key, CancellationToken token)
+    {
+        Stream? pipe = null;
+        try
+        {
+            pipe = await ChromeListener.ConnectAsync(key, token).ConfigureAwait(false);
+            await target.AuthenticateAsync(pipe, key, token).ConfigureAwait(false);
+            return pipe;
+        }
+        catch { pipe?.Dispose(); throw; }
+        finally { CryptographicOperations.ZeroMemory(key); }
     }
 
     private static async Task<int> RelayAsync(Stream input, Stream output, Stream pipe, CancellationToken token)
@@ -60,7 +60,7 @@ public static class ChromeNativeHost
         }
         finally
         {
-            // Console stdin can outlive the socket. Bound the join so Chrome always sees the helper exit.
+            // Console stdin can outlive the local connection. Bound the join so Chrome always sees the helper exit.
             await lifetime.CancelAsync().ConfigureAwait(false);
             try { await Task.WhenAll(inbound, outbound).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
             catch (Exception ex) when (ex is TimeoutException or OperationCanceledException) { }

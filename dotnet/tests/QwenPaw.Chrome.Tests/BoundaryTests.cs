@@ -1,4 +1,3 @@
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -115,19 +114,17 @@ public sealed class BoundaryTests
     }
 
     [Fact]
-    public async Task LocalSocketNeedsValidProofEvenWhenTheSocketNameIsKnown()
+    public async Task LocalConnectionNeedsValidProofEvenWhenTheEndpointIsKnown()
     {
         await using var f = new ChromeFixture();
         f.Enable();
         byte[] key = ChromeWire.Decode(f.Pairing.Code);
-        var endpoint = ChromeWire.Endpoint(key);
-        Assert.DoesNotContain(f.Pairing.Code, endpoint.ToString());
+        var endpoint = OperatingSystem.IsWindows() ? ChromeWire.LocalName(key) : ChromeWire.Endpoint(key).ToString();
+        Assert.DoesNotContain(f.Pairing.Code, endpoint);
         if (!OperatingSystem.IsWindows())
-            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(endpoint.ToString()));
-        using (var socket = ChromeWire.LocalSocket())
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(endpoint));
+        using (var pipe = await ChromeListener.ConnectAsync(key, f.Token))
         {
-            await socket.ConnectAsync(endpoint, f.Token);
-            using var pipe = new NetworkStream(socket);
             await ChromeWire.WriteAsync(pipe, new
             {
                 type = "hello", protocolVersion = 2, entryId = ChromePackage.ExtensionId, tabId = Tab, origin = Origin,
@@ -141,7 +138,7 @@ public sealed class BoundaryTests
         }
         await f.ConnectAsync();
         Assert.Equal(ChromeState.Connected, f.Bridge.Status.State);
-        Assert.False(Path.Exists(endpoint.ToString()));
+        if (!OperatingSystem.IsWindows()) Assert.False(Path.Exists(endpoint));
     }
 
     [Theory]

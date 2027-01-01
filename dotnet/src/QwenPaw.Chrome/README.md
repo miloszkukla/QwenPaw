@@ -42,7 +42,10 @@ await bridge.DisableAsync();
 
 ## Installation prerequisites
 
-Use a trusted, locally installed Chrome 106 or later with [document-specific scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting), [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) and [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) enabled. Both processes must run as the same user on the same machine with the same local temporary directory. The operating system must support Unix-domain sockets. The socket path must fit in 103 UTF-8 bytes. The bridge opens no TCP port.
+Use a trusted, locally installed Chrome 106 or later with [document-specific scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting), [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) and [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) enabled. Both processes must run as the same user on the same machine. The bridge opens no TCP port.
+
+- Linux and macOS use a Unix-domain socket with owner-only permissions. Both processes must use the same local temporary directory. The socket path must fit in 103 UTF-8 bytes.
+- Windows uses a [local named pipe](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipes). The host creates the first instance with an explicit access list that allows only the current account and denies network logons. Each end verifies the owner and access rules on its open handle before exchanging messages. If verification fails, the share stops. Use the same version of the desktop and command line.
 
 1. Export to a new private directory. Use an absolute executable path for a native apphost or a self-contained executable that performs the dispatch above. A DLL or the general `dotnet` launcher alone cannot serve as this manifest's executable.
 2. Register `files.ManifestPath` for this user using the platform's [Chrome host registration instructions](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging#native-messaging-host-location). The exporter writes files only. It never changes a browser profile or registry key.
@@ -54,7 +57,7 @@ Use a trusted, locally installed Chrome 106 or later with [document-specific scr
 | --- | --- |
 | Linux | Copy `com.qwenpaw.visible.json` into `~/.config/google-chrome/NativeMessagingHosts/`. |
 | macOS | Copy it into `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`. |
-| Windows with Unix-domain sockets | Set the default string under `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.qwenpaw.visible` to the absolute manifest path. |
+| Windows | Set the default string under `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.qwenpaw.visible` to the absolute manifest path. |
 
 To uninstall, disable the share, remove the unpacked extension, remove its per-user registration and delete the exported files.
 
@@ -74,7 +77,7 @@ Closing the popup, losing focus, navigation, changing tabs, disconnection, cance
 
 ## Wire protocol and testing
 
-The helper accepts only the pinned extension origin. A fresh 32-byte code authenticates both peers over a local Unix-domain socket with a challenge bound to the exact tab, document and origin. Each share accepts a single authenticated connection. The pairing secret is never sent over the socket or written to disk by the bridge. The protocol uses little-endian length-prefixed UTF-8 JSON with a 16 KiB frame cap, `hello` / `hello_ack` version 2, `command.execute`, one owner decision, `command.commit` and a validated `COMPLETED` receipt. The extension keeps at most 256 action IDs during a share. A failed or partial receipt disconnects the session.
+The helper accepts only the pinned extension origin. A fresh 32-byte code authenticates both peers over the local connection with a challenge bound to the exact tab, document and origin. Each share accepts a single authenticated connection. The pairing secret is never sent over this connection or written to disk by the bridge. The protocol uses little-endian length-prefixed UTF-8 JSON with a 16 KiB frame cap, `hello` / `hello_ack` version 2, `command.execute`, one owner decision, `command.commit` and a validated `COMPLETED` receipt. The extension keeps at most 256 action IDs during a share. A failed or partial receipt disconnects the session.
 
 From the `dotnet` directory run both suites.
 
@@ -83,4 +86,4 @@ dotnet test tests/QwenPaw.Chrome.Tests -c Release
 node --test tests/QwenPaw.Chrome.Tests/popup.test.mjs
 ```
 
-The .NET tests use private streams and local sockets. The popup tests use Node's test runner with synthetic Chrome and document objects. They require no browser, network service or credentials. Actual loading, platform registration and behavior in a real browser remain unverified.
+The .NET tests use private streams, Unix-domain sockets and Windows named pipes. The popup tests use Node's test runner with synthetic Chrome and document objects. They require no browser, network service or credentials. Actual loading, platform registration and behavior in a real browser remain unverified.
