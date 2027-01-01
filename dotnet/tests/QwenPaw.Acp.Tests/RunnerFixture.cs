@@ -25,8 +25,12 @@ internal sealed class RunnerFixture : IAsyncDisposable
     private int _sequence;
     internal CancellationToken Token => _stop.Token;
 
-    internal AcpDelegation Create(int maxSessions = 8, TimeSpan? idle = null, AcpRunner[]? runners = null) =>
-        new("main", runners ?? [new(First, Launch), new(Second, Launch)], ConnectAsync, maxSessions, idle);
+    internal ValueTask DisconnectAsync() => _connections.Single().Pair.Agent.DisposeAsync();
+
+    internal AcpDelegation Create(int maxSessions = 8, TimeSpan? idle = null, AcpRunner[]? runners = null,
+        TimeProvider? clock = null) =>
+        new("main", runners ?? [new(First, Launch), new(Second, Launch)], ConnectAsync, maxSessions, idle)
+        { DeadlineClock = clock ?? TimeProvider.System };
 
     internal static ToolCall Call(object args) => new(Guid.NewGuid().ToString("N"), Name,
         args as string ?? JsonSerializer.Serialize(args));

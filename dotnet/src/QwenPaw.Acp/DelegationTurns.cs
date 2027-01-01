@@ -22,9 +22,11 @@ public sealed partial class AcpDelegation
         internal bool ContainsSecret(string text) => Secrets.Any(s => text.Contains(s, StringComparison.Ordinal));
     }
 
-    private sealed class Turn(TimeSpan deadline)
+    internal TimeProvider DeadlineClock { get; init; } = TimeProvider.System;
+
+    private sealed class Turn(TimeSpan deadline, TimeProvider clock)
     {
-        internal readonly CancellationTokenSource Stop = new(deadline);
+        internal readonly CancellationTokenSource Stop = new(deadline, clock);
         internal readonly TaskCompletionSource<Reply> Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource<Reply> Next = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal PendingPermission? Pending;
@@ -33,7 +35,7 @@ public sealed partial class AcpDelegation
 
     private Turn StartLocked(Conversation session, Command command)
     {
-        var turn = new Turn(TimeSpan.FromSeconds(command.Seconds ?? session.Runner.MaxRuntimeSeconds));
+        var turn = new Turn(TimeSpan.FromSeconds(command.Seconds ?? session.Runner.MaxRuntimeSeconds), DeadlineClock);
         session.Turn = turn;
         session.State = "running";
         session.Started = session.Updated = DateTimeOffset.UtcNow;
@@ -58,6 +60,7 @@ public sealed partial class AcpDelegation
                 client = await _launch(launch, token, secrets => session.Secrets = secrets).ConfigureAwait(false);
                 lock (_gate)
                     session.Client = client;
+                _ = ObserveExitAsync(session, client);
                 id = (await client.NewSessionAsync(launch.WorkingDirectory, token).ConfigureAwait(false)).SessionId;
                 lock (_gate)
                     session.SessionId = id;
@@ -92,6 +95,19 @@ public sealed partial class AcpDelegation
             turn.Finished.TrySetResult(reply);
             turn.Stop.Dispose();
             if (session.SessionId == null || session.Client is not { IsConnected: true })
+                _ = CloseLocked(session, session.Runner.Name);
+        }
+    }
+
+    private async Task ObserveExitAsync(Conversation session, AcpClient client)
+    {
+        // A pending prompt can fail before the reader finishes draining. Recheck
+        // after EOF so the session slot is released even when the turn ended first.
+        await client.Disconnected.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        lock (_gate)
+        {
+            var key = (session.Scope.Id, session.Runner.Name);
+            if (session.Turn == null && ReferenceEquals(_sessions.GetValueOrDefault(key), session))
                 _ = CloseLocked(session, session.Runner.Name);
         }
     }

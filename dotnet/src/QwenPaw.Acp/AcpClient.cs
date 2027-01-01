@@ -19,6 +19,7 @@ public sealed partial class AcpClient : IAsyncDisposable
     public AcpCapabilities Capabilities { get; private set; } = null!;
 
     internal bool IsConnected => !_reader.IsCompleted && !_stop.IsCancellationRequested;
+    internal Task Disconnected => _reader;
 
     private AcpClient(Stream input, Stream output, Process? process)
     {

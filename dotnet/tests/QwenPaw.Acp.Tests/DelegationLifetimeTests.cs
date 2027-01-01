@@ -49,12 +49,14 @@ public sealed class DelegationLifetimeTests
     public async Task PermissionExpiresWithTheTurnAndCannotBeReplayed()
     {
         await using var fixture = new RunnerFixture();
-        await using var pool = fixture.Create();
+        var clock = new DeadlineClock();
+        await using var pool = fixture.Create(clock: clock);
         var binding = pool.Bind(Chat);
         await Start(binding);
         var paused = await Run(binding, new { action = "message", runner = First, message = "ask", max_runtime = 0.6 });
         var id = paused.Field("permission").Text("permission_id");
         Assert.NotNull(id);
+        clock.Expire(TimeSpan.FromSeconds(0.6));
         await UntilStatus(binding, "timed_out", fixture.Token);
         await Reject(binding, new { action = "respond", runner = First, permission_id = id, message = "accept" });
         Assert.DoesNotContain("accept", fixture.Decisions);
@@ -65,11 +67,15 @@ public sealed class DelegationLifetimeTests
     public async Task DeadlineReturnsAnErrorAndRetainsAnAcknowledgedSession()
     {
         await using var fixture = new RunnerFixture();
-        await using var pool = fixture.Create();
+        var clock = new DeadlineClock();
+        await using var pool = fixture.Create(clock: clock);
         var binding = pool.Bind(Chat);
         await Start(binding);
-        var result = await binding.Execute(Call(new { action = "message", runner = First, message = "wait", max_runtime = 0.3 }),
+        var pending = binding.Execute(Call(new { action = "message", runner = First, message = "wait", max_runtime = 0.3 }),
             fixture.Token);
+        await fixture.Blocked.Task.WaitAsync(fixture.Token);
+        clock.Expire(TimeSpan.FromSeconds(0.3));
+        var result = await pending.WaitAsync(fixture.Token);
         Assert.True(result.IsError);
         Assert.Contains("timed_out", result.Text);
         Assert.Equal(1, fixture.Cancelled);
@@ -137,6 +143,36 @@ public sealed class DelegationLifetimeTests
         Assert.True(lost.IsError);
         await UntilStatus(binding, "closed", fixture.Token);
         Assert.Equal("agent-2/turn-1 hello", (await Start(binding)).Text("output"));
+    }
+
+    [Fact]
+    public async Task IdleProcessExitReleasesCapacityBeforeTheNextReaperTick()
+    {
+        await using var fixture = new RunnerFixture();
+        await using var pool = fixture.Create(maxSessions: 1);
+        var binding = pool.Bind(Chat);
+        Assert.Equal("agent-1/turn-1 hello", (await Start(binding)).Text("output"));
+        await fixture.DisconnectAsync();
+        await UntilStatus(binding, "closed", fixture.Token);
+        Assert.Equal("agent-2/turn-1 hello", (await Start(binding)).Text("output"));
+    }
+
+    private sealed class DeadlineClock : TimeProvider
+    {
+        private TimeSpan _due;
+        private ITimer? _active;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            _due = dueTime;
+            return _active = base.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, period);
+        }
+
+        public void Expire(TimeSpan expected)
+        {
+            Assert.Equal(expected, _due);
+            Assert.True(_active!.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan));
+        }
     }
 
     private static async Task UntilStatus(ToolBinding tool, string status, CancellationToken token)
