@@ -68,9 +68,15 @@ public sealed partial class UpstreamHistoryPathTests : IDisposable
     private static string[] Messages(PawStore store, string agent = "writer") =>
         store.Chats(agent).SelectMany(chat => store.History(chat.Id)).Select(row => row.Text).ToArray();
 
+    private static byte[] SourceHash(string path)
+    {
+        using var source = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return SHA256.HashData(source);
+    }
+
     private string[] Stamp() => Directory.EnumerateFiles(Source, "*", SearchOption.AllDirectories)
         .Order(StringComparer.Ordinal).Select(path =>
-            $"{path}\n{File.GetLastWriteTimeUtc(path):O}\n{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))}").ToArray();
+            $"{path}\n{File.GetLastWriteTimeUtc(path):O}\n{Convert.ToHexString(SourceHash(path))}").ToArray();
 
     private void NoPublication()
     {

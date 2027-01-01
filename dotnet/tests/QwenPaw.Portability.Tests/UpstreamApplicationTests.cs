@@ -111,7 +111,11 @@ public sealed class UpstreamApplicationTests : IDisposable
         Assert.Equal("An early storm", (await creator.GetAsync(project.Id, Token)).Content.Goal);
         Assert.Equal(Brief, await File.ReadAllTextAsync(Path.Combine(Source, Project), Token));
         foreach (var file in Directory.EnumerateFiles(Target, "*", SearchOption.AllDirectories))
-            Assert.DoesNotContain("opaque-private-fixture", Encoding.UTF8.GetString(await File.ReadAllBytesAsync(file, Token)));
+        {
+            using var source = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(source, Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+            Assert.DoesNotContain("opaque-private-fixture", await reader.ReadToEndAsync(Token));
+        }
         var archive = ProfileArchive.Export(Target, Path.Combine(_root, "migrated.zip"), Token);
         Assert.Equal((1, 2, 1), (archive.Loops, archive.KanbanCards, archive.CreatorProjects));
     }

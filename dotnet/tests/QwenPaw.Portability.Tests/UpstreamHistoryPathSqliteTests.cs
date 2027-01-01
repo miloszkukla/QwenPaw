@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using QwenPaw.Storage;
 
 namespace QwenPaw.Portability.Tests;
@@ -21,7 +20,7 @@ public sealed partial class UpstreamHistoryPathTests
         Add(writer, "in WAL");
         Assert.True(new FileInfo(filename + "-wal").Length > 0);
         var original = Stamp();
-        var databaseHash = SHA256.HashData(File.ReadAllBytes(filename));
+        var databaseHash = SourceHash(filename);
 
         var plan = Preview();
         var owner = Assert.Single(plan.Agents);
@@ -33,7 +32,7 @@ public sealed partial class UpstreamHistoryPathTests
         Assert.Equal(original, Stamp());
 
         Add(writer, "after preview");
-        Assert.Equal(databaseHash, SHA256.HashData(File.ReadAllBytes(filename)));
+        Assert.Equal(databaseHash, SourceHash(filename));
         var changed = Stamp();
         Assert.Throws<InvalidDataException>(() => Apply(plan));
         NoPublication();

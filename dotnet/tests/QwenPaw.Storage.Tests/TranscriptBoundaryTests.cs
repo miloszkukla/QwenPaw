@@ -107,7 +107,7 @@ public sealed class TranscriptBoundaryTests : IDisposable
     private void AssertVisible(int cleared, int replaced, params string[] ids)
     {
         var before = Directory.GetFiles(_source, "*", SearchOption.AllDirectories)
-            .ToDictionary(path => path, File.ReadAllBytes);
+            .ToDictionary(path => path, ImportTests.SourceBytes);
         Assert.Equal(new ImportResult(1, ids.Length, 0) { ClearedMessages = cleared, ReplacedMessages = replaced },
             _store.ImportUpstream(_source, "native"));
         var chat = Assert.Single(_store.Chats("native", includeArchived: true));
@@ -123,7 +123,7 @@ public sealed class TranscriptBoundaryTests : IDisposable
         Assert.Equal(ids.Count(id => id[^1] is '0' or '2'), _store.UserMessageCount(chat.Id));
         Assert.Empty(_store.Search("native", "stale"));
         Assert.Equal(before.Keys.Order(), Directory.GetFiles(_source, "*", SearchOption.AllDirectories).Order());
-        foreach (var (path, data) in before) Assert.Equal(data, File.ReadAllBytes(path));
+        foreach (var (path, data) in before) Assert.Equal(data, ImportTests.SourceBytes(path));
     }
 
     [Theory]

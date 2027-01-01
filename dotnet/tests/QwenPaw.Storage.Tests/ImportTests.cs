@@ -38,6 +38,16 @@ public sealed class ImportTests : IDisposable
         command.ExecuteNonQuery();
     }
 
+    // The upstream fixture keeps its SQLite writer open to exercise the WAL path.
+    // Windows requires readers to share the writer's existing access.
+    internal static byte[] SourceBytes(string path)
+    {
+        using var source = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var bytes = new byte[checked((int)source.Length)];
+        source.ReadExactly(bytes);
+        return bytes;
+    }
+
     private void Registry(params object[] entries)
     {
         File.WriteAllBytes(Path.Combine(_source, "chats.json"),
@@ -104,7 +114,7 @@ public sealed class ImportTests : IDisposable
         using var upstream = Open("transcripts/real_storage.db");
         Execute(upstream, Transcript);
         var files = Directory.GetFiles(_source, "*", SearchOption.AllDirectories)
-            .ToDictionary(file => file, File.ReadAllBytes);
+            .ToDictionary(file => file, SourceBytes);
         Assert.Contains(files.Keys, file => file.EndsWith("-wal"));
         Assert.Equal(new ImportResult(1, 6, 0) { ReplacedMessages = 1 }, _store.ImportUpstream(_source, "native"));
         var chat = Assert.Single(_store.Chats("native", true));
@@ -132,7 +142,7 @@ public sealed class ImportTests : IDisposable
         Assert.Equal(new ImportResult(0, 0, 1), _store.ImportUpstream(_source, "native"));
         Assert.Equal(files.Keys.Order(), Directory.GetFiles(_source, "*", SearchOption.AllDirectories).Order());
         foreach (var (path, contents) in files)
-            Assert.Equal(contents, File.ReadAllBytes(path));
+            Assert.Equal(contents, SourceBytes(path));
     }
 
     [Fact]
@@ -190,7 +200,7 @@ public sealed class ImportTests : IDisposable
                 (6,'session','foreign','context_msg','user',NULL,'Foreign',NULL,NULL,NULL,NULL,NULL,NULL,NULL),
                 (7,'foreign','foreign','model_turn','assistant',NULL,'Secret',NULL,NULL,NULL,NULL,NULL,NULL,NULL);
             """);
-        var before = File.ReadAllBytes(Path.Combine(_source, "history.db"));
+        var before = SourceBytes(Path.Combine(_source, "history.db"));
         Assert.Equal(new ImportResult(2, 5, 0), _store.ImportUpstream(_source, "native"));
         var messages = _store.History("chat");
         Assert.Equal([Role.User, Role.Assistant, Role.Tool, Role.Tool], messages.Select(m => m.Role));
@@ -201,7 +211,7 @@ public sealed class ImportTests : IDisposable
         var orphan = Assert.Single(_store.Chats("native"), c => c.SessionId == "orphan");
         Assert.Equal("⟦ Completion ⟧\nDone", Assert.Single(_store.History(orphan.Id)).Text);
         Assert.Equal(new ImportResult(0, 0, 2), _store.ImportUpstream(_source, "native"));
-        Assert.Equal(before, File.ReadAllBytes(Path.Combine(_source, "history.db")));
+        Assert.Equal(before, SourceBytes(Path.Combine(_source, "history.db")));
     }
 
     [Fact]
