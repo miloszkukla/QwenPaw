@@ -167,8 +167,12 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["history", var id, .. var recall]:
                 History(id, recall);
                 return;
-            case ["context", var id]:
-                Print(new ScrollContextManager(Store, OwnedChat(id)).Describe());
+            case ["context", var id, .. var rest] when rest is [] or ["--json"]:
+                var target = OwnedChat(id);
+                var manager = new ScrollContextManager(Store, target);
+                var estimate = manager.Estimate(host.Provider(target.ProviderId ?? Agent.ProviderId), token);
+                if (args.Length == 3) Json(estimate);
+                else Print(manager.Describe(estimate));
                 return;
             case ["compact", var id, .. var focus]:
                 Print(await host.ChatCommandAsync(OwnedChat(id), "/compact " + string.Join(' ', focus), token));
@@ -403,7 +407,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                       [--offset N] [--limit N] [--created] [--ascending]
         sessions delete <id> <revision> [<id> <revision> ...] --confirm
         titles [on [timeout-seconds]|off]              Optional model-generated conversation titles
-        context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
+        context <chat> [--json] | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
         scroll queries on|off                     Allow read-only history queries in local tool-enabled chats
         scroll retention <days>                   Limit Scroll recall to the last 1–36500 days, or 0 for unlimited
         scroll cross-agent on|off                 Allow structured recall across your local agents

@@ -12,7 +12,7 @@
   <data name="EmptyHistory" xml:space="preserve"><value>Your chats will appear here</value></data>
   <data name="Greeting" xml:space="preserve"><value>Hi, I’m {0}</value></data>
   <data name="Context" xml:space="preserve"><value>Context</value></data>
-  <data name="ContextPercent" xml:space="preserve"><value>Context · {0:0}%</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Context · {0:0.##}%</value></data>
   <data name="Pin" xml:space="preserve"><value>Pin chat</value></data>
   <data name="Unpin" xml:space="preserve"><value>Unpin chat</value></data>
   <data name="Archive" xml:space="preserve"><value>Archive chat</value></data>

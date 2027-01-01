@@ -125,8 +125,10 @@ public sealed partial class PawApi
         });
         chats.MapGet("/{id}/context", (HttpContext context, string id) =>
         {
-            var scroll = new ScrollContextManager(_store, Chat(context, id));
-            return new { description = scroll.Describe(), scroll.State.Through, scroll.State.EvictedRows };
+            var chat = Chat(context, id);
+            var scroll = new ScrollContextManager(_store, chat);
+            var usage = scroll.Estimate(Provider(chat.ProviderId ?? Agent(context).ProviderId), context.RequestAborted);
+            return new { description = scroll.Describe(usage), scroll.State.Through, scroll.State.EvictedRows, usage };
         });
         chats.MapPost("/{id}/recall", (HttpContext context, string id, RecallQuery query) =>
         {

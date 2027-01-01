@@ -12,7 +12,7 @@
   <data name="EmptyHistory" xml:space="preserve"><value>ここにチャットが表示されます</value></data>
   <data name="Greeting" xml:space="preserve"><value>こんにちは、{0} です</value></data>
   <data name="Context" xml:space="preserve"><value>コンテキスト</value></data>
-  <data name="ContextPercent" xml:space="preserve"><value>コンテキスト · {0:0}%</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>コンテキスト · {0:0.##}%</value></data>
   <data name="Pin" xml:space="preserve"><value>チャットを固定</value></data>
   <data name="Unpin" xml:space="preserve"><value>固定を解除</value></data>
   <data name="Archive" xml:space="preserve"><value>チャットをアーカイブ</value></data>

@@ -360,7 +360,7 @@ Use `/context`, `/compact [focus]`, `/compact_str`, `/history [words]`, `/messag
 
 ```sh
 dotnet run --project src/QwenPaw.Cli -- chats list
-dotnet run --project src/QwenPaw.Cli -- context <chat-id>
+dotnet run --project src/QwenPaw.Cli -- context <chat-id> --json
 dotnet run --project src/QwenPaw.Cli -- compact <chat-id> "Keep the deployment decision"
 dotnet run --project src/QwenPaw.Cli -- history <chat-id> search deployment
 dotnet run --project src/QwenPaw.Cli -- history <chat-id> search --on 2026-03-01 --kind tool_result --json
@@ -370,6 +370,8 @@ dotnet run --project src/QwenPaw.Cli -- scroll retention 30
 ```
 
 The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. See the [Scroll guide](src/QwenPaw.Scroll/README.md) for the pressure pipeline, agent boundaries, and the optional `recall_history_sql` tool. **Analyze history** runs read-only SQLite on an in-memory projection, including turn-local scratch results. No Python evaluator is required.
+
+Open **Context → Token breakdown** to see how much of the selected model’s budget the saved conversation uses. It includes the latest completed reply, tool previews and the archive index and summary. Drafts, instructions, workspace context and tool definitions depend on the next request, so the estimate excludes them. The previous Scroll input estimate appears separately when it used the same model and budget.
 
 In **Context → Recall → Filters**, narrow a search by date, session or message type. **Sessions** shows the IDs and retained sequence ranges. Enter a session ID and choose **Read session** for chronological replay or **Agent counts** for totals in the chosen scope. For repeated tool call IDs, enter the result sequence from the transcript and select **Tool**. Editing filters cancels a running lookup and discards the old page cursor.
 

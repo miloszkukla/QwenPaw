@@ -162,7 +162,10 @@ public sealed partial class ScrollContextManager
     }
 
     public string Describe() =>
-        $"{State.InputTokens:N0} / {State.ContextSize:N0} estimated input tokens · {State.EvictedRows} archived rows · " +
+        $"{State.InputTokens:N0} / {State.ContextSize:N0} estimated input tokens · " + ArchiveDescription();
+
+    private string ArchiveDescription() =>
+        $"{State.EvictedRows} archived rows · " +
         $"{State.Folded.Count} folded results · {State.FoldedReasoning.Count} reasoning omissions · " +
         $"{State.DecisionLimits.Count} decision previews\n\n" +
         $"{State.Summary?.Describe()}\n\n{State.Index.FullDirectory()}".TrimEnd();
@@ -176,7 +179,7 @@ public sealed partial class ScrollContextManager
         _pending = default;
         var size = provider.ContextSize;
         if (size is < 256 or > 32_000_000) throw new ArgumentException("Choose a valid model context size.");
-        var key = $"{provider.Id}/{provider.Model}/{size}";
+        var key = ModelKey(provider);
         if (key != State.ModelKey)
         {
             State.ModelKey = key;
@@ -186,7 +189,7 @@ public sealed partial class ScrollContextManager
         var hard = size - Math.Clamp(size / 20, 1, 4096);
         var trigger = size * _options.TriggerRatio;
         var reserve = (int)Math.Min(40_000, Math.Max(size * _options.ReserveRatio, Math.Min(10_000, size * .1)));
-        var rows = LiveRows(token);
+        var rows = LiveRows(token).ToList();
         int active = Math.Max(0, rows.FindLastIndex(r => r.Message.IsRequest));
         var protectedResults = rows.Where(r => r.Message.Role == Role.Tool).TakeLast(5)
             .Select(r => r.Seq).ToHashSet();
@@ -377,11 +380,10 @@ public sealed partial class ScrollContextManager
         return new(messages, tokens, evicted, foldedBefore, foldedAfter, activeFolded, thinkingFolded);
     }
 
-    private List<HistoryRow> LiveRows(CancellationToken token)
+    private IEnumerable<HistoryRow> LiveRows(CancellationToken token)
     {
-        List<HistoryRow> result = [];
+        List<HistoryRow> group = [];
         Dictionary<string, string>? pending = null;
-        int groupStart = 0;
         foreach (var row in _store.Scan(_chat.Id, State.Through + 1))
         {
             token.ThrowIfCancellationRequested();
@@ -393,31 +395,35 @@ public sealed partial class ScrollContextManager
                     !pending.TryGetValue(message.ToolCallId, out var name) ||
                     message.ToolName is { Length: > 0 } && message.ToolName != name) continue;
                 pending.Remove(message.ToolCallId);
-                result.Add(row);
-                if (pending.Count == 0) pending = null;
+                group.Add(row);
+                if (pending.Count == 0)
+                {
+                    foreach (var item in group) yield return item;
+                    group.Clear();
+                    pending = null;
+                }
                 continue;
             }
             // A process may have stopped between a call and its final result.
             // Never send an unpaired invocation or execute it during recovery.
-            if (pending != null) result.RemoveRange(groupStart, result.Count - groupStart);
+            if (pending != null) group.Clear();
             pending = null;
             if (message.ToolCalls is { Length: > 0 } calls)
             {
                 if (message.Role != Role.Assistant)
                 {
-                    result.Add(row with { Message = message with { ToolCalls = null } });
+                    yield return row with { Message = message with { ToolCalls = null } };
                     continue;
                 }
                 var ids = new Dictionary<string, string>(StringComparer.Ordinal);
                 if (calls.Any(c => c == null || string.IsNullOrWhiteSpace(c.Id) || string.IsNullOrWhiteSpace(c.Name) ||
                     !ids.TryAdd(c.Id, c.Name))) continue;
                 pending = ids;
-                groupStart = result.Count;
+                group.Add(row);
+                continue;
             }
-            result.Add(row);
+            yield return row;
         }
-        if (pending != null) result.RemoveRange(groupStart, result.Count - groupStart);
-        return result;
     }
 
     private ChatMessage? BuildBanner(int size, bool minimal = false)

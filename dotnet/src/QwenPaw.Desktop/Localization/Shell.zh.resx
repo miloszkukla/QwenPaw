@@ -12,7 +12,7 @@
   <data name="EmptyHistory" xml:space="preserve"><value>你的对话将显示在这里</value></data>
   <data name="Greeting" xml:space="preserve"><value>你好，我是 {0}</value></data>
   <data name="Context" xml:space="preserve"><value>上下文</value></data>
-  <data name="ContextPercent" xml:space="preserve"><value>上下文 · {0:0}%</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>上下文 · {0:0.##}%</value></data>
   <data name="Pin" xml:space="preserve"><value>置顶对话</value></data>
   <data name="Unpin" xml:space="preserve"><value>取消置顶</value></data>
   <data name="Archive" xml:space="preserve"><value>归档对话</value></data>

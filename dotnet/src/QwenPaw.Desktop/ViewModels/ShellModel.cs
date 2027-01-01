@@ -152,8 +152,9 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public string ModelLabel => Provider.Id == ModelRouter.Local.Id ? "QwenPaw-Flash 2B" :
         Provider.Kind == ProviderKind.Codex ? "Codex · " + Provider.Model : Provider.Model;
     public string Greeting => Loc.Format("Shell.Greeting", Agent.Name);
-    public string ContextLabel => Chat == null || Context.Budget == 0 ?
+    public string ContextLabel => Chat == null || Context.Estimate == null ?
         Loc.Get("Shell.Context") : Loc.Format("Shell.ContextPercent", Context.Percent);
+    internal void ContextChanged() => OnPropertyChanged(nameof(ContextLabel));
     public string PinLabel => Loc.Get(Chat?.Pinned == true ? "Shell.Unpin" : "Shell.Pin");
     public string ArchiveLabel => Loc.Get(Archived ? "Shell.Restore" : "Shell.Archive");
 

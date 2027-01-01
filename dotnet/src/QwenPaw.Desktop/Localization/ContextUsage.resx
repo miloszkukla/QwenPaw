@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Retained" xml:space="preserve"><value>Retained by Scroll</value></data>
+  <data name="Details" xml:space="preserve"><value>Token breakdown</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} / {1:N0} tokens</value></data>
+  <data name="Counting" xml:space="preserve"><value>Counting…</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Estimate unavailable</value></data>
+  <data name="Rows" xml:space="preserve"><value>{0:N0} archived · {1:N0} folded</value></data>
+  <data name="Shortened" xml:space="preserve"><value>{0:N0} shortened</value></data>
+  <data name="Messages" xml:space="preserve"><value>Messages · {0:N0}</value></data>
+  <data name="User" xml:space="preserve"><value>User · {0:N0}</value></data>
+  <data name="Assistant" xml:space="preserve"><value>Assistant · {0:N0}</value></data>
+  <data name="Tools" xml:space="preserve"><value>Tool results · {0:N0}</value></data>
+  <data name="Archive" xml:space="preserve"><value>Index and summary · {0:N0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>Estimate for saved history. Excludes drafts, system instructions, workspace and tool definitions.</value></data>
+  <data name="Last" xml:space="preserve"><value>Last Scroll input estimate · {0:N0} tokens</value></data>
+</root>

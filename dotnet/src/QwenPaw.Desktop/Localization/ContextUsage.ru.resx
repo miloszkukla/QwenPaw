@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Retained" xml:space="preserve"><value>В контексте Scroll</value></data>
+  <data name="Details" xml:space="preserve"><value>Распределение токенов</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} / {1:N0} токенов</value></data>
+  <data name="Counting" xml:space="preserve"><value>Идёт подсчёт…</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Оценка недоступна</value></data>
+  <data name="Rows" xml:space="preserve"><value>В архиве {0:N0} · Свёрнуто {1:N0}</value></data>
+  <data name="Shortened" xml:space="preserve"><value>Сокращено {0:N0}</value></data>
+  <data name="Messages" xml:space="preserve"><value>Сообщения · {0:N0}</value></data>
+  <data name="User" xml:space="preserve"><value>Пользователь · {0:N0}</value></data>
+  <data name="Assistant" xml:space="preserve"><value>Ассистент · {0:N0}</value></data>
+  <data name="Tools" xml:space="preserve"><value>Результаты инструментов · {0:N0}</value></data>
+  <data name="Archive" xml:space="preserve"><value>Индекс и сводка · {0:N0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>Оценка сохранённой истории без черновиков, системных инструкций, рабочей области и описаний инструментов.</value></data>
+  <data name="Last" xml:space="preserve"><value>Последняя оценка ввода Scroll · {0:N0} токенов</value></data>
+</root>

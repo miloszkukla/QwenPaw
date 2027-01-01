@@ -7,6 +7,21 @@ namespace QwenPaw.Api.Tests;
 public sealed class ChatTests
 {
     [Fact]
+    public async Task ContextReportsLiveMessageCountsWhenNoModelHasBeenCalled()
+    {
+        await using var host = await RunningApi.Open();
+        var chat = (await host.Post("chats", new { name = "Estimate" })).GetProperty("id").GetString()!;
+        host.Store.Append(chat, new(Role.User, "A question"));
+        host.Store.Append(chat, new(Role.Assistant, "Private answer"));
+        var response = await host.Get($"chats/{chat}/context");
+        var usage = response.GetProperty("usage");
+        Assert.Equal(2, usage.GetProperty("messages").GetInt32());
+        Assert.True(usage.GetProperty("assistant_tokens").GetInt32() > 0);
+        Assert.DoesNotContain("Private answer", response.GetRawText());
+        Assert.Null(host.Store.Setting("scroll:" + chat));
+    }
+
+    [Fact]
     public async Task ChatProviderChangesRequireAnIdleConsoleChatAndNeverSendAMessage()
     {
         var token = TestContext.Current.CancellationToken;

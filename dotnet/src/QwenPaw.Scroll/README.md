@@ -22,6 +22,14 @@ Automatic and manual summaries use the conversation’s selected model and reaso
 
 An attachment-only turn contributes its file name and media type to the summary evidence and structured search. Neither operation reads binary content as text. Use an exact tool replay to recover available tool attachments.
 
+## Inspect retained history
+
+Open **Context → Token breakdown**, type `/context`, or run `qwenpaw context <chat-id> --json`. The JSON report contains counts only. The text view also includes the saved summary and index.
+
+`ScrollContextManager.Estimate(provider, token)` counts the saved conversation using the selected model's budget. It streams complete message groups through the same preview and folding rules as preparation, adds the archive banner, and includes the latest completed assistant reply. Inspecting never asks a model for a summary, marks a tool response as seen, or copies a conversation into a second index. The desktop discards results from a previous chat or model. It allows up to eight seconds for a background count.
+
+The estimate does not predict the size of the next draft, instructions, workspace, selected tools or extra protocol overhead. A request can still trigger compaction. The last Scroll input estimate includes request overhead and any learned overflow margin. It can describe a manual compaction or a rejected input. It appears separately only when the provider, model and budget still match. Use `/usage` for model-reported usage.
+
 ## Choose the agent's prompt language
 
 Scroll reads the host's saved agent persona when it opens a chat manager. The `language` field in `persona:<agentId>` selects Chinese for `zh` and older regional variants such as `zh-CN` and `zh-Hans`. Matching uses the upstream case-insensitive `zh` prefix. English is the fallback for Russian, unsupported values, missing settings and malformed JSON. The choice is independent of the desktop interface language.

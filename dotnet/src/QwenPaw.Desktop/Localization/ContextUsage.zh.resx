@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Retained" xml:space="preserve"><value>Scroll 保留的内容</value></data>
+  <data name="Details" xml:space="preserve"><value>词元明细</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} / {1:N0} 个词元</value></data>
+  <data name="Counting" xml:space="preserve"><value>正在计算…</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>无法估算</value></data>
+  <data name="Rows" xml:space="preserve"><value>已归档 {0:N0} · 已折叠 {1:N0}</value></data>
+  <data name="Shortened" xml:space="preserve"><value>已缩短 {0:N0}</value></data>
+  <data name="Messages" xml:space="preserve"><value>消息数 · {0:N0}</value></data>
+  <data name="User" xml:space="preserve"><value>用户 · {0:N0}</value></data>
+  <data name="Assistant" xml:space="preserve"><value>助手 · {0:N0}</value></data>
+  <data name="Tools" xml:space="preserve"><value>工具结果 · {0:N0}</value></data>
+  <data name="Archive" xml:space="preserve"><value>索引和摘要 · {0:N0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>仅估算已保存的历史记录，不含草稿、系统指令、工作区和工具定义。</value></data>
+  <data name="Last" xml:space="preserve"><value>上次 Scroll 输入估算 · {0:N0} 个词元</value></data>
+</root>

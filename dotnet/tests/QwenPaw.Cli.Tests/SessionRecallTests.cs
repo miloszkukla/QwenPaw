@@ -7,6 +7,31 @@ namespace QwenPaw.Cli.Tests;
 public sealed partial class ProfileCommandTests
 {
     [Fact]
+    public async Task ContextReflectsTheSelectedModelAndTheLastAnswerWithoutWritingAScrollState()
+    {
+        ChatSpec chat;
+        ProviderProfile selected;
+        await using (var app = new PawHost(Profile))
+        {
+            selected = app.Provider("codex");
+            chat = app.CreateChat("default", "A test conversation", selected.Id);
+            app.Store.Append(chat.Id, new(Role.User, "Opening"));
+            app.Store.Append(chat.Id, new(Role.Assistant, "Final answer"));
+        }
+        var estimate = await CliAsync("context", chat.Id, "--json");
+        Assert.Equal(2, estimate.GetProperty("messages").GetInt32());
+        Assert.Equal(selected.ContextSize, estimate.GetProperty("context_size").GetInt32());
+        Assert.True(estimate.GetProperty("assistant_tokens").GetInt32() > 0);
+        Assert.DoesNotContain("Final answer", estimate.GetRawText());
+        await using var opened = new PawHost(Profile);
+        Assert.Null(opened.Store.Setting("scroll:" + chat.Id));
+        string? command = await opened.ChatCommandAsync(chat, "/context", TestContext.Current.CancellationToken);
+        Assert.Contains("2 messages", command);
+        Assert.DoesNotContain("Final answer", command);
+        Assert.Null(opened.Store.Setting("scroll:" + chat.Id));
+    }
+
+    [Fact]
     public async Task ReopenAndInspectACompleteRetainedSessionAndCountOnlyTheEnabledAgents()
     {
         ChatSpec chat;

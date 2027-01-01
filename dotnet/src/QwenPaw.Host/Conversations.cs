@@ -105,7 +105,9 @@ public sealed partial class PawHost
             case "/advisor":
                 return AdvisorCommand(chat, argument);
             case "/context":
-                return scroll.Describe();
+                var provider = Provider(chat.ProviderId ?? Agent(chat.AgentId).ProviderId);
+                var estimate = await Task.Run(() => scroll.Estimate(provider, token), token).ConfigureAwait(false);
+                return scroll.Describe(estimate);
             case "/compact":
                 var window = await Runtime.CompactAsync(chat.Id, argument, token).ConfigureAwait(false);
                 return $"Scroll archived {window.Evicted} rows. Estimated input {window.Tokens:N0} tokens.";

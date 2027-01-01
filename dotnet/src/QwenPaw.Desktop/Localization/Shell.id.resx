@@ -12,7 +12,7 @@
   <data name="EmptyHistory" xml:space="preserve"><value>Chat Anda akan muncul di sini</value></data>
   <data name="Greeting" xml:space="preserve"><value>Halo, saya {0}</value></data>
   <data name="Context" xml:space="preserve"><value>Konteks</value></data>
-  <data name="ContextPercent" xml:space="preserve"><value>Konteks · {0:0}%</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Konteks · {0:0.##}%</value></data>
   <data name="Pin" xml:space="preserve"><value>Sematkan chat</value></data>
   <data name="Unpin" xml:space="preserve"><value>Lepas sematan</value></data>
   <data name="Archive" xml:space="preserve"><value>Arsipkan chat</value></data>

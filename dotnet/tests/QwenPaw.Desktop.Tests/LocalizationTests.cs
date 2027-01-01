@@ -183,6 +183,7 @@ public sealed partial class WindowTests
                 {
                     app.SetLanguage(code);
                     window.Model.Refresh();
+                    await UntilAsync(() => window.Model.Context.HasEstimate);
                     Assert.Equal(Loc.Format("Shell.ContextPercent", window.Model.Context.Percent), window.Model.ContextLabel);
                     await DrawAsync(window, "context-" + code);
                     var buttons = window.GetVisualDescendants().OfType<Button>().ToArray();

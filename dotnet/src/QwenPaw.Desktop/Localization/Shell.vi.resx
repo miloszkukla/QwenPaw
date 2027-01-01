@@ -12,7 +12,7 @@
   <data name="EmptyHistory" xml:space="preserve"><value>Các cuộc trò chuyện sẽ xuất hiện ở đây</value></data>
   <data name="Greeting" xml:space="preserve"><value>Xin chào, tôi là {0}</value></data>
   <data name="Context" xml:space="preserve"><value>Ngữ cảnh</value></data>
-  <data name="ContextPercent" xml:space="preserve"><value>Ngữ cảnh · {0:0}%</value></data>
+  <data name="ContextPercent" xml:space="preserve"><value>Ngữ cảnh · {0:0.##}%</value></data>
   <data name="Pin" xml:space="preserve"><value>Ghim cuộc trò chuyện</value></data>
   <data name="Unpin" xml:space="preserve"><value>Bỏ ghim cuộc trò chuyện</value></data>
   <data name="Archive" xml:space="preserve"><value>Lưu trữ cuộc trò chuyện</value></data>

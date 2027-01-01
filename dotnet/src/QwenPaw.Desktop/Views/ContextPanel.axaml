@@ -16,12 +16,21 @@
                 <StackPanel Spacing="16" Margin="18,12,18,24">
                     <Border Classes="card" Padding="16">
                         <StackPanel Spacing="9">
-                            <TextBlock Text="{DynamicResource Loc.Workspace.EstimatedInput}" Classes="label" />
-                            <TextBlock Text="{Binding Usage}" Classes="section" />
+                            <TextBlock Text="{DynamicResource Loc.ContextUsage.Retained}" Classes="label" />
+                            <TextBlock Text="{Binding Usage}" Classes="section" TextWrapping="Wrap" AutomationProperties.AutomationId="RetainedUsage" />
                             <ProgressBar Value="{Binding Percent}" Height="5" Minimum="0" Maximum="100"
                                          Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource RuleBrush}"
                                          AutomationProperties.Name="{DynamicResource Loc.Workspace.EstimatedContextUse}" />
-                            <TextBlock Text="{Binding Rows}" Classes="muted" />
+                            <TextBlock Text="{Binding Rows}" Classes="muted" TextWrapping="Wrap" />
+                            <Expander Header="{DynamicResource Loc.ContextUsage.Details}" IsVisible="{Binding HasEstimate}"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                      AutomationProperties.AutomationId="TokenDetails">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{Binding Breakdown}" TextWrapping="Wrap" AutomationProperties.AutomationId="TokenBreakdown" />
+                                    <TextBlock Text="{DynamicResource Loc.ContextUsage.Scope}" Classes="muted" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding LastInput}" IsVisible="{Binding HasLastInput}" Classes="muted" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </Border>
                     <StackPanel Spacing="8">

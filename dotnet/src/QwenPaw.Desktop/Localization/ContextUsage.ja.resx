@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Retained" xml:space="preserve"><value>Scroll の保持量</value></data>
+  <data name="Details" xml:space="preserve"><value>トークン内訳</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} / {1:N0} トークン</value></data>
+  <data name="Counting" xml:space="preserve"><value>計算中…</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>推定できません</value></data>
+  <data name="Rows" xml:space="preserve"><value>アーカイブ {0:N0} · 折りたたみ {1:N0}</value></data>
+  <data name="Shortened" xml:space="preserve"><value>短縮 {0:N0}</value></data>
+  <data name="Messages" xml:space="preserve"><value>メッセージ数 · {0:N0}</value></data>
+  <data name="User" xml:space="preserve"><value>ユーザー · {0:N0}</value></data>
+  <data name="Assistant" xml:space="preserve"><value>アシスタント · {0:N0}</value></data>
+  <data name="Tools" xml:space="preserve"><value>ツールの結果 · {0:N0}</value></data>
+  <data name="Archive" xml:space="preserve"><value>索引と要約 · {0:N0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>保存済みの履歴の推定値です。下書き、システム指示、ワークスペース、ツール定義は含みません。</value></data>
+  <data name="Last" xml:space="preserve"><value>前回の Scroll 入力の推定 · {0:N0} トークン</value></data>
+</root>

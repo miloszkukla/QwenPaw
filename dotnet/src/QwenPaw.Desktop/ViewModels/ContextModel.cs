@@ -33,11 +33,6 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
     public string Index => State.EvictedRows == 0 ? "No archived messages." : State.Index.Describe();
     public bool HasResults => !string.IsNullOrEmpty(Results);
     public bool HasHistory => shell.Chat != null;
-    public int Budget => State.ContextSize > 0 ? State.ContextSize : shell.Provider.ContextSize;
-    public double Percent => Budget == 0 ? 0 : 100d * State.InputTokens / Budget;
-    public string Usage => $"{State.InputTokens:N0} / {Budget:N0} tokens";
-    public string Rows => $"{State.EvictedRows:N0} archived · {State.Folded.Count + State.FoldedReasoning.Count:N0} folded" +
-        (State.DecisionLimits.Count == 0 ? "" : $" · {State.DecisionLimits.Count:N0} shortened");
     public string Status => !CanRecall
         ? "Enable tools and recall_history in Agents to use Scroll."
         : Enabled ? $"Scroll runs automatically above {Trigger:0}%." : "Automatic compaction is off.";
@@ -65,6 +60,7 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
     {
         _manager = shell.Chat == null ? null : new ScrollContextManager(shell.Host.Store, shell.Chat);
         State = _manager?.State ?? new();
+        RefreshEstimate();
         OnPropertyChanged(string.Empty);
     }
 

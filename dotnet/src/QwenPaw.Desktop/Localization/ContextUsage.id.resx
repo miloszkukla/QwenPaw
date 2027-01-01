@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Retained" xml:space="preserve"><value>Disimpan Scroll</value></data>
+  <data name="Details" xml:space="preserve"><value>Rincian token</value></data>
+  <data name="Tokens" xml:space="preserve"><value>{0:N0} / {1:N0} token</value></data>
+  <data name="Counting" xml:space="preserve"><value>Menghitung…</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Perkiraan tidak tersedia</value></data>
+  <data name="Rows" xml:space="preserve"><value>{0:N0} diarsipkan · {1:N0} dilipat</value></data>
+  <data name="Shortened" xml:space="preserve"><value>{0:N0} dipersingkat</value></data>
+  <data name="Messages" xml:space="preserve"><value>Pesan · {0:N0}</value></data>
+  <data name="User" xml:space="preserve"><value>Pengguna · {0:N0}</value></data>
+  <data name="Assistant" xml:space="preserve"><value>Asisten · {0:N0}</value></data>
+  <data name="Tools" xml:space="preserve"><value>Hasil alat · {0:N0}</value></data>
+  <data name="Archive" xml:space="preserve"><value>Indeks dan ringkasan · {0:N0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>Perkiraan riwayat tersimpan tanpa draf, instruksi sistem, ruang kerja, dan definisi alat.</value></data>
+  <data name="Last" xml:space="preserve"><value>Perkiraan input Scroll terakhir · {0:N0} token</value></data>
+</root>
