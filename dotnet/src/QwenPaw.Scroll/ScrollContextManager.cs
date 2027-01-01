@@ -293,7 +293,8 @@ public sealed partial class ScrollContextManager
                 State.Index.Add(archived);
                 State.Summary = summary;
                 State.Through = archived[^1].Seq;
-                State.EvictedRows += start;
+                evicted = archived.Sum(row => row.SourceCount);
+                State.EvictedRows += evicted;
                 State.Acknowledged?.RemoveWhere(seq => seq <= State.Through);
                 State.Folded.RemoveWhere(seq => seq <= State.Through);
                 State.FoldedReasoning.RemoveWhere(seq => seq <= State.Through);
@@ -305,7 +306,6 @@ public sealed partial class ScrollContextManager
                     _providerIds.Remove(row.Message.Id);
                 }
                 if (banner != null) _counts.Remove(banner.Id);
-                evicted = start;
                 tail.RemoveRange(0, start);
                 rows.RemoveRange(0, start);
                 active -= start;
@@ -389,9 +389,15 @@ public sealed partial class ScrollContextManager
     {
         List<HistoryRow> group = [];
         Dictionary<string, string>? pending = null;
-        foreach (var row in history)
+        foreach (var row in TranscriptToolGroup.Project(history, token))
         {
             token.ThrowIfCancellationRequested();
+            if (row == null)
+            {
+                group.Clear();
+                pending = null;
+                continue;
+            }
             var message = row.Message;
             if (message.IsPartial || message.Role == Role.System || message.ContextTag == "scroll_memory") continue;
             if (message.Role == Role.Tool)

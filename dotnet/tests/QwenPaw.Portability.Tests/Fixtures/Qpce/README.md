@@ -8,8 +8,9 @@ The [upstream test doubles](../../../../../tests/unit/agents/context/test_scroll
 | --- | --- | ---: | ---: | ---: | ---: |
 | `tiers.db.gz` | `commit_turn` with runtime, after twelve evictions | 30 | 31 | 29 | 2 |
 | `live.db.gz` | `write_runtime_state` with a tool exchange in the saved suffix | 10 | 12 | 7 | 5 |
+| `parallel.db.gz` | `write_runtime_state` with archived and live parallel exchanges | 12 | 16 | 9 | 7 |
 
-Each tool-producing message has one original ID, one tool call ID and three separate public message IDs. The result contains CRLF and Japanese text. The rolled-up tier covers the first nine evictions. The most recent three blocks retain their own entries.
+A single tool step has one original ID, one tool call ID and three separate public message IDs. A parallel step has one original ID, two tool call IDs and five public message IDs. The model sees each pair of calls in one invocation. Each result keeps its own sequence number, CRLF and Japanese text. The rolled-up tier covers the first nine evictions. The most recent three blocks retain their own entries.
 
 Run the cases offline from `dotnet` with the .NET 11 SDK.
 

@@ -79,7 +79,7 @@ The native index uses the imported messages for its labels. The summary is check
 
 For a current QPCE transcript, all evidence must come from the same database. The importer compares committed message blocks, Scroll history, tool IDs and outputs, the saved index and the live suffix. A model step can produce separate text, call and result messages. Each keeps its public ID and turn. The imported archive uses the corresponding native sequence numbers, including every row of a split step.
 
-This path supports complete, unreplaced text turns and single tool exchanges in the initial generation. A reset, a missing journal entry, an ambiguous tool group or unsupported content leaves the visible history live. The importer never fills gaps with a separate legacy database. JSON-only histories and direct `import` into an existing agent also reopen from their visible messages. You can compact them after import.
+This path supports complete, unreplaced text turns and single or parallel tool exchanges in the initial generation. For parallel calls the model receives one invocation and a separate result for each call. The owner can still inspect the individual calls and receipts by their original public IDs. A reset, a missing journal entry, an ambiguous tool group or unsupported content leaves the visible history live. The importer never fills gaps with a separate legacy database. JSON-only histories and direct `import` into an existing agent also reopen from their visible messages. You can compact them after import.
 
 ### Try a migrated chat with Codex
 

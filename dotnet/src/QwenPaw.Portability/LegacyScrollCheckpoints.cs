@@ -83,7 +83,7 @@ internal sealed partial class LegacyScrollCheckpoints(List<string>? restored, Ca
         {
             token.ThrowIfCancellationRequested();
             var projection = row.Projection;
-            Require(projection != null && projection.Messages.Length is 1 or 2);
+            Require(projection != null && projection.Messages.Length is > 0 and <= TranscriptToolGroup.MaxCalls + 1);
             var message = row.Native.Message;
             var visible = projection.Messages[0].Message;
             Require(message.Role == visible.Role && row.Native.Seq == projection.Messages[^1].Seq);
@@ -100,7 +100,7 @@ internal sealed partial class LegacyScrollCheckpoints(List<string>? restored, Ca
                     (message.Role != Role.Assistant || ScrollHeadlines.Split(message.Text).Headline == null));
             display.AddRange(projection.Messages);
         }
-        Require(ScrollContextManager.CompleteRows(display, token).SequenceEqual(display));
+        Require(ScrollContextManager.CompleteRows(display, token).Sum(row => row.SourceCount) == display.Count);
     }
 
     private string CheckLiveSuffix(JsonElement context, JsonElement scroll, IReadOnlyList<LegacyScrollRow> rows, int live)

@@ -70,6 +70,7 @@ public sealed partial class PawStore
                 (long)source.Scalar("SELECT count(*) FROM event_log WHERE event_type='recall.entry_committed'")! == count);
             var result = new List<LegacyScrollRow>((int)count);
             var keys = new HashSet<string>(StringComparer.Ordinal);
+            var pending = new Dictionary<string, Display>(StringComparer.Ordinal);
             int next = 0;
             long remaining = MaxBytes;
             // Each recall fact contains the original row, including the block
@@ -108,16 +109,17 @@ public sealed partial class PawStore
                 using var document = JsonDocument.Parse(Required(entry, "blocks"), Strict);
                 var blocks = document.RootElement;
                 int start = next;
-                var original = Match(entry, blocks, key, ref next);
+                var original = Match(entry, blocks, key, pending, ref next);
                 var span = new HistoryRow[next - start];
                 for (int i = start; i < next; i++) span[i - start] = _messages[i].Row;
                 result.Add(new(fact.Seq, new(span[^1].Seq, original), new(Field(entry, "headline"), span)));
             }
-            Check(next == _messages.Count && result.Count == count);
+            Check(next == _messages.Count && result.Count == count && pending.Count == 0);
             return result;
         }
 
-        private ChatMessage Match(JsonElement entry, JsonElement blocks, string key, ref int next)
+        private ChatMessage Match(JsonElement entry, JsonElement blocks, string key,
+            Dictionary<string, Display> pending, ref int next)
         {
             var first = _messages[next];
             var message = first.Row.Message;
@@ -128,14 +130,14 @@ public sealed partial class PawStore
             var input = Field(entry, "tool_input");
             var kind = Field(entry, "kind");
             var role = Field(entry, "role");
-            Check(blocks.GetArrayLength() is 1 or 2);
+            Check(blocks.GetArrayLength() is > 0 and <= TranscriptToolGroup.MaxCalls + 1);
             if (kind == "tool_result")
             {
                 var block = blocks[0];
-                Check(next > 0 && blocks.GetArrayLength() == 1 && role == "assistant" && input == null &&
-                    _messages[next - 1].Original == first.Original && _messages[next - 1].Turn == first.Turn &&
-                    _messages[next - 1].Sender == first.Sender &&
-                    _messages[next - 1].Row.Message.ToolCalls is [var prior] && prior.Id == key && prior.Name == name &&
+                Check(pending.Remove(key, out var request) && blocks.GetArrayLength() == 1 && role == "assistant" &&
+                    input == null && request.Original == first.Original && request.Turn == first.Turn &&
+                    request.Sender == first.Sender && request.Row.Message.ToolCalls is [var prior] && prior.Name == name &&
+                    request.Row.Message.TranscriptGroup?.Id == message.TranscriptGroup?.Id &&
                     message.Role == Role.Tool && message.Text == content && state == first.State &&
                     key == callId && key == message.ToolCallId && name == message.ToolName &&
                     Field(block, "type") == "tool_result" && Field(block, "id") == key && Field(block, "name") == name &&
@@ -145,10 +147,10 @@ public sealed partial class PawStore
                 string output = JsonOrText(block, "output") ?? throw new InvalidDataException();
                 Check(TranscriptToolText(output, out bool understood) == content && understood);
                 next++;
-                return message with { Id = key };
+                return message with { Id = key, TranscriptGroup = null };
             }
 
-            Check(key == first.Original && state == null && content != null &&
+            Check(pending.Count == 0 && key == first.Original && state == null && content != null &&
                 (role == "user" && kind == "context_msg" && message.Role == Role.User ||
                  role == "assistant" && kind == "model_turn" && message.Role == Role.Assistant));
             int i = 0;
@@ -163,19 +165,27 @@ public sealed partial class PawStore
             ToolCall[]? calls = null;
             if (i < blocks.GetArrayLength())
             {
-                Check(next < _messages.Count && i + 1 == blocks.GetArrayLength());
-                var call = _messages[next++];
-                Check(role == "assistant" && first.Turn == call.Turn && first.Sender == call.Sender && call.Original == key &&
-                    Only(blocks[i], "type", "id", "name", "state", "input", "suggested_rules", "created_at", "finished_at") &&
-                    (!blocks[i].TryGetProperty("suggested_rules", out var rules) || rules.GetArrayLength() == 0) &&
-                    Field(blocks[i], "type") == "tool_call" && Field(blocks[i], "id") == callId &&
-                    Field(blocks[i], "name") == name && Field(blocks[i], "input") == input &&
-                    call.Row.Message is { Text: "", ToolCalls: [var tool] } &&
-                    tool.Id == callId && tool.Name == name && tool.Arguments == input);
-                calls = call.Row.Message.ToolCalls;
+                calls = new ToolCall[blocks.GetArrayLength() - i];
+                Check(calls.Length <= TranscriptToolGroup.MaxCalls);
+                for (int j = 0; j < calls.Length; j++, i++)
+                {
+                    Check(next < _messages.Count);
+                    var call = _messages[next++];
+                    var block = blocks[i];
+                    Check(role == "assistant" && first.Turn == call.Turn && first.Sender == call.Sender &&
+                        call.Original == key && Only(block, "type", "id", "name", "state", "input", "suggested_rules",
+                            "created_at", "finished_at") &&
+                        (!block.TryGetProperty("suggested_rules", out var rules) || rules.GetArrayLength() == 0) &&
+                        Field(block, "type") == "tool_call" && call.Row.Message is { Text: "", ToolCalls: [var tool] } &&
+                        tool.Id == Field(block, "id") && tool.Name == Field(block, "name") &&
+                        tool.Arguments == Field(block, "input") && pending.TryAdd(tool.Id, call));
+                    calls[j] = call.Row.Message.ToolCalls![0];
+                }
+                // The scalar columns describe only the last invocation.
+                Check(calls[^1].Id == callId && calls[^1].Name == name && calls[^1].Arguments == input);
             }
             else Check(callId == null && name == null && input == null);
-            return message with { Id = key, Text = content!, ToolCalls = calls };
+            return message with { Id = key, Text = content!, ToolCalls = calls, TranscriptGroup = null };
         }
     }
 }

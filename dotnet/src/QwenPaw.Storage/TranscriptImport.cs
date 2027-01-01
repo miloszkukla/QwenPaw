@@ -24,6 +24,7 @@ public sealed partial class PawStore
         var ranges = TranscriptRanges(source, chat.SessionId);
         var checkpoint = restore == null ? null : TranscriptScroll.Read(source, chat, ranges);
         var runs = new Dictionary<string, string>(StringComparer.Ordinal);
+        var completed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var turn in source.Query("""
             SELECT t.turn_id, t.status, t.created_at, t.finished_at, u.usage_json
             FROM transcript_turns t LEFT JOIN projection_turn_usage u USING(session_id, turn_id)
@@ -39,6 +40,7 @@ public sealed partial class PawStore
         {
             if (ranges[turn.Id].Hidden) continue;
             if (turn.State != "completed") checkpoint?.Reject();
+            else completed.Add(turn.Id);
             var id = Guid.NewGuid().ToString("N");
             runs.Add(turn.Id, id);
             var state = turn.State switch
@@ -63,6 +65,13 @@ public sealed partial class PawStore
         }
 
         var count = 0;
+        var groups = new TranscriptBatches(Append);
+        void Append(TranscriptPart part)
+        {
+            long inserted = ImportMessage(db, chat.Id, part.Message, runs[part.Turn]);
+            checkpoint?.Add(part.Turn, part.Ordinal, part.Role, part.Payload, new(inserted, part.Message));
+            count++;
+        }
         foreach (var message in source.Query("""
             SELECT m.message_id, m.role, m.created_at, m.turn_id, m.ordinal, m.superseded_at, m.payload_json
             FROM transcript_message_payloads m JOIN transcript_turns t USING (session_id, turn_id)
@@ -95,6 +104,7 @@ public sealed partial class PawStore
         {
             if (message == null)
             {
+                groups.Flush();
                 checkpoint?.Reject();
                 continue;
             }
@@ -102,6 +112,7 @@ public sealed partial class PawStore
             var payload = envelope.RootElement;
             if (message.Role == "system" || Field(payload, "type") == "progress")
             {
+                groups.Flush();
                 checkpoint?.Reject();
                 continue;
             }
@@ -110,10 +121,10 @@ public sealed partial class PawStore
                 Id = message.Id,
                 CreatedAt = Timestamp(message.Created, chat.CreatedAt)
             };
-            long inserted = ImportMessage(db, chat.Id, value, runs[message.Turn]);
-            checkpoint?.Add(message.Turn, message.Ordinal, message.Role, message.Payload, new(inserted, value));
-            count++;
+            groups.Add(new(message.Turn, message.Ordinal, message.Role, message.Payload, value),
+                payload, completed.Contains(message.Turn));
         }
+        groups.Flush();
         if (checkpoint != null)
         {
             string? state = restore!(chat, chat.SessionId, checkpoint.Agent, checkpoint.Verify(source, chat));

@@ -28,6 +28,8 @@ The Scroll prompt asks the model to use the summary and live turns before search
 
 For trusted Python profiles, use the [reviewed checkpoint migration](../QwenPaw.Portability/README.md#resume-saved-scroll-context). It reconstructs current transcript and legacy indexes from native row addresses. Eligible summaries carry an **imported** label until replaced. Exact recall reads the original imported messages. The complete transcript remains available in either migration mode.
 
+A parallel tool step in an imported transcript can have one public row per call. Scroll verifies the whole group, combines the calls for the model and keeps each receipt at its own sequence number. The live message count reflects the model view. The archived count includes every public row. For example, two adjacent calls with two results occupy four transcript rows and three model messages.
+
 ## Inspect retained history
 
 Open **Context → Token breakdown**, type `/context`, or run `qwenpaw context <chat-id> --json`. The JSON report contains counts only. The text view also includes the saved summary and index.

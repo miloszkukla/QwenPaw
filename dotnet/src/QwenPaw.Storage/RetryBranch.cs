@@ -93,11 +93,12 @@ public sealed partial class PawStore
         int prefix = 0;
         var tools = new RetryTools();
         bool partial = false, answer = false;
-        // Only a candidate request needs its body in managed memory. The revision and the
+        // Only a candidate request and split tool groups need their bodies. The revision and the
         // INSERT … SELECT both use the original payload, including every earlier attachment.
         foreach (var row in db.Query("""
             SELECT seq, run_id, CASE
                 WHEN run_id = $2 AND json_extract(payload, '$.Role') = 'User' THEN payload
+                WHEN json_extract(payload, '$.TranscriptGroup') IS NOT NULL THEN payload
                 ELSE json_replace(payload, '$.Text', '', '$.Attachments', NULL, '$.Reasoning', NULL)
             END FROM messages WHERE chat_id = $1 ORDER BY seq
             """, Stored, chat.Id, run.Id))
@@ -138,13 +139,33 @@ public sealed partial class PawStore
     private sealed class RetryTools
     {
         private readonly Dictionary<string, string> _calls = new(StringComparer.Ordinal);
+        private readonly List<ChatMessage> _split = [];
+        private long _remaining = TranscriptToolGroup.MaxBytes;
         private string? _run;
-        internal bool Pending => _calls.Count != 0;
+        internal bool Pending => _calls.Count != 0 || _split.Count != 0;
 
         internal void Accept(StoredMessage row)
         {
             static InvalidOperationException Invalid() => new("An ambiguous tool exchange prevents retry.");
             var message = row.Message;
+            if (message.TranscriptGroup is { } group)
+            {
+                _remaining -= TranscriptToolGroup.BodyBytes(message);
+                if (_calls.Count != 0 || group.Calls is < 2 or > TranscriptToolGroup.MaxCalls ||
+                    _remaining < 0 || group.Index != _split.Count || group.Index >= 2 * group.Calls ||
+                    _split.Count > 0 && (row.RunId != _run || _split[0].TranscriptGroup?.Id != group.Id))
+                    throw Invalid();
+                _run = row.RunId;
+                _split.Add(message);
+                if (_split.Count == 2 * group.Calls)
+                {
+                    if (!TranscriptToolGroup.TryCombine(_split, out _)) throw Invalid();
+                    _split.Clear();
+                    _remaining = TranscriptToolGroup.MaxBytes;
+                }
+                return;
+            }
+            if (_split.Count > 0) throw Invalid();
             if (message.Role == Role.Tool)
             {
                 if (row.RunId != _run || message.ToolCalls is { Length: > 0 } || message.ToolCallId == null ||

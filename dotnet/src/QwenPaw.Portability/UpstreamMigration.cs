@@ -81,9 +81,9 @@ public static partial class UpstreamMigration
         bool conversations = histories.Values.Any(h => h.Present) ||
             source.Agents.Any(a => File.Exists(Path.Combine(stage.Scratch, a.Relative, "chats.json")));
         var fingerprint = Transfer.Hash(resumeScroll
-            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 7, resumeScroll, source, captured, scroll, histories })
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 9, resumeScroll, source, captured, scroll, histories })
             : conversations
-            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 6, source, captured, scroll, histories })
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 8, source, captured, scroll, histories })
             : histories.Values.Any(h => h.Request.Config != null)
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 3, source, captured, scroll, histories })
             : scroll.Count == 0
