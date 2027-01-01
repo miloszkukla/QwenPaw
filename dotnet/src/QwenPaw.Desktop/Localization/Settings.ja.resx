@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>現在のプロファイルは変更されていません。このオプションで QwenPaw を起動すると、新しいプロファイルが開きます。</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>共有スキル {0} 件 · リビジョン {1} 件</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · 開始 {2:G6}% · 予約 {3:G6}% · {4} · {5} · ツールのプレビューはオフ</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>次のインポートで保存済みの Scroll コンテキストを復元</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>信頼できるワークスペースにのみ使用してください。保存済みのメッセージが一致すると、Scroll は以前の要約を背景情報として使用できます。今回のみに適用されます。</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>使用する保存済み要約 · {0}    スキップしたチェックポイント · {1}</value></data>
 </root>

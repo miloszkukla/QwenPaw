@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>Your open profile is unchanged. Launch QwenPaw with this option to open the new one.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} shared skills · {1} revisions</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · trigger {2:G6}% · reserve {3:G6}% · {4} · {5} · tool previews off</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>Resume saved Scroll context on the next import</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>Use only with a workspace you trust. When the saved messages match, Scroll can use its previous summary as background. This choice applies once.</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>Saved summaries in use · {0}    Checkpoints skipped · {1}</value></data>
 </root>

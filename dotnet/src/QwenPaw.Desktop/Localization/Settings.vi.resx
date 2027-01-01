@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>Hồ sơ đang mở không thay đổi. Khởi chạy QwenPaw với tùy chọn này để mở hồ sơ mới.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} kỹ năng dùng chung · {1} phiên bản</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · ngưỡng {2:G6}% · dự phòng {3:G6}% · {4} · {5} · đã tắt xem trước công cụ</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>Khôi phục ngữ cảnh Scroll trong lần nhập tiếp theo</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>Chỉ dùng với không gian làm việc đáng tin cậy. Nếu các tin nhắn đã lưu khớp, Scroll có thể dùng bản tóm tắt trước làm thông tin nền. Lựa chọn chỉ áp dụng một lần.</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>Bản tóm tắt đã lưu được dùng · {0}    Điểm khôi phục bị bỏ qua · {1}</value></data>
 </root>

@@ -23,6 +23,9 @@ public sealed record MigrationAgent(string Id, string Name, int Documents, int S
     public int ClearedMessages { get; init; }
     public int ReplacedMessages { get; init; }
     public int SuppressedLegacyGenerations { get; init; }
+    public int ResumedScrollChats { get; init; }
+    public int ResumedScrollSummaries { get; init; }
+    public int SkippedScrollCheckpoints { get; init; }
 }
 
 public sealed record MigrationPlan(string Fingerprint, IReadOnlyList<MigrationAgent> Agents,
@@ -32,6 +35,9 @@ public sealed record MigrationPlan(string Fingerprint, IReadOnlyList<MigrationAg
     public int Missions { get; init; }
     public int CreatorProjects { get; init; }
     public int ScrollSettings => Agents.Count(agent => agent.Scroll != null);
+    public int ResumedScrollChats => Agents.Sum(agent => agent.ResumedScrollChats);
+    public int ResumedScrollSummaries => Agents.Sum(agent => agent.ResumedScrollSummaries);
+    public int SkippedScrollCheckpoints => Agents.Sum(agent => agent.SkippedScrollCheckpoints);
 }
 
 public sealed record MigrationReport(int Agents, int Documents, int Skills, int Jobs, int Chats, int Messages,
@@ -44,6 +50,9 @@ public sealed record MigrationReport(int Agents, int Documents, int Skills, int 
     public int ClearedMessages { get; init; }
     public int ReplacedMessages { get; init; }
     public int SuppressedLegacyGenerations { get; init; }
+    public int ResumedScrollChats { get; init; }
+    public int ResumedScrollSummaries { get; init; }
+    public int SkippedScrollCheckpoints { get; init; }
 }
 
 internal sealed record Member(string Path, long Length, string Sha256);

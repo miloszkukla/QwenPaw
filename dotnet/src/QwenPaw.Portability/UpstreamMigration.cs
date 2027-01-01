@@ -21,20 +21,27 @@ public static partial class UpstreamMigration
         @"-----BEGIN [^\n]*PRIVATE KEY-----|(?:api[_-]?key|password|access[_-]?token|secret)\s*[:=]\s*\S+|Bearer\s+[a-z0-9._-]{12,}|\bsk-[a-z0-9_-]{16,}",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
-    public static MigrationPlan Preview(string sourceRoot, CancellationToken cancellationToken = default)
+    public static MigrationPlan Preview(string sourceRoot, CancellationToken cancellationToken = default) =>
+        Preview(sourceRoot, false, cancellationToken);
+
+    public static MigrationPlan Preview(string sourceRoot, bool resumeScroll, CancellationToken cancellationToken)
     {
         using var stage = new Stage();
-        return Prepare(Transfer.Root(sourceRoot), stage, null, cancellationToken);
+        return Prepare(Transfer.Root(sourceRoot), stage, null, resumeScroll, cancellationToken);
     }
 
     public static MigrationReport Apply(string sourceRoot, string destinationRoot, string reviewedFingerprint,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        Apply(sourceRoot, destinationRoot, reviewedFingerprint, false, cancellationToken);
+
+    public static MigrationReport Apply(string sourceRoot, string destinationRoot, string reviewedFingerprint,
+        bool resumeScroll, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reviewedFingerprint);
         var source = Transfer.Root(sourceRoot);
         var destination = Transfer.Destination(destinationRoot, source);
         using var stage = new Stage(destination);
-        var plan = Prepare(source, stage, reviewedFingerprint, cancellationToken);
+        var plan = Prepare(source, stage, reviewedFingerprint, resumeScroll, cancellationToken);
         var agents = plan.Agents;
         cancellationToken.ThrowIfCancellationRequested();
         stage.Publish(destination);
@@ -45,13 +52,16 @@ public static partial class UpstreamMigration
             Missions = plan.Missions,
             CreatorProjects = plan.CreatorProjects,
             ScrollSettings = plan.ScrollSettings,
+            ResumedScrollChats = plan.ResumedScrollChats,
+            ResumedScrollSummaries = plan.ResumedScrollSummaries,
+            SkippedScrollCheckpoints = plan.SkippedScrollCheckpoints,
             ClearedMessages = agents.Sum(a => a.ClearedMessages),
             ReplacedMessages = agents.Sum(a => a.ReplacedMessages),
             SuppressedLegacyGenerations = agents.Sum(a => a.SuppressedLegacyGenerations)
         };
     }
 
-    private static MigrationPlan Prepare(string root, Stage stage, string? expected, CancellationToken token)
+    private static MigrationPlan Prepare(string root, Stage stage, string? expected, bool resumeScroll, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var warnings = new List<string>
@@ -70,14 +80,17 @@ public static partial class UpstreamMigration
         // A preview produced by an older reader can include cleared or superseded messages.
         bool conversations = histories.Values.Any(h => h.Present) ||
             source.Agents.Any(a => File.Exists(Path.Combine(stage.Scratch, a.Relative, "chats.json")));
-        var fingerprint = Transfer.Hash(conversations
+        var fingerprint = Transfer.Hash(resumeScroll
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 5, resumeScroll, source, captured, scroll, histories })
+            : conversations
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 4, source, captured, scroll, histories })
             : histories.Values.Any(h => h.Request.Config != null)
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 3, source, captured, scroll, histories })
             : scroll.Count == 0
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured })
             : JsonSerializer.SerializeToUtf8Bytes(new { Version = 2, source, captured, scroll }));
-        if (expected is not null) Transfer.RequireFingerprint(fingerprint, expected);
+        var restored = resumeScroll ? new List<string>() : null;
+        if (expected is not null && restored == null) Transfer.RequireFingerprint(fingerprint, expected);
         if (snapshot.Excluded.Count > 0)
             warnings.Add($"Skipped {snapshot.Excluded.Count} non-document or unsupported workspace entries.");
 
@@ -93,13 +106,20 @@ public static partial class UpstreamMigration
                 token.ThrowIfCancellationRequested();
                 var history = histories[agent.Id];
                 PrepareHistory(root, stage.Scratch, agent, history, token);
-                var result = ImportAgent(stage, agent, history, store, scheduler, warnings, token);
+                var result = ImportAgent(stage, agent, history, store, scheduler, warnings, restored, token);
                 if (scroll.TryGetValue(agent.Id, out var settings))
                 {
                     NativeScroll(settings).Save(store, agent.Id);
                     result = result with { Scroll = settings };
                 }
                 results.Add(result);
+            }
+            if (restored != null)
+            {
+                // Bind the actual remapped states as well as the bytes. A validation
+                // fallback in either pass must not silently change the reviewed result.
+                fingerprint = Transfer.Hash(JsonSerializer.SerializeToUtf8Bytes(new { fingerprint, restored }));
+                if (expected != null) Transfer.RequireFingerprint(fingerprint, expected);
             }
             cards = ImportBoard(stage, store, warnings, token);
             missions = ImportMissions(stage, store, source, results, warnings, token);
@@ -118,7 +138,7 @@ public static partial class UpstreamMigration
     }
 
     private static MigrationAgent ImportAgent(Stage stage, SourceAgent agent, HistorySource history, PawStore store,
-        JobScheduler scheduler, List<string> warnings, CancellationToken token)
+        JobScheduler scheduler, List<string> warnings, List<string>? restored, CancellationToken token)
     {
         var root = Path.Combine(stage.Scratch, agent.Relative);
         var metadata = Path.Combine(root, "agent.json");
@@ -188,10 +208,11 @@ public static partial class UpstreamMigration
         }
         var jobs = heartbeats + ImportJobs(root, agent.Id, scheduler, warnings, included, token);
         var result = new ImportResult(0, 0, 0);
+        var checkpoints = new LegacyScrollCheckpoints(restored, token);
         if (File.Exists(Path.Combine(root, "chats.json")) || history.Present)
         {
             ResolveChatIds(root, agent.Id, store, warnings);
-            try { result = store.ImportUpstream(root, agent.Id); }
+            try { result = store.ImportUpstream(root, agent.Id, restored != null ? checkpoints.Restore : null); }
             catch (Exception ex) when (history.Present && history.Request.File != DefaultHistory &&
                 ex is InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
             {
@@ -211,12 +232,22 @@ public static partial class UpstreamMigration
                 warnings.Add($"Agent {agent.Id} omitted {result.ReplacedMessages} messages from superseded or unsuccessful replacements.");
             if (result.SuppressedLegacyGenerations > 0)
                 warnings.Add($"Agent {agent.Id} omitted {result.SuppressedLegacyGenerations} older or unverified Scroll generations.");
+            if (checkpoints.Resumed > 0)
+                warnings.Add($"Agent {agent.Id} uses saved summaries as background in {checkpoints.Resumed} legacy " +
+                    (checkpoints.Resumed == 1 ? "chat. " : "chats. ") +
+                    "Review the summaries before enabling Scroll recall.");
+            if (checkpoints.Skipped > 0)
+                warnings.Add($"Agent {agent.Id} could not verify {checkpoints.Skipped} Scroll checkpoints. " +
+                    "Those chats reopen with their full imported history.");
         }
         return new MigrationAgent(agent.Id, name, documents, skills, jobs, result.Chats, result.Messages,
             included.Order(StringComparer.Ordinal).ToArray())
         {
             ClearedMessages = result.ClearedMessages,
             ReplacedMessages = result.ReplacedMessages,
+            ResumedScrollChats = checkpoints.Resumed,
+            ResumedScrollSummaries = checkpoints.Resumed,
+            SkippedScrollCheckpoints = checkpoints.Skipped,
             SuppressedLegacyGenerations = result.SuppressedLegacyGenerations
         };
     }

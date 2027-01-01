@@ -72,7 +72,7 @@ public sealed partial class PawStore
     }
 
     private static int ImportSession(Database db, ChatSpec chat, string path, Database? history = null,
-        bool reset = false, HashSet<string>? omitted = null)
+        bool reset = false, HashSet<string>? omitted = null, LegacyScrollRestore? restore = null)
     {
         using var file = File.OpenRead(path);
         if (file.Length > 64 * 1024 * 1024)
@@ -85,7 +85,11 @@ public sealed partial class PawStore
         {
             var selected = ActiveHistorySession(root, agent, chat) ?? (reset ? null : chat.SessionId);
             if (selected != null && omitted.Remove(selected))
-                return ImportLegacy(db, chat, source, selected);
+            {
+                if (!agent.TryGetProperty("scroll", out var scroll) || scroll.ValueKind is JsonValueKind.Null)
+                    restore = null;
+                return ImportLegacy(db, chat, source, selected, agent, restore);
+            }
             // When the saved generation has no history rows, only the saved live
             // context is authoritative. Never fall back to a different generation.
         }
@@ -145,7 +149,7 @@ public sealed partial class PawStore
         return selected;
     }
 
-    private static IEnumerable<ChatMessage> DecodeSessionMessage(JsonElement message)
+    internal static IEnumerable<ChatMessage> DecodeSessionMessage(JsonElement message)
     {
         var role = Field(message, "role") switch
         {

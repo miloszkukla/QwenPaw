@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>当前配置文件保持不变。请使用此选项启动 QwenPaw 以打开新配置文件。</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} 项共享技能 · {1} 个版本</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · 触发阈值 {2:G6}% · 预留 {3:G6}% · {4} · {5} · 工具结果预览已关闭</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>下次导入时恢复已保存的 Scroll 上下文</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>仅用于你信任的工作区。如果保存的消息一致，Scroll 可以将原摘要用作背景信息。此选择仅生效一次。</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>将使用的已保存摘要 · {0}    跳过的检查点 · {1}</value></data>
 </root>

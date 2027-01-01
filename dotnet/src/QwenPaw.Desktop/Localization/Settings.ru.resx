@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>Текущий профиль не изменён. Чтобы открыть новый, запустите QwenPaw с этим параметром.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>Общих навыков {0} · Версий {1}</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · порог {2:G6}% · резерв {3:G6}% · {4} · {5} · предпросмотр результатов отключён</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>Восстановить контекст Scroll при следующем импорте</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>Только для доверенной рабочей области. При совпадении сообщений Scroll сможет использовать прежнюю сводку как справочную информацию. Выбор действует один раз.</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>Сохранённых сводок · {0}    Пропущено контрольных точек · {1}</value></data>
 </root>

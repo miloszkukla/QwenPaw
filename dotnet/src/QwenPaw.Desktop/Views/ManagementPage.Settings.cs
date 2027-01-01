@@ -64,6 +64,11 @@ public sealed partial class ManagementPage
         });
         var offload = Toggle(Loc.Get("Settings.AutomaticOffload"), Host.Offloads.Automatic(_agentId));
         offload.IsCheckedChanged += (_, _) => _shell.Guard(() => Host.Offloads.SetAutomatic(_agentId, offload.IsChecked == true));
+        var resume = Toggle(Loc.Get("Settings.ResumeScroll"), false);
+        Avalonia.Automation.AutomationProperties.SetAutomationId(resume, "ResumeImportedScroll");
+        var resumeHelp = Text(Loc.Get("Settings.ResumeScrollHelp"));
+        resumeHelp.IsVisible = false;
+        resume.IsCheckedChanged += (_, _) => resumeHelp.IsVisible = resume.IsChecked == true;
         Add(Card(Text(Loc.Get("Settings.Appearance"), "section"), Field(Loc.Get("Settings.Language"), language),
             Field(Loc.Get("Settings.ColorTheme"), theme),
             Field(Loc.Get("Tray.Preference"), close),
@@ -90,7 +95,8 @@ public sealed partial class ManagementPage
                     ActionButton(Loc.Get("Settings.ExportAgents"), () => ExportProfileAsync(true)),
                     ActionButton(Loc.Get("Settings.Verify"), () => ArchiveAsync(false)),
                     ActionButton(Loc.Get("Settings.RestoreProfile"), () => ArchiveAsync(true))),
-                Row(ActionButton(Loc.Get("Settings.ImportWorkspace"), ImportAsync),
+                resume, resumeHelp,
+                Row(ActionButton(Loc.Get("Settings.ImportWorkspace"), () => ImportAsync(resume)),
                     ActionButton(Loc.Get("Settings.ImportSource"), ReviewAgentSourceAsync),
                     ActionButton(Loc.Get("Settings.Drafts"), ShowImportedDraftsAsync))));
         if (focusLanguage) language.Focus();
@@ -124,10 +130,12 @@ public sealed partial class ManagementPage
             await _shell.Actions.SaveAsync("usage.json", System.Text.Json.JsonSerializer.Serialize(report, QwenPaw.Host.PawHost.Json));
     }
 
-    private async Task ImportAsync()
+    private async Task ImportAsync(CheckBox resume)
     {
+        bool resumeScroll = resume.IsChecked == true;
+        resume.IsChecked = false;
         if (await FolderAsync(Loc.Get("Settings.SelectWorkspace")) is not { } source) return;
-        var plan = await Task.Run(() => UpstreamMigration.Preview(source, Token), Token);
+        var plan = await Task.Run(() => UpstreamMigration.Preview(source, resumeScroll, Token), Token);
         Token.ThrowIfCancellationRequested();
         var body = Stack(Text(Loc.Get("Settings.ImportReview")),
             Text(Loc.Format("Settings.ImportCounts", plan.KanbanCards, plan.Missions, plan.CreatorProjects,
@@ -138,9 +146,12 @@ public sealed partial class ManagementPage
                 Text(ScrollPreview(agent.Scroll)),
                 new Expander { Header = Loc.Get("Settings.Files"), Content = Selectable(string.Join("\n", agent.Files), true) }),
                 Loc.Get("Settings.NoAgents")), Text(string.Join("\n", plan.Warnings)));
+        if (resumeScroll)
+            body.Children.Insert(1, Text(Loc.Format("Settings.ResumeScrollReview", plan.ResumedScrollSummaries,
+                plan.SkippedScrollCheckpoints), "label"));
         if (!await WindowActions.DialogAsync(Owner, Loc.Get("Settings.ReviewImport"), body, Loc.Get("Settings.Destination"))) return;
         if (await FreshProfileAsync("Imported-QwenPaw") is not { } target) return;
-        await Task.Run(() => UpstreamMigration.Apply(source, target, plan.Fingerprint, Token), Token);
+        await Task.Run(() => UpstreamMigration.Apply(source, target, plan.Fingerprint, resumeScroll, Token), Token);
         await ProfileReadyAsync(target);
     }
 

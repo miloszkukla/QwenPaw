@@ -22,6 +22,10 @@ Automatic and manual summaries use the conversation’s selected model and reaso
 
 An attachment-only turn contributes its file name and media type to the summary evidence and structured search. Neither operation reads binary content as text. Use an exact tool replay to recover available tool attachments.
 
+## Bring over a compacted chat
+
+For trusted Python profiles, use the [reviewed checkpoint migration](../QwenPaw.Portability/README.md#resume-saved-scroll-context). It reconstructs a legacy index from native row addresses. Eligible summaries carry an **imported** label until replaced. Exact recall reads the original imported messages. The complete transcript remains available in either migration mode.
+
 ## Inspect retained history
 
 Open **Context → Token breakdown**, type `/context`, or run `qwenpaw context <chat-id> --json`. The JSON report contains counts only. The text view also includes the saved summary and index.

@@ -21,7 +21,10 @@ public sealed partial class PawStore
     }
 
     /// <summary>Import a QwenPaw agent workspace into an existing native agent. Existing chats are never merged.</summary>
-    public ImportResult ImportUpstream(string workspacePath, string agentId)
+    public ImportResult ImportUpstream(string workspacePath, string agentId) =>
+        ImportUpstream(workspacePath, agentId, null);
+
+    internal ImportResult ImportUpstream(string workspacePath, string agentId, LegacyScrollRestore? restore)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workspacePath);
         var root = Path.GetFullPath(workspacePath);
@@ -85,7 +88,7 @@ public sealed partial class PawStore
                     if (sessions.ContainsKey(chat.SessionId)) omitted.Generations.Add(chat.SessionId);
                     bool reset = resetSessions.Contains(chat.SessionId);
                     if (files.TryGetValue(chat.Id, out var saved))
-                        messages += ImportSession(db, chat, saved, legacy.Db, reset, omitted.Generations);
+                        messages += ImportSession(db, chat, saved, legacy.Db, reset, omitted.Generations, restore);
                     else if (!reset && omitted.Generations.Remove(chat.SessionId))
                         messages += ImportLegacy(db, chat, legacy.Db);
                 }
@@ -214,7 +217,7 @@ public sealed partial class PawStore
         DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsed) ? parsed : fallback;
 
-    private static void ImportMessage(Database db, string chatId, ChatMessage message, string? runId = null) =>
-        db.Execute("INSERT INTO messages(chat_id, message_id, run_id, payload) VALUES ($1, $2, $3, $4)",
-            chatId, message.Id, runId, JsonSerializer.Serialize(message, Json));
+    private static long ImportMessage(Database db, string chatId, ChatMessage message, string? runId = null) =>
+        (long)db.Scalar("INSERT INTO messages(chat_id, message_id, run_id, payload) VALUES ($1, $2, $3, $4) RETURNING seq",
+            chatId, message.Id, runId, JsonSerializer.Serialize(message, Json))!;
 }

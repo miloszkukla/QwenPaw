@@ -523,7 +523,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         coding [--chat <id>] worktrees | fork [name] | show <commit>
         profile export <file.zip> | verify <file.zip> | restore <file.zip> <new-directory> [trusted-sha256]
         profile export-agents <file.zip> <agent-ids...>       Omit unrelated agents and shared journals
-        profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
+        profile preview <upstream> [--resume-scroll]
+        profile migrate <upstream> <new-directory> <reviewed-fingerprint> [--resume-scroll]
+            --resume-scroll trusts matching legacy summaries as background. Use the same choice for both commands.
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
         timezone [set <IANA-zone>|reset]         Profile time zone for tools and new schedules
         import codex <home> | import qoder <home> [--user-data <directory>]
@@ -551,11 +553,11 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["restore", var file, var directory, .. var digest] when digest.Length <= 1:
                 Json(ProfileArchive.Restore(file, directory, digest.FirstOrDefault(), token));
                 return;
-            case ["preview", var source]:
-                Json(UpstreamMigration.Preview(source, token));
+            case ["preview", var source, .. var options] when options is [] or ["--resume-scroll"]:
+                Json(UpstreamMigration.Preview(source, options.Length != 0, token));
                 return;
-            case ["migrate", var source, var directory, var fingerprint]:
-                Json(UpstreamMigration.Apply(source, directory, fingerprint, token));
+            case ["migrate", var source, var directory, var fingerprint, .. var flags] when flags is [] or ["--resume-scroll"]:
+                Json(UpstreamMigration.Apply(source, directory, fingerprint, flags.Length != 0, token));
                 return;
             default: throw new ArgumentException("See qwenpaw help for profile transfer commands.");
         }

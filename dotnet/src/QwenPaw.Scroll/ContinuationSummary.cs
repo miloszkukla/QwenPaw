@@ -9,6 +9,9 @@ public delegate Task<string> GenerateSummary(string prompt, CancellationToken to
 /// <summary>Validated task state with code-owned provenance. Exact evidence stays in SQLite.</summary>
 public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdown, bool Stale = false)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Imported { get; init; }
+
     private static readonly string[] Headings =
         ["## Active Task", "## Current State", "## Constraints", "## Decisions", "## Open Work"];
 
@@ -21,7 +24,7 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
     public static string Redact(string text) => Secrets().Replace(text, "[redacted]");
 
     public string Describe() =>
-        $"[archived task state{(Stale ? " · stale" : "")}] Covered seq {Lo}-{Hi}\n{Markdown}";
+        $"[archived task state{(Imported ? " · imported" : "")}{(Stale ? " · stale" : "")}] Covered seq {Lo}-{Hi}\n{Markdown}";
 
     public static string? CheckStructure(string markdown, ITokenCounter counter) =>
         CheckStructure(markdown, counter, chinese: false);

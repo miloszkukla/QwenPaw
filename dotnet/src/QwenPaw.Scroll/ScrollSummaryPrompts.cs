@@ -7,7 +7,7 @@ public sealed partial record ContinuationSummary
         : "You update a compact continuation summary. Follow the requested Markdown headings exactly and write natural-language content in English.";
 
     internal string Describe(bool chinese) => chinese
-        ? $"[归档任务状态{(Stale ? " · 已过时" : "")}] 覆盖 seq {Lo}-{Hi}\n{Markdown}"
+        ? $"[归档任务状态{(Imported ? " · 已导入" : "")}{(Stale ? " · 已过时" : "")}] 覆盖 seq {Lo}-{Hi}\n{Markdown}"
         : Describe();
 
     // Localize the directions only. Section names, status values, source

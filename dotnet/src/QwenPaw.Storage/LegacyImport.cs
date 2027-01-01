@@ -39,14 +39,16 @@ public sealed partial class PawStore
             Last: Timestamp(row[2] as string, now)), agentId).ToDictionary(row => row.Id, row => (row.First, row.Last));
     }
 
-    private static int ImportLegacy(Database db, ChatSpec chat, Database source, string? historySession = null)
+    private static int ImportLegacy(Database db, ChatSpec chat, Database source, string? historySession = null,
+        JsonElement agent = default, LegacyScrollRestore? restore = null)
     {
         // Earlier versions stored only scalar tool fields. Current Scroll also
         // records all parallel calls in blocks, while scalars describe the last.
         var count = 0;
+        var checkpoint = restore == null ? null : new LegacyScrollMapping();
         var sql = $"""
             SELECT seq, kind, role, content, name, tool_call_id, tool_input, tool_state,
-                blocks, created_at, dedup_key, headline, metadata
+                blocks, created_at, dedup_key, headline, metadata, agent_id
             FROM {LegacyProjection(source)} WHERE {LegacyFilter} AND session_id = $2 ORDER BY seq
             """;
         foreach (var row in source.Query(sql, reader =>
@@ -66,7 +68,8 @@ public sealed partial class PawStore
                 Created = Text(9),
                 Key = Text(10),
                 Headline = Text(11),
-                Metadata = Text(12)
+                Metadata = Text(12),
+                Owner = Text(13)
             };
         }, chat.AgentId, historySession ?? chat.SessionId))
         {
@@ -103,8 +106,16 @@ public sealed partial class PawStore
                 ContextTag = tag,
                 CreatedAt = Timestamp(row.Created, chat.CreatedAt)
             };
-            ImportMessage(db, chat.Id, message);
+            long native = ImportMessage(db, chat.Id, message);
+            checkpoint?.Add(row.Seq, native, message, row.Owner == chat.AgentId && !string.IsNullOrWhiteSpace(row.Key));
             count++;
+        }
+        if (checkpoint != null)
+        {
+            string session = historySession ?? chat.SessionId;
+            string? state = restore!(chat, session, agent, checkpoint.Verified(source, session));
+            if (state != null && !ReplaceSetting(db, "scroll:" + chat.Id, null, state))
+                throw new InvalidDataException("A Scroll checkpoint already exists for the imported conversation.");
         }
         return count;
     }

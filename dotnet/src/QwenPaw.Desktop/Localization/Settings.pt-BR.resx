@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>O perfil aberto permanece inalterado. Inicie o QwenPaw com esta opção para abrir o novo perfil.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} habilidades compartilhadas · {1} revisões</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · limite {2:G6}% · reserva {3:G6}% · {4} · {5} · prévias de ferramentas desativadas</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>Retomar o contexto do Scroll na próxima importação</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>Use apenas com um espaço de trabalho confiável. Quando as mensagens salvas coincidem, o Scroll pode usar o resumo anterior como contexto. A escolha vale uma vez.</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>Resumos salvos em uso · {0}    Pontos de verificação ignorados · {1}</value></data>
 </root>

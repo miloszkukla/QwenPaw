@@ -380,11 +380,15 @@ public sealed partial class ScrollContextManager
         return new(messages, tokens, evicted, foldedBefore, foldedAfter, activeFolded, thinkingFolded);
     }
 
-    private IEnumerable<HistoryRow> LiveRows(CancellationToken token)
+    private IEnumerable<HistoryRow> LiveRows(CancellationToken token) =>
+        CompleteRows(_store.Scan(_chat.Id, State.Through + 1), token);
+
+    /// <summary>Project complete tool groups and ordinary rows without changing their sequence numbers.</summary>
+    public static IEnumerable<HistoryRow> CompleteRows(IEnumerable<HistoryRow> history, CancellationToken token = default)
     {
         List<HistoryRow> group = [];
         Dictionary<string, string>? pending = null;
-        foreach (var row in _store.Scan(_chat.Id, State.Through + 1))
+        foreach (var row in history)
         {
             token.ThrowIfCancellationRequested();
             var message = row.Message;

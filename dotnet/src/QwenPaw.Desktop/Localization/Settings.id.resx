@@ -91,4 +91,7 @@
   <data name="LaunchProfile" xml:space="preserve"><value>Profil yang terbuka tidak berubah. Jalankan QwenPaw dengan opsi ini untuk membuka profil baru.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} keterampilan bersama · {1} revisi</value></data>
   <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · pemicu {2:G6}% · cadangan {3:G6}% · {4} · {5} · pratinjau alat nonaktif</value></data>
+  <data name="ResumeScroll" xml:space="preserve"><value>Pulihkan konteks Scroll saat impor berikutnya</value></data>
+  <data name="ResumeScrollHelp" xml:space="preserve"><value>Gunakan hanya untuk ruang kerja tepercaya. Jika pesan tersimpan cocok, Scroll dapat memakai ringkasan lama sebagai konteks. Pilihan ini hanya berlaku sekali.</value></data>
+  <data name="ResumeScrollReview" xml:space="preserve"><value>Ringkasan tersimpan yang dipakai · {0}    Titik pemulihan dilewati · {1}</value></data>
 </root>

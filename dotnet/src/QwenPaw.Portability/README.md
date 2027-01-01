@@ -62,6 +62,23 @@ For each agent, review `ClearedMessages`, `ReplacedMessages` and `SuppressedLega
 
 If you migrated with an earlier version, generate a fresh preview and choose an empty destination. A repeated chat import skips chats already in the destination. It cannot remove messages copied by an older version.
 
+### Resume saved Scroll context
+
+An ordinary migration reopens the imported messages as live history. If you trust the workspace and its saved model summaries, choose **Settings → Local profile → Resume saved Scroll context on the next import**, then **Import a QwenPaw workspace**. The choice resets when you open the folder picker. The CLI accepts the same option on both steps.
+
+```sh
+qwenpaw profile preview ./python-profile --resume-scroll
+qwenpaw profile migrate ./python-profile ./migrated "$REVIEWED_FINGERPRINT" --resume-scroll
+```
+
+Check `resumed_scroll_chats`, `resumed_scroll_summaries` and `skipped_scroll_checkpoints`. The preview contains counts and warnings. Applying it repeats the checks in a fresh staging directory. Changing the option, source files, committed SQLite pages or reconstructed checkpoints requires another review.
+
+Recovery requires a registered legacy session JSON file, its matching Scroll database and a current five-section summary. The session, owner and context generation must match. Every archived span is mapped to the inserted native rows. Global sequence numbers can include intervening rows from other chats. Missing numbers, a partial tool group, missing evidence, unsupported live content or any discrepancy between the live suffix and the saved messages prevent recovery. A chat with an unverifiable checkpoint keeps its full imported history live.
+
+The native index uses the imported messages for its labels. The summary is checked against the saved background message, the archived range and the native summary rules. These checks cannot establish whether the statements are accurate. Review the **imported** summary in **Context** or with `qwenpaw --agent solo context reading` before using it with a model. Scroll treats it as background. Account access, tool permissions, previous tool acknowledgements and model token adjustments do not carry over. Imported tools and shell access start disabled.
+
+Current QPCE transcripts and JSON-only histories always reopen from their visible messages. A single model step can correspond to several transcript messages. Mapping their sequence numbers directly could point to a different turn, including one the user cleared or replaced. Native Scroll can compact those messages after import. A direct `import` into an existing agent also keeps the default behavior.
+
 ### Try a migrated chat with Codex
 
 The following optional example uses the portable CLI and the current Codex login. Replace `solo` and `reading` with the imported agent and chat IDs. Only use this with history you are willing to share with that account. The selected model can receive retained messages, summaries and recalled content. The native profile path isolates chat storage. Codex still uses its existing sign-in and allowance.
