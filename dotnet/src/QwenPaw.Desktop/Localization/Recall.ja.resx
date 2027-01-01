@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Filters" xml:space="preserve"><value>絞り込み</value></data>
+  <data name="Session" xml:space="preserve"><value>セッション ID</value></data>
+  <data name="Agent" xml:space="preserve"><value>エージェント ID または * ですべて</value></data>
+  <data name="Dates" xml:space="preserve"><value>日付で検索（UTC、両端を含む）</value></data>
+  <data name="From" xml:space="preserve"><value>開始日</value></data>
+  <data name="Through" xml:space="preserve"><value>終了日</value></data>
+  <data name="Kind" xml:space="preserve"><value>検索対象</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>すべてのメッセージ</value></data>
+  <data name="Model" xml:space="preserve"><value>モデルの応答</value></data>
+  <data name="Tool" xml:space="preserve"><value>ツールの結果</value></data>
+  <data name="Context" xml:space="preserve"><value>コンテキストのメッセージ</value></data>
+  <data name="Limit" xml:space="preserve"><value>ターン数またはセッション数</value></data>
+  <data name="Sequence" xml:space="preserve"><value>ツール結果の連番</value></data>
+  <data name="Clear" xml:space="preserve"><value>絞り込みを解除</value></data>
+  <data name="Repeat" xml:space="preserve"><value>再度検索してください。</value></data>
+  <data name="Restricted" xml:space="preserve"><value>他のエージェントからの検索は無効です。</value></data>
+  <data name="InvalidLimit" xml:space="preserve"><value>1～100 の整数を指定してください。</value></data>
+  <data name="InvalidSequence" xml:space="preserve"><value>結果の連番には正の整数を指定してください。</value></data>
+  <data name="MissingQuery" xml:space="preserve"><value>キーワード、日付、ツール呼び出し ID のいずれかを入力してください。</value></data>
+  <data name="SqlScope" xml:space="preserve"><value>現在のエージェントで SQL を実行するには、エージェントの絞り込みを解除してください。</value></data>
+</root>

@@ -173,7 +173,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         {
             case "sessions":
                 foreach (var chat in RetainedSessions(query, token).Take(query.K))
-                    result.AppendLine(display ? $"{chat.Name} · {chat.UpdatedAt.LocalDateTime:g}" :
+                    result.AppendLine(display ? $"{chat.Name} · {chat.UpdatedAt.LocalDateTime:g}\n{chat.AgentId} · {chat.SessionId}" :
                         $"{chat.UpdatedAt:O} agent_id={chat.AgentId} session_id={chat.SessionId} {chat.Name}");
                 break;
             case "expand":
@@ -284,7 +284,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 if (matched.Count > 0)
                 {
                     matched.Reverse();
-                    result.AppendLine(display ? $"{chat.Name} · matched {string.Join(", ", matched)}" :
+                    result.AppendLine(display ? $"{chat.Name} · matched {string.Join(", ", matched)}\n{chat.AgentId} · {chat.SessionId}" :
                         $"[turn seq {startSeq}-{endSeq} · matched {string.Join(", ", matched)}]");
                     if (truncated != null)
                         result.AppendLine($"Results are partial. Reached the total turn {truncated} budget. " +

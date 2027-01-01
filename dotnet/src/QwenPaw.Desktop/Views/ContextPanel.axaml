@@ -34,6 +34,41 @@
                             <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="tool" Content="{DynamicResource Loc.Workspace.Tool}" />
                             <Button Classes="flat" Command="{Binding RecallCommand}" CommandParameter="sessions" Content="{DynamicResource Loc.Workspace.Sessions}" />
                         </WrapPanel>
+                        <Expander Header="{DynamicResource Loc.Recall.Filters}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  AutomationProperties.AutomationId="RecallFilters">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="label" Text="{DynamicResource Loc.Recall.Session}" />
+                                <TextBox Text="{Binding SessionId}"
+                                         AutomationProperties.AutomationId="RecallSession" AutomationProperties.Name="{DynamicResource Loc.Recall.Session}" />
+                                <TextBox Text="{Binding SourceAgent}" PlaceholderText="{DynamicResource Loc.Recall.Agent}"
+                                         AutomationProperties.AutomationId="RecallSource" AutomationProperties.Name="{DynamicResource Loc.Recall.Agent}"
+                                         IsVisible="{Binding CanChooseSource}" />
+                                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource Loc.Recall.Dates}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="6" RowDefinitions="Auto,Auto" RowSpacing="4">
+                                    <TextBlock Classes="label" Text="{DynamicResource Loc.Recall.From}" />
+                                    <TextBlock Grid.Column="1" Classes="label" Text="{DynamicResource Loc.Recall.Through}" />
+                                    <TextBox Grid.Row="1" Text="{Binding FromDate}" PlaceholderText="YYYY-MM-DD" KeyDown="QueryKey"
+                                             AutomationProperties.AutomationId="RecallFrom" AutomationProperties.Name="{DynamicResource Loc.Recall.From}" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ThroughDate}" PlaceholderText="YYYY-MM-DD" KeyDown="QueryKey"
+                                             AutomationProperties.AutomationId="RecallThrough" AutomationProperties.Name="{DynamicResource Loc.Recall.Through}" />
+                                </Grid>
+                                <ComboBox SelectedIndex="{Binding KindIndex}" HorizontalAlignment="Stretch"
+                                          AutomationProperties.AutomationId="RecallKind" AutomationProperties.Name="{DynamicResource Loc.Recall.Kind}">
+                                    <ComboBoxItem Content="{DynamicResource Loc.Recall.AllKinds}" />
+                                    <ComboBoxItem Content="{DynamicResource Loc.Recall.Model}" />
+                                    <ComboBoxItem Content="{DynamicResource Loc.Recall.Tool}" />
+                                    <ComboBoxItem Content="{DynamicResource Loc.Recall.Context}" />
+                                </ComboBox>
+                                <Grid ColumnDefinitions="*,132" ColumnSpacing="8">
+                                    <TextBlock Classes="label" VerticalAlignment="Center" TextWrapping="Wrap" Text="{DynamicResource Loc.Recall.Limit}" />
+                                    <NumericUpDown Grid.Column="1" Minimum="1" Maximum="100" Value="{Binding Limit}" FormatString="0"
+                                                   AutomationProperties.AutomationId="RecallLimit" AutomationProperties.Name="{DynamicResource Loc.Recall.Limit}" />
+                                </Grid>
+                                <TextBox Text="{Binding ResultSequence}" PlaceholderText="{DynamicResource Loc.Recall.Sequence}"
+                                         AutomationProperties.AutomationId="RecallSequence" AutomationProperties.Name="{DynamicResource Loc.Recall.Sequence}" />
+                                <Button Classes="flat" Command="{Binding ClearFiltersCommand}" Content="{DynamicResource Loc.Recall.Clear}" />
+                            </StackPanel>
+                        </Expander>
                         <Expander Header="{DynamicResource Loc.Workspace.AnalyzeHistory}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource Loc.Workspace.HistorySqlHint}" />

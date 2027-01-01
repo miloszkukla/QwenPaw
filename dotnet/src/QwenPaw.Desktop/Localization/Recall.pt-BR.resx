@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Filters" xml:space="preserve"><value>Filtros</value></data>
+  <data name="Session" xml:space="preserve"><value>ID da sessão</value></data>
+  <data name="Agent" xml:space="preserve"><value>ID do agente ou * para todos</value></data>
+  <data name="Dates" xml:space="preserve"><value>Buscar por data (UTC, inclusive)</value></data>
+  <data name="From" xml:space="preserve"><value>De</value></data>
+  <data name="Through" xml:space="preserve"><value>Até</value></data>
+  <data name="Kind" xml:space="preserve"><value>Pesquisar em</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>Todas as mensagens</value></data>
+  <data name="Model" xml:space="preserve"><value>Respostas do modelo</value></data>
+  <data name="Tool" xml:space="preserve"><value>Resultados de ferramentas</value></data>
+  <data name="Context" xml:space="preserve"><value>Mensagens de contexto</value></data>
+  <data name="Limit" xml:space="preserve"><value>Turnos ou sessões</value></data>
+  <data name="Sequence" xml:space="preserve"><value>Sequência do resultado</value></data>
+  <data name="Clear" xml:space="preserve"><value>Limpar filtros</value></data>
+  <data name="Repeat" xml:space="preserve"><value>Faça a pesquisa novamente.</value></data>
+  <data name="Restricted" xml:space="preserve"><value>A busca entre agentes está desativada.</value></data>
+  <data name="InvalidLimit" xml:space="preserve"><value>Use um número inteiro de 1 a 100.</value></data>
+  <data name="InvalidSequence" xml:space="preserve"><value>Informe um número de sequência positivo.</value></data>
+  <data name="MissingQuery" xml:space="preserve"><value>Informe palavras, uma data ou o ID da chamada.</value></data>
+  <data name="SqlScope" xml:space="preserve"><value>Limpe o filtro de agente para executar SQL neste agente.</value></data>
+</root>

@@ -333,12 +333,15 @@ dotnet run --project src/QwenPaw.Cli -- chats list
 dotnet run --project src/QwenPaw.Cli -- context <chat-id>
 dotnet run --project src/QwenPaw.Cli -- compact <chat-id> "Keep the deployment decision"
 dotnet run --project src/QwenPaw.Cli -- history <chat-id> search deployment
+dotnet run --project src/QwenPaw.Cli -- history <chat-id> search --on 2026-03-01 --kind tool_result --json
 dotnet run --project src/QwenPaw.Cli -- history <chat-id> expand 1 12
 dotnet run --project src/QwenPaw.Cli -- scroll budget 0.8 0.1
 dotnet run --project src/QwenPaw.Cli -- scroll retention 30
 ```
 
 The default trigger is 80% of estimated model context. Scroll pre-trims old tool output, preserves complete recent turns, indexes older ranges, and can request a continuation summary from the active model. The original messages stay available. Summary generation is an additional model request. Use `scroll summaries off` to disable it. The estimate uses the upstream Qwen tokenizer and approximate protocol and media overhead. Precise counts vary by model. The recall tool supports sessions, search, sequence expansion, tool output, date calculations and cursor-based pagination. See the [Scroll guide](src/QwenPaw.Scroll/README.md) for the pressure pipeline, agent boundaries, and the optional `recall_history_sql` tool. **Analyze history** runs read-only SQLite on an in-memory projection, including turn-local scratch results. No Python evaluator is required.
+
+In **Context → Recall → Filters**, narrow a search by date, session or message type. **Sessions** shows the IDs to use. For repeated tool call IDs, enter the result sequence from the transcript and select **Tool**. Editing filters cancels a running lookup and discards the old page cursor.
 
 **Models → Context → Recall access** limits Scroll history searches, expansions, tool results and SQL queries to a rolling number of days. Set `scroll retention 0` for unlimited recall, the native default. Cross-agent recall uses the shorter applicable period. The limit preserves your transcript, the live context, prior summaries and any information already shared. You can still find older messages with **Find in chat**.
 

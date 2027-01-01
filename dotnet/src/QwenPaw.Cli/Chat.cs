@@ -382,17 +382,11 @@ public sealed partial class Program
             Print(analysis.ReadForDisplay(list[1], session, lo, hi, !Store.HasActiveRun(chat.Id), token));
             return;
         }
-        var cursor = Option(list, "--cursor");
-        RecallQuery query = list.ToArray() switch
-        {
-            ["expand", var lo, var hi] => new("expand", long.Parse(lo), long.Parse(hi)),
-            ["search", .. var words] => new("search", Query: string.Join(" ", words)),
-            ["tool", var tool] => new("recall_tool", ToolCallId: tool),
-            ["sessions"] => new("sessions"),
-            _ => throw new ArgumentException("Use search, expand, tool or sessions.")
-        };
-        Print(new ScrollContextManager(Store, chat).Recall.ReadForInspection(query with { Cursor = cursor },
-            Store.HasActiveRun(chat.Id), token).ToString());
+        var (query, json) = HistoryArguments.Parse(args);
+        var page = new ScrollContextManager(Store, chat).Recall.ReadForInspection(query, Store.HasActiveRun(chat.Id), token);
+        if (json)
+            Json(new { page.Text, page.NextCursor, attachments = page.Attachments?.Select(a => new { a.Name, a.MediaType }) });
+        else Print(page.ToString());
     }
 
     private static bool On(string value) => value switch

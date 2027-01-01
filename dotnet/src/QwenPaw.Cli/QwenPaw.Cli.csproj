@@ -4,6 +4,7 @@
     <AssemblyName>qwenpaw</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="QwenPaw.Cli.Tests" />
     <ProjectReference Include="../QwenPaw.Acp/QwenPaw.Acp.csproj" />
     <ProjectReference Include="../QwenPaw.Chrome/QwenPaw.Chrome.csproj" />
     <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />

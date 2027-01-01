@@ -36,7 +36,7 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
     public int Budget => State.ContextSize > 0 ? State.ContextSize : shell.Provider.ContextSize;
     public double Percent => Budget == 0 ? 0 : 100d * State.InputTokens / Budget;
     public string Usage => $"{State.InputTokens:N0} / {Budget:N0} tokens";
-    public string Rows => $"{State.EvictedRows:N0} archived · {State.Folded.Count:N0} folded" +
+    public string Rows => $"{State.EvictedRows:N0} archived · {State.Folded.Count + State.FoldedReasoning.Count:N0} folded" +
         (State.DecisionLimits.Count == 0 ? "" : $" · {State.DecisionLimits.Count:N0} shortened");
     public string Status => !CanRecall
         ? "Enable tools and recall_history in Agents to use Scroll."
@@ -54,13 +54,11 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
 
     public void Reset()
     {
-        _lookup?.Cancel();
+        InvalidatePage();
+        ClearFilters();
         Search = Focus = "";
         Sql = DefaultQuery;
         Results = null;
-        _query = null;
-        _cursor = null;
-        More = false;
     }
 
     public void RefreshUsage()
@@ -73,6 +71,7 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
     public void Reload()
     {
         _options = ScrollOptions.Load(shell.Host.Store, shell.Agent.Id);
+        if (!CanChooseSource && !string.IsNullOrEmpty(SourceAgent)) Reset();
         Enabled = _options.Enabled;
         Summaries = _options.GenerateSummaries;
         Trigger = (decimal)_options.TriggerRatio * 100;
@@ -92,16 +91,17 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
 
     public void Show(string value)
     {
+        InvalidatePage();
         ResultLabel = "Command result";
         Results = value;
-        More = false;
     }
 
     [RelayCommand]
     private Task RecallAsync(string op) => shell.GuardAsync(async () =>
     {
         if (_manager == null || shell.Chat == null) return;
-        _lookup?.Cancel();
+        if (op != "next") InvalidatePage();
+        else _lookup?.Cancel();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(shell.Lifetime);
         _lookup = cts;
         try { await ReadAsync(op, cts.Token); }
@@ -117,17 +117,16 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
         bool includeCurrent = !shell.Busy && shell.Chat is { } chat && !shell.Host.Store.HasActiveRun(chat.Id);
         if (op == "sql")
         {
+            if (Filter(SourceAgent) != null) throw new ArgumentException(Loc.Get("Recall.SqlScope"));
+            string? session = Filter(SessionId);
             var sql = Sql;
             var analysis = new QwenPaw.Data.HistoryAnalysis(recall, _options.RecallPageBytes);
-            var result = await Task.Run(() => analysis.ReadForDisplay(sql,
+            var result = await Task.Run(() => analysis.ReadForDisplay(sql, session,
                 includeCurrentTurn: includeCurrent, token: token), token);
             token.ThrowIfCancellationRequested();
             var data = JsonElement.Parse(result);
             var names = data.GetProperty("columns").EnumerateArray().Select(c => c.GetString()).ToArray();
             var rows = data.GetProperty("rows").EnumerateArray().ToArray();
-            _query = null;
-            _cursor = null;
-            More = false;
             ResultLabel = $"History query · {rows.Length} {(rows.Length == 1 ? "row" : "rows")}" +
                 (data.GetProperty("truncated").GetBoolean() ? " · Partial result" : "");
             Results = rows.Length == 0 ? "No rows matched." : string.Join("\n\n", rows.Select(row =>
@@ -135,15 +134,7 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
                     names[i] + " · " + (cell.ValueKind == JsonValueKind.Null ? "NULL" : cell.ToString())))));
             return;
         }
-        var query = op switch
-        {
-            "next" when _query != null && _cursor != null => _query with { Cursor = _cursor },
-            "sessions" => new RecallQuery("sessions"),
-            "expand" => Range(),
-            "tool" when !string.IsNullOrWhiteSpace(Search) => new RecallQuery("recall_tool", ToolCallId: Search.Trim()),
-            "search" when !string.IsNullOrWhiteSpace(Search) => new RecallQuery("search", Query: Search.Trim()),
-            _ => throw new ArgumentException("Enter words to find or a tool call ID.")
-        };
+        var query = Query(op);
         var page = await Task.Run(() => recall.ReadForDisplay(query, includeCurrent, token), token);
         token.ThrowIfCancellationRequested();
         _query = query;

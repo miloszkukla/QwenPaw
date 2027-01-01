@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Filters" xml:space="preserve"><value>Bộ lọc</value></data>
+  <data name="Session" xml:space="preserve"><value>ID phiên</value></data>
+  <data name="Agent" xml:space="preserve"><value>ID tác nhân hoặc * cho tất cả</value></data>
+  <data name="Dates" xml:space="preserve"><value>Tìm theo ngày (UTC, kể cả hai mốc)</value></data>
+  <data name="From" xml:space="preserve"><value>Từ</value></data>
+  <data name="Through" xml:space="preserve"><value>Đến hết</value></data>
+  <data name="Kind" xml:space="preserve"><value>Tìm trong</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>Mọi tin nhắn</value></data>
+  <data name="Model" xml:space="preserve"><value>Phản hồi của mô hình</value></data>
+  <data name="Tool" xml:space="preserve"><value>Kết quả công cụ</value></data>
+  <data name="Context" xml:space="preserve"><value>Tin nhắn ngữ cảnh</value></data>
+  <data name="Limit" xml:space="preserve"><value>Lượt hoặc phiên</value></data>
+  <data name="Sequence" xml:space="preserve"><value>Số thứ tự kết quả công cụ</value></data>
+  <data name="Clear" xml:space="preserve"><value>Xóa bộ lọc</value></data>
+  <data name="Repeat" xml:space="preserve"><value>Hãy tìm lại.</value></data>
+  <data name="Restricted" xml:space="preserve"><value>Tìm kiếm giữa các tác nhân đã tắt.</value></data>
+  <data name="InvalidLimit" xml:space="preserve"><value>Nhập số nguyên từ 1 đến 100.</value></data>
+  <data name="InvalidSequence" xml:space="preserve"><value>Nhập số thứ tự kết quả dương.</value></data>
+  <data name="MissingQuery" xml:space="preserve"><value>Nhập từ khóa, ngày hoặc ID lệnh gọi công cụ.</value></data>
+  <data name="SqlScope" xml:space="preserve"><value>Xóa bộ lọc tác nhân để chạy SQL cho tác nhân này.</value></data>
+</root>

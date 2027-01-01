@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Filters" xml:space="preserve"><value>Фильтры</value></data>
+  <data name="Session" xml:space="preserve"><value>ID сеанса</value></data>
+  <data name="Agent" xml:space="preserve"><value>ID агента или * для всех</value></data>
+  <data name="Dates" xml:space="preserve"><value>Поиск по датам (UTC, включительно)</value></data>
+  <data name="From" xml:space="preserve"><value>С</value></data>
+  <data name="Through" xml:space="preserve"><value>По</value></data>
+  <data name="Kind" xml:space="preserve"><value>Искать в</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>Все сообщения</value></data>
+  <data name="Model" xml:space="preserve"><value>Ответы модели</value></data>
+  <data name="Tool" xml:space="preserve"><value>Результаты инструментов</value></data>
+  <data name="Context" xml:space="preserve"><value>Сообщения контекста</value></data>
+  <data name="Limit" xml:space="preserve"><value>Ходы или сеансы</value></data>
+  <data name="Sequence" xml:space="preserve"><value>Номер результата инструмента</value></data>
+  <data name="Clear" xml:space="preserve"><value>Сбросить фильтры</value></data>
+  <data name="Repeat" xml:space="preserve"><value>Повторите поиск.</value></data>
+  <data name="Restricted" xml:space="preserve"><value>Поиск у других агентов отключён.</value></data>
+  <data name="InvalidLimit" xml:space="preserve"><value>Введите целое число от 1 до 100.</value></data>
+  <data name="InvalidSequence" xml:space="preserve"><value>Введите положительный номер результата.</value></data>
+  <data name="MissingQuery" xml:space="preserve"><value>Укажите слова, дату или ID вызова.</value></data>
+  <data name="SqlScope" xml:space="preserve"><value>Уберите фильтр по агенту для SQL-запроса по текущему агенту.</value></data>
+</root>

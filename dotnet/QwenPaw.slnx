@@ -75,6 +75,7 @@
     <Project Path="tests/QwenPaw.Channels.Tests/QwenPaw.Channels.Tests.csproj" />
     <Project Path="tests/QwenPaw.Checkpoints.Tests/QwenPaw.Checkpoints.Tests.csproj" />
     <Project Path="tests/QwenPaw.Chrome.Tests/QwenPaw.Chrome.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Cli.Tests/QwenPaw.Cli.Tests.csproj" />
     <Project Path="tests/QwenPaw.CloudAgents.Tests/QwenPaw.CloudAgents.Tests.csproj" />
     <Project Path="tests/QwenPaw.CloudPlans.Tests/QwenPaw.CloudPlans.Tests.csproj" />
     <Project Path="tests/QwenPaw.Coding.Tests/QwenPaw.Coding.Tests.csproj" />

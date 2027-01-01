@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Filters" xml:space="preserve"><value>Filter</value></data>
+  <data name="Session" xml:space="preserve"><value>ID sesi</value></data>
+  <data name="Agent" xml:space="preserve"><value>ID agen atau * untuk semua</value></data>
+  <data name="Dates" xml:space="preserve"><value>Cari menurut tanggal (UTC, inklusif)</value></data>
+  <data name="From" xml:space="preserve"><value>Dari</value></data>
+  <data name="Through" xml:space="preserve"><value>Sampai</value></data>
+  <data name="Kind" xml:space="preserve"><value>Cari di</value></data>
+  <data name="AllKinds" xml:space="preserve"><value>Semua pesan</value></data>
+  <data name="Model" xml:space="preserve"><value>Respons model</value></data>
+  <data name="Tool" xml:space="preserve"><value>Hasil alat</value></data>
+  <data name="Context" xml:space="preserve"><value>Pesan konteks</value></data>
+  <data name="Limit" xml:space="preserve"><value>Giliran atau sesi</value></data>
+  <data name="Sequence" xml:space="preserve"><value>Nomor urut hasil alat</value></data>
+  <data name="Clear" xml:space="preserve"><value>Hapus filter</value></data>
+  <data name="Repeat" xml:space="preserve"><value>Ulangi pencarian.</value></data>
+  <data name="Restricted" xml:space="preserve"><value>Pencarian lintas agen dinonaktifkan.</value></data>
+  <data name="InvalidLimit" xml:space="preserve"><value>Gunakan bilangan bulat dari 1 hingga 100.</value></data>
+  <data name="InvalidSequence" xml:space="preserve"><value>Masukkan nomor urut hasil positif.</value></data>
+  <data name="MissingQuery" xml:space="preserve"><value>Masukkan kata, filter tanggal, atau ID panggilan alat.</value></data>
+  <data name="SqlScope" xml:space="preserve"><value>Hapus filter agen untuk menjalankan SQL pada agen ini.</value></data>
+</root>

@@ -51,10 +51,19 @@ In the desktop context panel, use **Range** for an indexed sequence such as `12â
 qwenpaw context "$chat"
 qwenpaw compact "$chat" "Keep the outstanding design decisions"
 qwenpaw history "$chat" search deployment OR release
+qwenpaw history "$chat" search --from 2026-01-01 --to 2026-01-31 --kind tool_result --limit 5
+qwenpaw history "$chat" search --on 2026-01-12 --session "$session" --json
 qwenpaw history "$chat" expand 12 18
-qwenpaw history "$chat" tool call-7
+qwenpaw history "$chat" tool call-7 --seq 26
 qwenpaw history "$chat" sessions
+qwenpaw history "$chat" days 2024-02-28 2024-03-01 --inclusive
 ```
+
+Expand **Filters** to narrow the results. Search uses inclusive UTC dates. A date alone is sufficient. Choose model responses (`model_turn`), tool results (`tool_result`) or context messages (`context_msg`) to restrict which rows can match. A match includes the surrounding turn. **Search** and **Sessions** return up to 10 matches by default. Change the limit to a whole number between 1 and 100. The optional **Tool result sequence** distinguishes repeated call IDs.
+
+Copy a session ID from **Sessions** to scope a search, range, tool result or SQL query. For a local chat with cross-agent access enabled, enter an agent ID or `*` in the agent field. CLI equivalents are `--source-agent <id>` and `--all-agents`. SQL stays within the current agent. Cross-agent access never widens the scope of a remote participant.
+
+For structured reads, `--json` returns `text`, `next_cursor` and attachment metadata. To continue, repeat the same command with `--cursor <value>`. A cursor belongs to the query and its snapshot. If the underlying history changes, start again. Put literal search terms that begin with two hyphens after `--`. Date arithmetic returns a single result.
 
 The structured model tool is `recall_history`. It supports the following operations.
 
