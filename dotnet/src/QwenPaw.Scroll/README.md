@@ -20,6 +20,16 @@ The summary model receives bounded, redacted excerpts in chronological order. Ea
 
 An attachment-only turn contributes its file name and media type to the summary evidence and structured search. Neither operation reads binary content as text. Use an exact tool replay to recover available tool attachments.
 
+## Choose the agent's prompt language
+
+Scroll reads the host's saved agent persona when it opens a chat manager. The `language` field in `persona:<agentId>` selects Chinese for `zh` and older regional variants such as `zh-CN` and `zh-Hans`. Matching uses the upstream case-insensitive `zh` prefix. English is the fallback for Russian, unsupported values, missing settings and malformed JSON. The choice is independent of the desktop interface language.
+
+The manager keeps the same language through a model request and a summary retry. The next manager picks up a changed setting, including after a restart. It renders new archive cues, recovery pointers and stale-summary warnings in that language. Existing summaries, headlines, tool results and transcript rows keep their original text. The five Markdown headings, `Status` values, `(none)`, `⟦ … ⟧`, sequence numbers, cursor format and `recall_history` arguments stay the same in both languages.
+
+When integrating Scroll, append `manager.ModelGuidance` to the chat system instructions. For automatic and manual compaction, send `manager.SummaryInstructions` as a separate system message followed by the user prompt from `GenerateSummary`, with tools disabled. The evidence budget accounts for both messages, reserved output and the safety allowance. The static `ScrollContextManager.Guidance` remains available for English-only callers.
+
+The [language tests](../../tests/QwenPaw.Runtime.Tests/ScrollLanguageTests.cs) cover selection, prompt boundaries and localized validation feedback. The [archive tests](../../tests/QwenPaw.Runtime.Tests/ScrollLanguageArchiveTests.cs) cover restart, smaller model contexts and exact tool recovery.
+
 ## Recover the original evidence
 
 In the desktop context panel, use **Range** for an indexed sequence such as `12–18`, **Tool** for a call ID, **Sessions** for past conversations and **Search** for keywords. These reads run off the UI thread and can be cancelled. The CLI examples use a chat ID from `qwenpaw chats list`.
@@ -89,6 +99,7 @@ The following explicit smoke tests use a signed-in Codex CLI and its account all
 dotnet run --project tests/QwenPaw.Live -c Release -- codex
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary-outcome
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary-zh
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --sql
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
 ```

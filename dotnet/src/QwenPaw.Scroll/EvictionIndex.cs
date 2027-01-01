@@ -75,23 +75,29 @@ public sealed partial class EvictionIndex
 
     // Directory pressure changes the model view only. Keep both endpoints of a carried
     // span visible, then reduce whole blocks, then retain one exact global pointer.
-    public string Describe(int detailBudget = 12_000)
+    public string Describe(int detailBudget = 12_000) => Describe(detailBudget, chinese: false);
+
+    internal string Describe(int detailBudget, bool chinese)
     {
         if (Tiers.Count == 0) return "";
-        var directory = Directory(detailBudget, false) ?? Directory(detailBudget, true) ?? GlobalSpan();
-        return Preamble + "\n" + directory;
+        var directory = Directory(detailBudget, false, chinese) ?? Directory(detailBudget, true, chinese) ?? GlobalSpan(chinese);
+        var preamble = chinese
+            ? "[context compressed] 归档索引。用 recall_history(op=\"expand\", lo, hi) 查看指定 seq 范围，或用 op=\"search\" 搜索关键词。"
+            : Preamble;
+        return preamble + "\n" + directory;
     }
 
     internal string FullDirectory() => Directory(null, false) ?? "";
 
-    internal string GlobalSpan()
+    internal string GlobalSpan(bool chinese = false)
     {
         var lo = Tiers[^1][0].Lo;
         var hi = Tiers[0][^1].Hi;
+        if (chinese) return $"[seq {lo}-{hi}] 明细已折叠。用 recall_history(op=\"expand\", lo={lo}, hi={hi}) 查看原文。";
         return $"[seq {lo}-{hi}] Details folded. Use recall_history(op=\"expand\", lo={lo}, hi={hi})";
     }
 
-    private string? Directory(int? budget, bool endpoints)
+    private string? Directory(int? budget, bool endpoints, bool chinese = false)
     {
         var text = new StringBuilder();
         bool Append(long lo, long hi, string first, string last)
@@ -105,7 +111,8 @@ public sealed partial class EvictionIndex
         }
         for (int tier = Tiers.Count - 1; tier >= 0; tier--)
         {
-            text.AppendLine(endpoints ? $"===== Tier {tier} (details folded) =====" : $"===== Tier {tier} =====");
+            string suffix = endpoints ? (chinese ? " (明细已折叠)" : " (details folded)") : "";
+            text.AppendLine($"===== Tier {tier}{suffix} =====");
             foreach (var block in Tiers[tier])
             {
                 if (endpoints)

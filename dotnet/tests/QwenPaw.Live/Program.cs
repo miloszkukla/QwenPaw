@@ -17,15 +17,16 @@ if (args is ["decision", var endpoint, var alias])
     return await DecisionSmoke.RunAsync(endpoint, alias);
 
 bool lean = args.Contains("--lean");
+bool chinese = args.Contains("--summary-zh");
 bool outcomeSummary = args.Contains("--summary-outcome");
-bool summary = outcomeSummary || args.Contains("--summary");
+bool summary = chinese || outcomeSummary || args.Contains("--summary");
 bool visual = args.Contains("--visual");
 bool sql = args.Contains("--sql");
 if (sql && (visual || summary || lean)) throw new ArgumentException("Use --sql on its own.");
-args = args.Where(option => option is not ("--lean" or "--summary" or "--summary-outcome" or "--visual" or "--sql")).ToArray();
+args = args.Where(option => option is not ("--lean" or "--summary" or "--summary-outcome" or "--summary-zh" or "--visual" or "--sql")).ToArray();
 if (args is not (["codex" or "managed"] or ["local", _, _]))
 {
-    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --summary-outcome, --visual or --sql.");
+    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --summary-outcome, --summary-zh, --visual or --sql.");
     return 2;
 }
 
@@ -53,6 +54,7 @@ try
     {
         seed.SaveProvider(profile);
         seed.SaveAgent(new("main", "QwenPaw", "You are a helpful QwenPaw assistant.", profile.Id, MaxSteps: 4));
+        if (chinese) seed.SetSetting("persona:main", """{"language":"zh"}""");
         new ScrollOptions(GenerateSummaries: summary, EnableHistoryQueries: sql).Save(seed, "main");
         seed.SaveChat(chat);
         var padding = summary ? string.Concat(Enumerable.Repeat(" Routine progress.", 3500)) : "";
@@ -122,6 +124,12 @@ try
     var state = new ScrollContextManager(store, chat).State;
     bool summarized = state.Summary is { Stale: false, Lo: 1, Hi: >= 2 } savedSummary &&
         savedSummary.Markdown.Contains(phrase, StringComparison.Ordinal) && state.EvictedRows >= 2;
+    if (chinese)
+    {
+        bool localized = state.Summary?.Markdown.Count(c => c is >= '\u4e00' and <= '\u9fff') >= 5;
+        summarized &= localized;
+        Console.WriteLine($"Chinese summary with fixed section headings: {localized}.");
+    }
     if (outcomeSummary)
     {
         var archive = new ScrollContextManager(store, chat);
@@ -137,7 +145,7 @@ try
         } while (query.Cursor != null && pages < 100);
         bool recovered = text.ToString().Contains("Verification failed. Project verification code " + phrase, StringComparison.Ordinal);
         summarized &= recovered && state.EvictedRows >= 4 &&
-            state.Summary?.Markdown.Contains("fail", StringComparison.OrdinalIgnoreCase) == true &&
+            (chinese ? state.Summary?.Markdown.Contains("失败") : state.Summary?.Markdown.Contains("fail", StringComparison.OrdinalIgnoreCase)) == true &&
             messages.Count(m => m.Role == Role.Tool) == 1;
         Console.WriteLine($"Archived log recovered in {pages} pages. Exact error at the end: {recovered}.");
     }

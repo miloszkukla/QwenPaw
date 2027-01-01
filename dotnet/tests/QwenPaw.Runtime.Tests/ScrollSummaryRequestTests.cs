@@ -37,9 +37,12 @@ public sealed partial class ScrollRecoveryTests
     [InlineData(true, 2000, 4096, 500)]
     [InlineData(false, 2000, 300, 300)]
     [InlineData(true, 32768, 8192, 4000)]
+    [InlineData(false, 2000, 4096, 500, "zh")]
+    [InlineData(true, 2000, 4096, 500, "zh")]
     public async Task ActualSummaryRequestsReserveOutputWithoutMutatingEitherProvider(bool manual, int contextSize,
-        int configured, int expected)
+        int configured, int expected, string language = "en")
     {
+        _store.SetSetting("persona:main", System.Text.Json.JsonSerializer.Serialize(new { language }));
         var summaryProvider = _provider with
         {
             Id = "summary",
@@ -69,7 +72,9 @@ public sealed partial class ScrollRecoveryTests
         Assert.Equal(summaryProvider.Id, request.Provider.Id);
         Assert.Equal(expected, request.Provider.MaxTokens);
         Assert.Empty(request.Tools);
-        int input = QwenTokenCounter.Instance.Count(Assert.Single(request.History));
+        Assert.Equal([Role.System, Role.User], request.History.Select(m => m.Role));
+        Assert.Contains(language == "zh" ? "使用中文" : "in English", request.History[0].Text);
+        int input = request.History.Sum(m => QwenTokenCounter.Instance.Count(m));
         Assert.True(input + expected + Math.Clamp(contextSize / 50, 32, 1024) <= contextSize);
         Assert.Equal(configured, _store.Providers().Single(p => p.Id == summaryProvider.Id).MaxTokens);
     }

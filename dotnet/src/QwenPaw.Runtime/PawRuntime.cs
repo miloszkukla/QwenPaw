@@ -406,13 +406,14 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 if (scroll == null)
                     return ConversationContext.Recent(_store.Scan(chat.Id, newestFirst: true), agent.Instructions, context,
                         activeProvider.ContextSize * 3, ct);
-                var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
+                var prompt = string.Join("\n\n", agent.Instructions, context, scroll.ModelGuidance);
                 var window = await scroll.PrepareAsync(activeProvider, prompt, definitions,
                     (input, stop) =>
                     {
                         run.Update(s => s with { Status = "Updating continuation summary…" });
                         var summary = SummaryProvider(settings, activeProvider);
-                        return GenerateTextAsync(summary, input, stop, cost => Usage(cost, summary, "scroll"), agent.Id);
+                        return GenerateTextAsync(summary, input, stop, cost => Usage(cost, summary, "scroll"), agent.Id,
+                            instructions: scroll.SummaryInstructions);
                     }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
                 run.Update(s => s with { Status = window.Evicted > 0
                     ? $"Scroll archived {window.Evicted} messages" : "Waiting for model…" });

@@ -76,7 +76,7 @@ public sealed partial class PawRuntime
         var manager = new ScrollContextManager(_store, chat, settings);
         var workspace = _workspace(agent);
         var context = BoundWorkspace(await workspace.BuildContextAsync("", cancellationToken).ConfigureAwait(false), provider);
-        var prompt = string.Join("\n\n", agent.Instructions, context, ScrollContextManager.Guidance);
+        var prompt = string.Join("\n\n", agent.Instructions, context, manager.ModelGuidance);
         return await manager.PrepareAsync(provider, prompt, [.. workspace.Tools, RecallHistory.Definition],
             (input, ct) =>
             {
@@ -90,7 +90,7 @@ public sealed partial class PawRuntime
                     {
                         UsageSlices = [new(summary.Id, summary.Model, "scroll", usage, now)]
                     });
-                }, agent.Id);
+                }, agent.Id, instructions: manager.SummaryInstructions);
             }, force: true, focus: focus,
             cancellationToken: cancellationToken).ConfigureAwait(false);
     }

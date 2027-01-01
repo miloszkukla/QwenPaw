@@ -263,7 +263,9 @@ public sealed class RuntimeTests : IAsyncDisposable
             Assert.Equal("secondary", request.Provider.Id);
             Assert.Empty(request.Tools);
             Assert.Null(request.Fallback);
-            Assert.Single(request.History);
+            Assert.Equal([Role.System, Role.User], request.History.Select(m => m.Role));
+            Assert.Contains("in English", request.History[0].Text);
+            Assert.Contains("red box", request.History[1].Text);
         });
         Assert.Single(_store.Chats("main"));
         Assert.Equal(4, _store.History(_chat.Id).Count);
