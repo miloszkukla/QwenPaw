@@ -10,6 +10,8 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <Using Include="Xunit" />
+    <None Include="../../../tests/fixtures/portability/**/*" Link="fixtures/portability/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <ProjectReference Include="../../src/QwenPaw.Desktop/QwenPaw.Desktop.csproj" />
     <ProjectReference Include="../../src/QwenPaw.Hub/QwenPaw.Hub.csproj" />
   </ItemGroup>

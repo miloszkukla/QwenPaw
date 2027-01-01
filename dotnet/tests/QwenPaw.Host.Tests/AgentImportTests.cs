@@ -9,7 +9,7 @@ public sealed partial class HostTests
 {
     private static AgentSource MiniSource(ImportProvider provider)
     {
-        var root = Path.GetFullPath("../../../../../../tests/fixtures/portability", AppContext.BaseDirectory);
+        var root = Path.Combine(AppContext.BaseDirectory, "fixtures", "portability");
         return provider == ImportProvider.Codex ? new(provider, Path.Combine(root, "codex-mini")) :
             new(provider, Path.Combine(root, "qoder-mini"), Path.Combine(root, "qoder-user-data-mini"));
     }

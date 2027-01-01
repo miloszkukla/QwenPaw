@@ -35,7 +35,7 @@ public sealed partial class WindowTests
             Assert.True(source.IsVisible);
             var folder = Assert.Single(source.GetVisualDescendants().OfType<TextBox>(),
                 t => AutomationProperties.GetName(t) == "Source folder");
-            folder.Text = Path.GetFullPath("../../../../../../tests/fixtures/portability/codex-mini", AppContext.BaseDirectory);
+            folder.Text = Path.Combine(AppContext.BaseDirectory, "fixtures", "portability", "codex-mini");
             await ClickAsync(source, "Preview");
             var review = await DialogAsync("Review Codex import");
             await ClickAsync(review, "Import selected");

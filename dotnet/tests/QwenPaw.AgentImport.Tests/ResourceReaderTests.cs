@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace QwenPaw.AgentImport.Tests;
@@ -14,8 +13,8 @@ public sealed class ResourceReaderTests
         return scan;
     }
 
-    private static string Example(string provider, [CallerFilePath] string file = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, "../../../tests/fixtures/portability", provider));
+    private static string Example(string provider) =>
+        Path.Combine(AppContext.BaseDirectory, "fixtures", "portability", provider);
 
     private sealed class Fixture : IDisposable
     {

@@ -48,7 +48,7 @@ public sealed class AgentImporterTests : IDisposable
     public void TrackedMiniaturesProduceArchivedChatsAndInertDrafts(ImportProvider provider,
         string name, int mcp, int schedules)
     {
-        var root = Path.GetFullPath("../../../../../../tests/fixtures/portability", AppContext.BaseDirectory);
+        var root = Path.Combine(AppContext.BaseDirectory, "fixtures", "portability");
         var source = new AgentSource(provider, Path.Combine(root, name.ToLowerInvariant() + "-mini"),
             provider == ImportProvider.Qoder ? Path.Combine(root, "qoder-user-data-mini") : null);
         var preview = _importer.Preview(source, "one", Token);
