@@ -21,9 +21,11 @@ public partial class ChatPage : UserControl
     {
         InitializeComponent();
         Input.AddHandler(KeyDownEvent, ComposerKey, RoutingStrategies.Tunnel);
+        InitializeHistory();
         Transcript.AddHandler(ScrollViewer.ScrollChangedEvent, Reading, RoutingStrategies.Bubble);
         DataContextChanged += (_, _) =>
         {
+            ResetHistory();
             if (_model != null) _model.PropertyChanged -= Changed;
             _model = DataContext as ShellModel;
             if (_model != null) _model.PropertyChanged += Changed;
@@ -42,6 +44,8 @@ public partial class ChatPage : UserControl
     private void Changed(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ShellModel.Welcome)) ArrangeComposer();
+        if (_history != null && (_model?.InChat != true || !_history.Matches(_model.Chat) ||
+            _model.Chat?.AgentId != _model.Agent.Id)) ResetHistory();
     }
 
     private void ArrangeComposer()
@@ -53,7 +57,14 @@ public partial class ChatPage : UserControl
 
     private void ComposerKey(object? sender, KeyEventArgs e)
     {
-        if (_model == null || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None) return;
+        if (_model == null || e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Enter or Key.Up or Key.Down)) return;
+        var presenter = ComposerPresenter;
+        if (!string.IsNullOrEmpty(presenter?.PreeditText)) return;
+        if (e.Key != Key.Enter)
+        {
+            if (presenter != null) CheckHistoryKey(e, presenter);
+            return;
+        }
         e.Handled = true;
         if (_model.CanSend) _model.SendCommand.Execute(null);
     }
