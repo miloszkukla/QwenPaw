@@ -44,7 +44,7 @@ public sealed partial class EvictionIndex
         }
     }
 
-    internal bool Covers(long through)
+    public bool Covers(long through)
     {
         if (Tiers == null || through < 0 || through == long.MaxValue) return false;
         long last = 0;

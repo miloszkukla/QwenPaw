@@ -21,7 +21,7 @@ public sealed record ScrollOptions(
         store.SetSetting("scroll-options:" + agentId, JsonSerializer.Serialize(this));
     }
 
-    internal void Validate()
+    public void Validate()
     {
         if (!double.IsFinite(TriggerRatio) || TriggerRatio is <= 0 or > .95 ||
             !double.IsFinite(ReserveRatio) || ReserveRatio is < 0 or > .95 || ReserveRatio >= TriggerRatio)

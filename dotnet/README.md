@@ -227,6 +227,12 @@ qwenpaw models parameters ollama '{"temperature":0.6,"top_p":0.9,"top_k":20,"max
 qwenpaw models parameters ollama '{"top_k":null}'
 ```
 
+### Check a profile
+
+Use **Settings → Local profile → Run local checks** or `qwenpaw doctor [--chat CHAT_ID] [--json]`. Add `--profile PATH` and `--agent ID` to check a different profile or agent. The CLI inspects a profile without starting the host, creating directories or repairing data. It returns exit code 1 for errors. Warnings and skipped checks appear separately. A database with active writes can require a temporary private snapshot.
+
+The [local checks](src/QwenPaw.Diagnostics/README.md) include storage, model settings, workspace, skills, schedules, connections and Scroll recovery. They never sign in or request a live model response. Use **Test model** separately to verify an actual provider.
+
 ### Test a model
 
 Open **Models → Test model** for the selected provider. A short text request checks basic availability. Optional probes check the exact arguments of a synthetic tool call, the color of a small image, and a requested JSON object. These checks use the configured account and can consume its allowance. Codex uses the current CLI login. Checks have no chat history, workspace access, external tools or fallback provider. The result shows first output, elapsed time and reported token counts without creating conversations or saving raw responses.

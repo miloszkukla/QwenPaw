@@ -56,6 +56,16 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             var list = args.ToList();
             var profile = Option(list, "--profile");
             var agent = Option(list, "--agent");
+            if (list is ["doctor", ..])
+            {
+                var chat = Option(list, "--chat");
+                var json = Flag(list, "--json");
+                if (list.Count != 1) throw new ArgumentException("Use doctor [--chat <id>] [--json].");
+                var report = await Diagnostics.PawDoctor.InspectAsync(profile ?? PawHost.DefaultRoot, agent, chat, stop.Token);
+                if (json) Json(report);
+                else Print(report.Format());
+                return report.Healthy ? 0 : 1;
+            }
             if (list is ["profile", .. var transfer])
             {
                 Transfer(transfer.ToArray(), profile ?? PawHost.DefaultRoot, stop.Token);
@@ -89,7 +99,6 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         switch (args)
         {
             case ["init"]:
-            case ["doctor"]:
                 Json(new { profile = host.Root, agent = Agent, workspace = host.Workspace(agentId).Root,
                     providers = Store.Providers().Select(p => new { p.Id, p.Model, keyConfigured = p.KeyVariable == null
                         ? (bool?)null : !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(p.KeyVariable)) }),
@@ -276,7 +285,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
 
         qwenpaw [--profile <directory>] [--agent <id>] <command>
 
-        init | doctor                                  Show profile and model readiness
+        init                                           Initialize a profile and show configuration
+        doctor [--chat <id>] [--json]                  Read-only local checks, including Scroll and model settings
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
         chat [--openui]                       Allow interactive answer blocks. The CLI shows their source.
         chrome export <new-directory>         Write the companion extension and host manifest next to each other.

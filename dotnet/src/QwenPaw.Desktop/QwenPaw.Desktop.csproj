@@ -9,6 +9,7 @@
     <ProjectReference Include="../QwenPaw.Chrome/QwenPaw.Chrome.csproj" />
     <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />
     <ProjectReference Include="../QwenPaw.ComputerUse/QwenPaw.ComputerUse.csproj" />
+    <ProjectReference Include="../QwenPaw.Diagnostics/QwenPaw.Diagnostics.csproj" />
     <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />
     <ProjectReference Include="../QwenPaw.Pet/QwenPaw.Pet.csproj" />
     <ProjectReference Include="../QwenPaw.Portability/QwenPaw.Portability.csproj" />

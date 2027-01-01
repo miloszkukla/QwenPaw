@@ -23,7 +23,7 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
     public string Describe() =>
         $"[archived task state{(Stale ? " · stale" : "")}] Covered seq {Lo}-{Hi}\n{Markdown}";
 
-    internal static string? CheckStructure(string markdown, ITokenCounter counter)
+    public static string? CheckStructure(string markdown, ITokenCounter counter)
     {
         if (string.IsNullOrWhiteSpace(markdown) || markdown.Length > 32_000 || counter.Count(markdown) > 4000)
             return "Return a nonempty summary no longer than 4000 tokens.";

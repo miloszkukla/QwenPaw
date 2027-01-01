@@ -89,6 +89,10 @@ public sealed partial class WorkspaceService
             throw new ArgumentException("Choose a skill name with letters, digits, underscores or hyphens.");
     }
 
+    public static string DecodeDocument(byte[] data) => WorkspaceText.Decode(data).Content;
+
+    public static void ValidateSkill(string name, string markdown) => _ = ParseCustomSkill(name, markdown);
+
     private static SkillSource ParseCustomSkill(string name, string markdown)
     {
         CheckSkillName(name);

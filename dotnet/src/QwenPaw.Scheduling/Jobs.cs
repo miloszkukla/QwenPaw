@@ -4,7 +4,7 @@ namespace QwenPaw.Scheduling;
 public sealed record ScheduledJob(string Id, JobSchedule Schedule, string Payload, bool Enabled = true,
     int TimeoutSeconds = 120, int MisfireGraceSeconds = 600)
 {
-    internal void Validate()
+    public void Validate()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Id);
         ArgumentNullException.ThrowIfNull(Schedule);

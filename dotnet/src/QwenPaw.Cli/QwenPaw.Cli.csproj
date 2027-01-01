@@ -7,6 +7,7 @@
     <ProjectReference Include="../QwenPaw.Acp/QwenPaw.Acp.csproj" />
     <ProjectReference Include="../QwenPaw.Chrome/QwenPaw.Chrome.csproj" />
     <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />
+    <ProjectReference Include="../QwenPaw.Diagnostics/QwenPaw.Diagnostics.csproj" />
     <ProjectReference Include="../QwenPaw.Portability/QwenPaw.Portability.csproj" />
     <ProjectReference Include="../QwenPaw.Host/QwenPaw.Host.csproj" />
     <ProjectReference Include="../QwenPaw.Hub/QwenPaw.Hub.csproj" />
