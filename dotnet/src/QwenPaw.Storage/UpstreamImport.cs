@@ -4,10 +4,22 @@ using QwenPaw.Core;
 
 namespace QwenPaw.Storage;
 
-public sealed record ImportResult(int Chats, int Messages, int Skipped);
+public sealed record ImportResult(int Chats, int Messages, int Skipped)
+{
+    public int ClearedMessages { get; init; }
+    public int ReplacedMessages { get; init; }
+    public int SuppressedLegacyGenerations { get; init; }
+}
 
 public sealed partial class PawStore
 {
+    private sealed class ImportOmissions
+    {
+        internal int Cleared;
+        internal int Replaced;
+        internal HashSet<string> Generations { get; } = new(StringComparer.Ordinal);
+    }
+
     /// <summary>Import a QwenPaw agent workspace into an existing native agent. Existing chats are never merged.</summary>
     public ImportResult ImportUpstream(string workspacePath, string agentId)
     {
@@ -35,6 +47,16 @@ public sealed partial class PawStore
             if (ById<AgentProfile>(db, "agents", agentId) is null)
                 throw new KeyNotFoundException("Select an existing agent before importing.");
             int imported = 0, messages = 0, skipped = 0;
+            var omitted = new ImportOmissions();
+            // Generation-qualified IDs are internal to Scroll. They cannot establish
+            // another conversation or tell us which generation is currently active.
+            var resetSessions = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var session in sessions.Keys)
+            {
+                if (counts.ContainsKey(session) || LegacyGenerationOwner(session) is not { } owner) continue;
+                resetSessions.Add(owner);
+                omitted.Generations.Add(session);
+            }
             foreach (var chat in chats)
             {
                 if (ById<ChatSpec>(db, "chats", chat.Id) is { } existing &&
@@ -55,12 +77,17 @@ public sealed partial class PawStore
                 var path = Path.Combine(transcripts, chat.StorageId + ".db");
                 RejectLink(path);
                 if (File.Exists(path))
-                    messages += ImportTranscript(db, chat, path);
-                else if (legacy is not null && sessions.ContainsKey(chat.SessionId))
+                    messages += ImportTranscript(db, chat, path, omitted);
+                else if (legacy is not null && (sessions.ContainsKey(chat.SessionId) || resetSessions.Contains(chat.SessionId)))
                 {
                     if (counts[chat.SessionId] != 1)
                         throw new InvalidDataException("Legacy history cannot distinguish two owners of the same session.");
-                    messages += ImportLegacy(db, chat, legacy.Db);
+                    if (sessions.ContainsKey(chat.SessionId)) omitted.Generations.Add(chat.SessionId);
+                    bool reset = resetSessions.Contains(chat.SessionId);
+                    if (files.TryGetValue(chat.Id, out var saved))
+                        messages += ImportSession(db, chat, saved, legacy.Db, reset, omitted.Generations);
+                    else if (!reset && omitted.Generations.Remove(chat.SessionId))
+                        messages += ImportLegacy(db, chat, legacy.Db);
                 }
                 else if (files.TryGetValue(chat.Id, out var file))
                     messages += ImportSession(db, chat, file);
@@ -70,8 +97,13 @@ public sealed partial class PawStore
             // synthesize a registry entry when no current conversation owns it.
             foreach (var (session, dates) in sessions)
             {
-                if (counts.ContainsKey(session))
+                if (counts.ContainsKey(session) || LegacyGenerationOwner(session) != null)
                     continue;
+                if (resetSessions.Contains(session))
+                {
+                    omitted.Generations.Add(session);
+                    continue;
+                }
                 if (db.Scalar("SELECT 1 FROM chats WHERE agent_id = $1 AND session_id = $2 LIMIT 1",
                     agentId, session) is not null)
                 {
@@ -88,8 +120,24 @@ public sealed partial class PawStore
                 messages += ImportLegacy(db, chat, legacy!.Db);
                 imported++;
             }
-            return new ImportResult(imported, messages, skipped);
+            return new ImportResult(imported, messages, skipped)
+            {
+                ClearedMessages = omitted.Cleared,
+                ReplacedMessages = omitted.Replaced,
+                SuppressedLegacyGenerations = omitted.Generations.Count
+            };
         });
+    }
+
+    private const string GenerationSeparator = "\u001fcontext:";
+
+    private static string? LegacyGenerationOwner(string session)
+    {
+        int split = session.LastIndexOf(GenerationSeparator, StringComparison.Ordinal);
+        if (split <= 0) return null;
+        var generation = session.AsSpan(split + GenerationSeparator.Length);
+        return generation.Length > 0 && generation[0] != '0' && !generation.ContainsAnyExceptInRange('0', '9')
+            ? session[..split] : null;
     }
 
     private static (string Session, string User, string Channel) Identity(ChatSpec chat) =>

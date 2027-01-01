@@ -6,7 +6,7 @@ namespace QwenPaw.Storage;
 
 public sealed partial class PawStore
 {
-    private static int ImportTranscript(Database db, ChatSpec chat, string path)
+    private static int ImportTranscript(Database db, ChatSpec chat, string path, ImportOmissions omitted)
     {
         using var snapshot = new SourceDatabase(path);
         var source = snapshot.Db;
@@ -20,6 +20,7 @@ public sealed partial class PawStore
         if (owners.Length != 1 || owners[0].Key != Identity(chat) || owners[0].Storage != chat.StorageId)
             throw new InvalidDataException("The selected registry and transcript owners do not match.");
 
+        var ranges = TranscriptRanges(source, chat.SessionId);
         var runs = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var turn in source.Query("""
             SELECT t.turn_id, t.status, t.created_at, t.finished_at, u.usage_json
@@ -34,6 +35,7 @@ public sealed partial class PawStore
             Usage = row.IsDBNull(4) ? null : row.GetString(4)
         }, chat.SessionId))
         {
+            if (ranges[turn.Id].Hidden) continue;
             var id = Guid.NewGuid().ToString("N");
             runs.Add(turn.Id, id);
             var state = turn.State switch
@@ -59,19 +61,35 @@ public sealed partial class PawStore
 
         var count = 0;
         foreach (var message in source.Query("""
-            SELECT m.message_id, m.role, m.created_at, m.turn_id, m.payload_json
+            SELECT m.message_id, m.role, m.created_at, m.turn_id, m.ordinal, m.superseded_at, m.payload_json
             FROM transcript_message_payloads m JOIN transcript_turns t USING (session_id, turn_id)
-            WHERE m.session_id = $1 AND m.superseded_at IS NULL
+            WHERE m.session_id = $1
             ORDER BY t.turn_seq, m.ordinal
-            """, row => new
+            """, row =>
         {
-            Id = row.GetString(0),
-            Role = row.GetString(1),
-            Created = row.GetString(2),
-            Turn = row.GetString(3),
-            Payload = row.GetString(4)
+            var turn = row.GetString(3);
+            var range = ranges[turn];
+            if (range.Cleared)
+            {
+                omitted.Cleared++;
+                return null;
+            }
+            if (!row.IsDBNull(5) || row.GetInt64(4) >= range.ReplacedFrom)
+            {
+                omitted.Replaced++;
+                return null;
+            }
+            return new
+            {
+                Id = row.GetString(0),
+                Role = row.GetString(1),
+                Created = row.GetString(2),
+                Turn = turn,
+                Payload = row.GetString(6)
+            };
         }, chat.SessionId))
         {
+            if (message == null) continue;
             using var envelope = JsonDocument.Parse(message.Payload);
             var payload = envelope.RootElement;
             if (message.Role == "system" || Field(payload, "type") == "progress")

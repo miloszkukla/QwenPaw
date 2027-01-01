@@ -106,7 +106,7 @@ public sealed class ImportTests : IDisposable
         var files = Directory.GetFiles(_source, "*", SearchOption.AllDirectories)
             .ToDictionary(file => file, File.ReadAllBytes);
         Assert.Contains(files.Keys, file => file.EndsWith("-wal"));
-        Assert.Equal(new ImportResult(1, 6, 0), _store.ImportUpstream(_source, "native"));
+        Assert.Equal(new ImportResult(1, 6, 0) { ReplacedMessages = 1 }, _store.ImportUpstream(_source, "native"));
         var chat = Assert.Single(_store.Chats("native", true));
         Assert.True(chat.Archived);
         Assert.True(chat.Pinned);

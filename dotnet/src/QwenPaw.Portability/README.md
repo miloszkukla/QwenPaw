@@ -58,6 +58,10 @@ Preview accepts an upstream directory containing `config.json` and `workspaces`,
 
 Preview and migration report `KanbanCards`, `Missions`, `CreatorProjects` and `ScrollSettings`. Mission chats count toward the owning agent’s chat total. New profiles start with no persona document selection, automatic memory or onboarding. Review the imported documents before selecting any for model context.
 
+For each agent, review `ClearedMessages`, `ReplacedMessages` and `SuppressedLegacyGenerations`. The [conversation importer](../QwenPaw.Storage/README.md#transfer) follows the latest context reset. The preview counts omitted data without printing its contents. A chat cleared after its last turn opens empty even if an old Scroll database or JSON file has earlier messages. The final report totals the same counters across all agents.
+
+If you migrated with an earlier version, generate a fresh preview and choose an empty destination. A repeated chat import skips chats already in the destination. It cannot remove messages copied by an older version.
+
 ### Try a migrated chat with Codex
 
 The following optional example uses the portable CLI and the current Codex login. Replace `solo` and `reading` with the imported agent and chat IDs. Only use this with history you are willing to share with that account. The selected model can receive retained messages, summaries and recalled content. The native profile path isolates chat storage. Codex still uses its existing sign-in and allowance.

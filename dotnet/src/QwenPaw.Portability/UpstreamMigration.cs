@@ -44,7 +44,10 @@ public static partial class UpstreamMigration
             KanbanCards = plan.KanbanCards,
             Missions = plan.Missions,
             CreatorProjects = plan.CreatorProjects,
-            ScrollSettings = plan.ScrollSettings
+            ScrollSettings = plan.ScrollSettings,
+            ClearedMessages = agents.Sum(a => a.ClearedMessages),
+            ReplacedMessages = agents.Sum(a => a.ReplacedMessages),
+            SuppressedLegacyGenerations = agents.Sum(a => a.SuppressedLegacyGenerations)
         };
     }
 
@@ -64,7 +67,12 @@ public static partial class UpstreamMigration
         var histories = CollectHistories(root, snapshot, source, token);
         var captured = snapshot.Capture(stage.Scratch, token);
         var scroll = ReadScrollSettings(stage.Scratch, source, histories, warnings, token);
-        var fingerprint = Transfer.Hash(histories.Values.Any(h => h.Request.Config != null)
+        // A preview produced by an older reader can include cleared or superseded messages.
+        bool conversations = histories.Values.Any(h => h.Present) ||
+            source.Agents.Any(a => File.Exists(Path.Combine(stage.Scratch, a.Relative, "chats.json")));
+        var fingerprint = Transfer.Hash(conversations
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 4, source, captured, scroll, histories })
+            : histories.Values.Any(h => h.Request.Config != null)
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 3, source, captured, scroll, histories })
             : scroll.Count == 0
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured })
@@ -179,11 +187,10 @@ public static partial class UpstreamMigration
             }
         }
         var jobs = heartbeats + ImportJobs(root, agent.Id, scheduler, warnings, included, token);
-        int chats = 0, messages = 0;
+        var result = new ImportResult(0, 0, 0);
         if (File.Exists(Path.Combine(root, "chats.json")) || history.Present)
         {
             ResolveChatIds(root, agent.Id, store, warnings);
-            ImportResult result;
             try { result = store.ImportUpstream(root, agent.Id); }
             catch (Exception ex) when (history.Present && history.Request.File != DefaultHistory &&
                 ex is InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
@@ -191,8 +198,6 @@ public static partial class UpstreamMigration
                 throw new InvalidDataException($"Agent {agent.Id} could not import conversations using {history.Request.File}. " +
                     "Check the selected Scroll database, chat registry and transcripts.", ex);
             }
-            chats = result.Chats;
-            messages = result.Messages;
             if (history.Present) included.Add(history.Request.File);
             if (history.Wal) included.Add(history.Request.File + "-wal");
             foreach (var file in new[] { "chats.json", "transcript_catalog.db" })
@@ -200,9 +205,20 @@ public static partial class UpstreamMigration
             if (Directory.Exists(Path.Combine(root, "transcripts"))) included.Add("transcripts/");
             if (Directory.Exists(Path.Combine(root, "sessions"))) included.Add("sessions/");
             if (result.Skipped > 0) warnings.Add($"Skipped {result.Skipped} duplicate conversations for {agent.Id}.");
+            if (result.ClearedMessages > 0)
+                warnings.Add($"Agent {agent.Id} omitted {result.ClearedMessages} messages through the last context reset.");
+            if (result.ReplacedMessages > 0)
+                warnings.Add($"Agent {agent.Id} omitted {result.ReplacedMessages} messages from superseded or unsuccessful replacements.");
+            if (result.SuppressedLegacyGenerations > 0)
+                warnings.Add($"Agent {agent.Id} omitted {result.SuppressedLegacyGenerations} older or unverified Scroll generations.");
         }
-        return new MigrationAgent(agent.Id, name, documents, skills, jobs, chats, messages,
-            included.Order(StringComparer.Ordinal).ToArray());
+        return new MigrationAgent(agent.Id, name, documents, skills, jobs, result.Chats, result.Messages,
+            included.Order(StringComparer.Ordinal).ToArray())
+        {
+            ClearedMessages = result.ClearedMessages,
+            ReplacedMessages = result.ReplacedMessages,
+            SuppressedLegacyGenerations = result.SuppressedLegacyGenerations
+        };
     }
 
     private static JsonDocument Document(string path)

@@ -71,7 +71,8 @@ public sealed partial class PawStore
         }
     }
 
-    private static int ImportSession(Database db, ChatSpec chat, string path)
+    private static int ImportSession(Database db, ChatSpec chat, string path, Database? history = null,
+        bool reset = false, HashSet<string>? omitted = null)
     {
         using var file = File.OpenRead(path);
         if (file.Length > 64 * 1024 * 1024)
@@ -80,6 +81,14 @@ public sealed partial class PawStore
         var root = json.RootElement;
         var agent = root.TryGetProperty("agent", out var nested) && nested.ValueKind == JsonValueKind.Object
             ? nested : root;
+        if (history is { } source && omitted != null)
+        {
+            var selected = ActiveHistorySession(root, agent, chat) ?? (reset ? null : chat.SessionId);
+            if (selected != null && omitted.Remove(selected))
+                return ImportLegacy(db, chat, source, selected);
+            // When the saved generation has no history rows, only the saved live
+            // context is authoritative. Never fall back to a different generation.
+        }
         JsonElement messages = default;
         if (agent.TryGetProperty("state", out var state) && state.ValueKind == JsonValueKind.Object)
             state.TryGetProperty("context", out messages);
@@ -112,6 +121,28 @@ public sealed partial class PawStore
             }
         }
         return count;
+    }
+
+    private static string? ActiveHistorySession(JsonElement root, JsonElement agent, ChatSpec chat)
+    {
+        string? selected = null;
+        if (root.TryGetProperty("_context_generation", out var value))
+        {
+            if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out long generation) || generation < 0)
+                throw new InvalidDataException("Invalid legacy context generation.");
+            selected = generation == 0 ? chat.SessionId :
+                chat.SessionId + GenerationSeparator + generation.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        if (agent.TryGetProperty("scroll", out var scroll) && scroll.ValueKind == JsonValueKind.Object &&
+            scroll.TryGetProperty("index", out var index) && Field(index, "session_id") is { } indexed)
+        {
+            if (indexed != chat.SessionId && LegacyGenerationOwner(indexed) != chat.SessionId ||
+                selected != null && selected != indexed ||
+                Field(index, "agent_id") is { Length: > 0 } owner && owner != chat.AgentId)
+                throw new InvalidDataException("The legacy Scroll index does not match the saved conversation.");
+            selected = indexed;
+        }
+        return selected;
     }
 
     private static IEnumerable<ChatMessage> DecodeSessionMessage(JsonElement message)

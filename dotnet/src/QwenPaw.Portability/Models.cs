@@ -20,6 +20,9 @@ public sealed record MigrationAgent(string Id, string Name, int Documents, int S
     int Chats, int Messages, IReadOnlyList<string> Files)
 {
     public MigrationScroll? Scroll { get; init; }
+    public int ClearedMessages { get; init; }
+    public int ReplacedMessages { get; init; }
+    public int SuppressedLegacyGenerations { get; init; }
 }
 
 public sealed record MigrationPlan(string Fingerprint, IReadOnlyList<MigrationAgent> Agents,
@@ -38,6 +41,9 @@ public sealed record MigrationReport(int Agents, int Documents, int Skills, int 
     public int Missions { get; init; }
     public int CreatorProjects { get; init; }
     public int ScrollSettings { get; init; }
+    public int ClearedMessages { get; init; }
+    public int ReplacedMessages { get; init; }
+    public int SuppressedLegacyGenerations { get; init; }
 }
 
 internal sealed record Member(string Path, long Length, string Sha256);

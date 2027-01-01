@@ -39,7 +39,7 @@ public sealed partial class PawStore
             Last: Timestamp(row[2] as string, now)), agentId).ToDictionary(row => row.Id, row => (row.First, row.Last));
     }
 
-    private static int ImportLegacy(Database db, ChatSpec chat, Database source)
+    private static int ImportLegacy(Database db, ChatSpec chat, Database source, string? historySession = null)
     {
         // Earlier versions stored only scalar tool fields. Current Scroll also
         // records all parallel calls in blocks, while scalars describe the last.
@@ -68,7 +68,7 @@ public sealed partial class PawStore
                 Headline = Text(11),
                 Metadata = Text(12)
             };
-        }, chat.AgentId, chat.SessionId))
+        }, chat.AgentId, historySession ?? chat.SessionId))
         {
             var role = row.Kind == "tool_result" || row.Role == "tool" ? Role.Tool :
                 row.Role == "user" ? Role.User : Role.Assistant;
