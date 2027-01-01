@@ -37,4 +37,5 @@
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Exported" xml:space="preserve"><value>Conversation exported.</value></data>
   <data name="Copied" xml:space="preserve"><value>Copied to clipboard.</value></data>
+  <data name="OriginalLocalReply" xml:space="preserve"><value>Original local model reply</value></data>
 </root>

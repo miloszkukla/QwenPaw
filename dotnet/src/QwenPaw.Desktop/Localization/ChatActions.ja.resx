@@ -37,4 +37,5 @@
   <data name="Delete" xml:space="preserve"><value>削除</value></data>
   <data name="Exported" xml:space="preserve"><value>チャットをエクスポートしました。</value></data>
   <data name="Copied" xml:space="preserve"><value>クリップボードにコピーしました。</value></data>
+  <data name="OriginalLocalReply" xml:space="preserve"><value>ローカルモデルの元の応答</value></data>
 </root>

@@ -37,4 +37,5 @@
   <data name="Delete" xml:space="preserve"><value>Xóa</value></data>
   <data name="Exported" xml:space="preserve"><value>Đã xuất cuộc trò chuyện.</value></data>
   <data name="Copied" xml:space="preserve"><value>Đã sao chép vào bảng nhớ tạm.</value></data>
+  <data name="OriginalLocalReply" xml:space="preserve"><value>Phản hồi gốc của mô hình cục bộ</value></data>
 </root>

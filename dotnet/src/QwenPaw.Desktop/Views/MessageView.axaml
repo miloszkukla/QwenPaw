@@ -28,6 +28,10 @@
                 </Expander>
                 <views:MessageMarkdown Source="{Binding Markdown}" AllowInteractive="{Binding Shell.CanRenderAnswers}" HorizontalContentAlignment="Stretch"
                                        IsVisible="{Binding HasMarkdown}" />
+                <Expander Header="{DynamicResource Loc.ChatActions.OriginalLocalReply}" IsVisible="{Binding HasOriginalReply}"
+                          AutomationProperties.AutomationId="OriginalLocalReply" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <SelectableTextBlock Classes="code" Text="{Binding OriginalReply}" />
+                </Expander>
                 <SelectableTextBlock Text="{Binding PartialText}" TextWrapping="Wrap" FontSize="{DynamicResource ChatSize}"
                                      LineHeight="24" IsVisible="{Binding Raw.IsPartial}" />
                 <Expander Header="{DynamicResource Loc.Chat.ToolRequest}" IsVisible="{Binding HasCalls}" HorizontalAlignment="Stretch"

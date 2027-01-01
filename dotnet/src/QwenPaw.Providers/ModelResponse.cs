@@ -8,7 +8,7 @@ using QwenPaw.Core;
 namespace QwenPaw.Providers;
 
 /// <summary>One isolated accumulator per attempt, discarded on any transport or protocol failure.</summary>
-internal sealed partial class ModelResponse(ProviderKind protocol)
+internal sealed partial class ModelResponse(ProviderKind protocol, bool budgetedReasoning)
 {
     private readonly StringBuilder _text = new();
     private readonly StringBuilder _reasoning = new();
@@ -72,8 +72,9 @@ internal sealed partial class ModelResponse(ProviderKind protocol)
                     }
                     if (string.IsNullOrWhiteSpace(item.Data))
                         continue;
+                    var pending = _prefix?.Length;
                     Accept(JsonElement.Parse(item.Data), item.EventType);
-                    if (_deltas.Count > 0 || _calls.Count > 0)
+                    if (_deltas.Count > 0 || _calls.Count > 0 || _prefix?.Length != pending)
                         timeout.CancelAfter(idleLimit);
                     while (_deltas.TryDequeue(out var delta))
                         yield return delta;
@@ -83,6 +84,8 @@ internal sealed partial class ModelResponse(ProviderKind protocol)
             }
         }
 
+        if (_finished && _prefix is { Length: > 0 })
+            Append(_prefix);
         while (_deltas.TryDequeue(out var delta))
             yield return delta;
         token.ThrowIfCancellationRequested();
@@ -161,7 +164,7 @@ internal sealed partial class ModelResponse(ProviderKind protocol)
         if (calls.Select(c => c.Id).Distinct(StringComparer.Ordinal).Count() != calls.Length)
             throw new ProviderException("The model returned duplicate tool call IDs.");
         return new(Role.Assistant, _text.ToString(), calls.Length == 0 ? null : calls,
-            Reasoning: _reasoning.Length == 0 ? null : _reasoning.ToString());
+            Reasoning: _reasoning.Length == 0 ? null : _reasoning.ToString()) { LocalAnswerPrefix = _localAnswerPrefix };
     }
 
     private sealed class PendingCall

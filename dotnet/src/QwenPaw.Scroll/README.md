@@ -22,6 +22,8 @@ Automatic and manual summaries use the conversation’s selected model and reaso
 
 An attachment-only turn contributes its file name and media type to the summary evidence and structured search. Neither operation reads binary content as text. Use an exact tool replay to recover available tool attachments.
 
+The Scroll prompt asks the model to use the summary and live turns before searching, to honor requests for no tool calls, and to omit retrieval labels for exact output formats. These are instructions to the model. To enforce a turn without tools, choose **Chat only** or pass `--no-tools`. That mode sends recent conversation without the Scroll banner or recall tool.
+
 ## Bring over a compacted chat
 
 For trusted Python profiles, use the [reviewed checkpoint migration](../QwenPaw.Portability/README.md#resume-saved-scroll-context). It reconstructs a legacy index from native row addresses. Eligible summaries carry an **imported** label until replaced. Exact recall reads the original imported messages. The complete transcript remains available in either migration mode.

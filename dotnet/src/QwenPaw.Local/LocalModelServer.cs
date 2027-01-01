@@ -289,7 +289,7 @@ public sealed class LocalModelServer : IAsyncDisposable
                 return;
             }
 
-            _credential = new LoopbackCredential(port, key);
+            _credential = new LoopbackCredential(port, key, options.ReasoningBudget.HasValue);
             using var authorized = await _credential.Client.GetAsync(url + "/models", timeout.Token).ConfigureAwait(false);
             if (!authorized.IsSuccessStatusCode)
                 throw new InvalidOperationException("The local model did not accept its session credential.");

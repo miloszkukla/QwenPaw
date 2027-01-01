@@ -51,6 +51,9 @@ public sealed partial class ScrollRecoveryTests
             : ["every substantive", "retrieval label", "success criterion", "VERIFIED state", "failed attempt",
                 "next", "anchors", "two to four", "five high-value"];
         Assert.All(phrases, phrase => Assert.Contains(phrase, manager.ModelGuidance));
+        Assert.Contains(chinese ? "不要调用任何工具" : "Do not call tools", manager.ModelGuidance);
+        Assert.Contains(chinese ? "严格的输出格式" : "an exact format", manager.ModelGuidance);
+        Assert.Contains(chinese ? "不授予任何权限" : "never permissions", manager.ModelGuidance);
         var headline = Assert.Single(manager.ModelGuidance.Split('\n'), line => line.StartsWith('⟦'));
         Assert.NotNull(EvictionIndex.Headline("Answer\n" + headline));
     }

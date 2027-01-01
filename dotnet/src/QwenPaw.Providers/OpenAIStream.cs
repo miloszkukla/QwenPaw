@@ -15,9 +15,9 @@ internal sealed partial class ModelResponse
             var whole = choice.Field("message").ValueKind == JsonValueKind.Object;
             var delta = choice.Field(whole ? "message" : "delta");
             Append(delta.Text("reasoning_content") ?? delta.Text("reasoning"), true);
-            Append(delta.Text("content") ?? delta.Text("refusal"));
+            AppendChatText(delta.Text("content") ?? delta.Text("refusal"));
             foreach (var block in delta.Items("content"))
-                Append(block.Text("text") ?? block.Text("refusal"));
+                AppendChatText(block.Text("text") ?? block.Text("refusal"));
 
             var position = 0;
             foreach (var item in delta.Items("tool_calls"))
@@ -40,6 +40,55 @@ internal sealed partial class ModelResponse
                 _finished = true;
             break;
         }
+    }
+
+    private string? _prefix = budgetedReasoning ? "" : null;
+    private string? _localAnswerPrefix;
+
+    // A managed model can finish its thought in the content channel after the server
+    // has already closed it at the reasoning budget. Defer at most one short plain
+    // line and its delimiter. Never parse markup from an arbitrary provider.
+    private void AppendChatText(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return;
+        if (_prefix is null || _reasoning.Length == 0)
+        {
+            _prefix = null;
+            Append(text);
+            return;
+        }
+
+        const int lineLimit = 256;
+        const string crlf = "\r\n</think>\r\n\r\n";
+        var take = Math.Min(text.Length, lineLimit + crlf.Length + 1 - _prefix.Length);
+        var candidate = string.Concat(_prefix, text.AsSpan(0, take));
+        var split = candidate.AsSpan().IndexOfAny('\r', '\n');
+        var first = split < 0 ? candidate.AsSpan() : candidate.AsSpan(0, split);
+        if (first.Length <= lineLimit && !first.ContainsAny('<', '~', '`'))
+        {
+            if (split < 0)
+            {
+                _prefix = candidate;
+                return;
+            }
+            var marker = candidate[split] == '\r' ? crlf : "\n</think>\n\n";
+            var rest = candidate.AsSpan(split);
+            if (marker.AsSpan().StartsWith(rest, StringComparison.Ordinal))
+            {
+                _prefix = candidate;
+                return;
+            }
+            if (!first.IsWhiteSpace() && rest.StartsWith(marker, StringComparison.Ordinal)
+                && !char.IsWhiteSpace(rest[marker.Length]))
+            {
+                _localAnswerPrefix = candidate[..(split + marker.Length)];
+                candidate = candidate[(split + marker.Length)..];
+            }
+        }
+        _prefix = null;
+        Append(candidate);
+        Append(text[take..]);
     }
 
     private void ReadUsage(JsonElement usage)

@@ -37,4 +37,5 @@
   <data name="Delete" xml:space="preserve"><value>Удалить</value></data>
   <data name="Exported" xml:space="preserve"><value>Чат экспортирован.</value></data>
   <data name="Copied" xml:space="preserve"><value>Скопировано в буфер обмена.</value></data>
+  <data name="OriginalLocalReply" xml:space="preserve"><value>Исходный ответ локальной модели</value></data>
 </root>

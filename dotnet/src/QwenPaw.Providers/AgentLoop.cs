@@ -37,7 +37,7 @@ public sealed class AgentLoop(HttpClient client, Func<ProviderProfile, HttpClien
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                response = new ModelResponse(endpoint.Protocol);
+                response = new ModelResponse(endpoint.Protocol, LoopbackCredential.HasReasoningBudget(endpoint));
                 var body = RequestBody.Create(endpoint, history, tools.Values, replay);
                 var transport = selectClient?.Invoke(endpoint.Profile) ?? _client;
                 await using var reader = response.StreamAsync(transport, endpoint, body, cancellationToken)

@@ -37,4 +37,5 @@
   <data name="Delete" xml:space="preserve"><value>删除</value></data>
   <data name="Exported" xml:space="preserve"><value>对话已导出。</value></data>
   <data name="Copied" xml:space="preserve"><value>已复制到剪贴板。</value></data>
+  <data name="OriginalLocalReply" xml:space="preserve"><value>本地模型的原始回复</value></data>
 </root>

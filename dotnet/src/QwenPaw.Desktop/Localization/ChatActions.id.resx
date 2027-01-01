@@ -37,4 +37,5 @@
   <data name="Delete" xml:space="preserve"><value>Hapus</value></data>
   <data name="Exported" xml:space="preserve"><value>Chat diekspor.</value></data>
   <data name="Copied" xml:space="preserve"><value>Disalin ke papan klip.</value></data>
+  <data name="OriginalLocalReply" xml:space="preserve"><value>Jawaban asli model lokal</value></data>
 </root>

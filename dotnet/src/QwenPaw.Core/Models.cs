@@ -62,6 +62,11 @@ public sealed record ChatMessage(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ContextTag { get; init; }
 
+    // Managed Flash may repeat its reasoning terminator in the content channel.
+    // Keep the exact prefix separately so the owner can recover the original reply.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LocalAnswerPrefix { get; init; }
+
     // Model-facing user messages can be continuation instructions within an active turn.
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsRequest => IsUserRequest(Role, ContextTag);
