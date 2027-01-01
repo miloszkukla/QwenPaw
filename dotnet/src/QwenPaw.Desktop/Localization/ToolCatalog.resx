@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Workspace" xml:space="preserve"><value>{0}’s workspace</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Persona" xml:space="preserve"><value>Persona</value></data>
+  <data name="Checkpoints" xml:space="preserve"><value>Checkpoints</value></data>
+  <data name="Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Variables" xml:space="preserve"><value>Variables</value></data>
+  <data name="Title" xml:space="preserve"><value>Tools</value></data>
+  <data name="Search" xml:space="preserve"><value>Search tools</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>Files &amp; code</value></data>
+  <data name="GroupWeb" xml:space="preserve"><value>Web &amp; browser</value></data>
+  <data name="GroupAgents" xml:space="preserve"><value>Agent collaboration</value></data>
+  <data name="GroupRuntime" xml:space="preserve"><value>Runtime &amp; automation</value></data>
+  <data name="GroupMedia" xml:space="preserve"><value>Media</value></data>
+  <data name="GroupMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="GroupApps" xml:space="preserve"><value>Apps</value></data>
+  <data name="Heading" xml:space="preserve"><value>Built-in tools for {0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>Changes are saved immediately for this agent. Enable all and Disable all include hidden results. Security rules and approval checks still apply.</value></data>
+  <data name="Hint" xml:space="preserve"><value>Tool ID, description or group</value></data>
+  <data name="EnableAll" xml:space="preserve"><value>Enable all</value></data>
+  <data name="DisableAll" xml:space="preserve"><value>Disable all</value></data>
+  <data name="Summary" xml:space="preserve"><value>{0:N0} of {1:N0} selected · {2:N0} shown</value></data>
+  <data name="Preference" xml:space="preserve"><value>Enable {0} for this agent</value></data>
+  <data name="Empty" xml:space="preserve"><value>No tools match this search.</value></data>
+  <data name="Approval" xml:space="preserve"><value>Approval required</value></data>
+  <data name="ActionChecks" xml:space="preserve"><value>Approval may depend on the action or policy</value></data>
+  <data name="GateReady" xml:space="preserve"><value>Ready</value></data>
+  <data name="GateReadyIfEnabled" xml:space="preserve"><value>Ready when enabled</value></data>
+  <data name="GateToolsOff" xml:space="preserve"><value>Tool access is off for this agent</value></data>
+  <data name="GateSecurity" xml:space="preserve"><value>Blocked by workspace security</value></data>
+  <data name="GateShell" xml:space="preserve"><value>Shell access is off</value></data>
+  <data name="GateScroll" xml:space="preserve"><value>Scroll is off</value></data>
+  <data name="GateHistoryQueries" xml:space="preserve"><value>History queries are off</value></data>
+  <data name="GateRecall" xml:space="preserve"><value>Requires recall_history</value></data>
+  <data name="GateOtherAgent" xml:space="preserve"><value>Requires another agent</value></data>
+  <data name="GateLoopOff" xml:space="preserve"><value>Off in loop settings (Goals and missions)</value></data>
+  <data name="GateIntegrationOff" xml:space="preserve"><value>Integration is off</value></data>
+  <data name="GateConditional" xml:space="preserve"><value>Additional conditions apply at run time</value></data>
+  <data name="GateFileAccess" xml:space="preserve"><value>A required file tool is off</value></data>
+  <data name="Saved" xml:space="preserve"><value>Tool preferences saved.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>These preferences changed elsewhere. Review the latest values and try again.</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>The selected agent changed. Reopen the workspace to continue.</value></data>
+  <data name="Failed" xml:space="preserve"><value>Could not verify the saved preferences. Refresh the workspace before trying again.</value></data>
+</root>

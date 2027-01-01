@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="list_files" xml:space="preserve"><value>List files and folders in the workspace.</value></data>
+  <data name="read_file" xml:space="preserve"><value>Read a workspace text file or a range of lines.</value></data>
+  <data name="write_file" xml:space="preserve"><value>Create or overwrite a workspace text file.</value></data>
+  <data name="append_file" xml:space="preserve"><value>Append text to a workspace file.</value></data>
+  <data name="edit_file" xml:space="preserve"><value>Replace exact text in a workspace file.</value></data>
+  <data name="glob_search" xml:space="preserve"><value>Find files by path pattern.</value></data>
+  <data name="grep_search" xml:space="preserve"><value>Search workspace file contents.</value></data>
+  <data name="memory_search" xml:space="preserve"><value>Search notes or the configured memory service.</value></data>
+  <data name="memory_list_tags" xml:space="preserve"><value>List local memory tags and counts.</value></data>
+  <data name="list_skills" xml:space="preserve"><value>List enabled skills.</value></data>
+  <data name="read_skill" xml:space="preserve"><value>Read an enabled skill’s instructions.</value></data>
+  <data name="save_skill" xml:space="preserve"><value>Save a skill for separate review and activation.</value></data>
+  <data name="get_current_time" xml:space="preserve"><value>Read the time locally or in a named time zone.</value></data>
+  <data name="execute_shell_command" xml:space="preserve"><value>Run a shell command on the host. Unless isolation is required, it can access files outside the workspace.</value></data>
+  <data name="memory_remember" xml:space="preserve"><value>Save one memory through PowerContext.</value></data>
+  <data name="recall_history" xml:space="preserve"><value>Recall original messages from chat history.</value></data>
+  <data name="recall_history_sql" xml:space="preserve"><value>Query chat history with read-only SQL.</value></data>
+  <data name="recall_context" xml:space="preserve"><value>Recover source text from visual history.</value></data>
+  <data name="get_token_usage" xml:space="preserve"><value>Inspect token usage within the permitted scope.</value></data>
+  <data name="list_agents" xml:space="preserve"><value>List other local agents.</value></data>
+  <data name="delegate_to_agent" xml:space="preserve"><value>Ask another local agent to handle a task.</value></data>
+  <data name="consult_advisor" xml:space="preserve"><value>Request advice during an Advisor session.</value></data>
+  <data name="run_tool_batch" xml:space="preserve"><value>Run a batch of actions with separate approval checks.</value></data>
+  <data name="background_tool_result" xml:space="preserve"><value>Read a background tool result in this chat.</value></data>
+  <data name="delegate_external_agent" xml:space="preserve"><value>Work with an owner-configured ACP runner in a local chat.</value></data>
+  <data name="set_user_timezone" xml:space="preserve"><value>Set the profile time zone for clocks and new schedules.</value></data>
+  <data name="proposal_choice" xml:space="preserve"><value>Draft cloud resource options and cost estimates for owner review.</value></data>
+  <data name="manage_prd" xml:space="preserve"><value>Draft or revise project requirements and stories for owner review.</value></data>
+  <data name="a2a_list" xml:space="preserve"><value>List configured cloud agent aliases and cached summaries.</value></data>
+  <data name="a2a_discover" xml:space="preserve"><value>Fetch a configured cloud agent’s public card.</value></data>
+  <data name="a2a_call" xml:space="preserve"><value>Send a message to a cloud agent that may incur costs or change resources.</value></data>
+  <data name="view_image" xml:space="preserve"><value>Attach a workspace image for the model to inspect.</value></data>
+  <data name="view_audio" xml:space="preserve"><value>Attach workspace audio or transcribe it locally.</value></data>
+  <data name="view_video" xml:space="preserve"><value>Attach a workspace video for a compatible model.</value></data>
+  <data name="send_file_to_user" xml:space="preserve"><value>Deliver one supported workspace file to this chat.</value></data>
+  <data name="create_goal" xml:space="preserve"><value>Propose a goal for the user to start separately.</value></data>
+  <data name="web_search" xml:space="preserve"><value>Send a search query to the selected web provider.</value></data>
+  <data name="web_fetch" xml:space="preserve"><value>Read a public web page as text or Markdown.</value></data>
+  <data name="browser" xml:space="preserve"><value>Interact with allowed sites in a separate guest browser.</value></data>
+  <data name="chrome_tab" xml:space="preserve"><value>Inspect or scroll the shared tab or read a selection. Each request needs approval in Chrome.</value></data>
+  <data name="computer_use" xml:space="preserve"><value>Inspect and control approved applications during a computer task.</value></data>
+  <data name="chat_with_agent" xml:space="preserve"><value>Ask another local agent and wait for a reply.</value></data>
+  <data name="submit_to_agent" xml:space="preserve"><value>Send a task to another local agent and return its ID.</value></data>
+  <data name="spawn_subagent" xml:space="preserve"><value>Start one or more workers in this agent’s workspace.</value></data>
+  <data name="check_agent_task" xml:space="preserve"><value>Read a task’s progress or completed result.</value></data>
+  <data name="list_agent_tasks" xml:space="preserve"><value>List agent tasks belonging to this chat.</value></data>
+  <data name="wait_agent_tasks" xml:space="preserve"><value>Wait for any or all selected tasks to finish.</value></data>
+  <data name="cancel_agent_task" xml:space="preserve"><value>Cancel a task and optionally stop its child tasks.</value></data>
+  <data name="creator_project" xml:space="preserve"><value>Read the selected Creator project, assets, script and shots.</value></data>
+  <data name="creator_asset" xml:space="preserve"><value>Preview a selected image or text source in the Creator project.</value></data>
+  <data name="creator_propose" xml:space="preserve"><value>Submit a Creator project edit for human review.</value></data>
+  <data name="read_document" xml:space="preserve"><value>Preview text from a workspace PDF, DOCX, PPTX or XLSX file.</value></data>
+  <data name="create_document" xml:space="preserve"><value>Create a workspace PDF, DOCX, PPTX or XLSX file without overwriting.</value></data>
+  <data name="data_list" xml:space="preserve"><value>List the datasets and tables selected for this chat.</value></data>
+  <data name="data_schema" xml:space="preserve"><value>Read a selected dataset’s schema, notes and foreign keys.</value></data>
+  <data name="data_query" xml:space="preserve"><value>Run a bounded SQLite SELECT on a selected snapshot and save the result.</value></data>
+  <data name="data_history" xml:space="preserve"><value>Review recent analyses of a selected dataset.</value></data>
+  <data name="data_result" xml:space="preserve"><value>Read a page of a saved query result.</value></data>
+  <data name="data_chart" xml:space="preserve"><value>Render a bar or line chart from a saved result.</value></data>
+  <data name="data_export" xml:space="preserve"><value>Export saved rows as CSV, JSON or Markdown.</value></data>
+  <data name="check_auth" xml:space="preserve"><value>Check IMAP and SMTP sign-in for the configured mailbox.</value></data>
+  <data name="list_folders" xml:space="preserve"><value>List personal mailbox folders.</value></data>
+  <data name="list_messages" xml:space="preserve"><value>List recent email headers without message bodies.</value></data>
+  <data name="get_message" xml:space="preserve"><value>Read an email body and attachment details.</value></data>
+  <data name="get_attachment" xml:space="preserve"><value>Read an email attachment or save it to the workspace.</value></data>
+  <data name="search_messages" xml:space="preserve"><value>Find mail by keyword, sender or date.</value></data>
+  <data name="create_mailbox" xml:space="preserve"><value>Show mailbox registration instructions for a supported provider.</value></data>
+  <data name="list_threads" xml:space="preserve"><value>List recent email threads from Inbox and Sent.</value></data>
+  <data name="search_threads" xml:space="preserve"><value>Search email threads by keyword.</value></data>
+  <data name="get_thread" xml:space="preserve"><value>Read the message headers in an email thread in order.</value></data>
+  <data name="get_mailbox_stats" xml:space="preserve"><value>Summarize mailbox activity, correspondents and replies.</value></data>
+  <data name="send_message" xml:space="preserve"><value>Send a plain text email to the listed recipients.</value></data>
+  <data name="reply_message" xml:space="preserve"><value>Reply to one email.</value></data>
+  <data name="forward_message" xml:space="preserve"><value>Forward the complete email and all its attachments.</value></data>
+  <data name="mark_messages" xml:space="preserve"><value>Change read or flag status for selected emails.</value></data>
+  <data name="move_message" xml:space="preserve"><value>Move an email to a folder, creating the folder if needed.</value></data>
+  <data name="create_folder" xml:space="preserve"><value>Create a personal mailbox folder.</value></data>
+  <data name="update_thread" xml:space="preserve"><value>Add or remove labels on an email thread.</value></data>
+  <data name="delete_message" xml:space="preserve"><value>Permanently delete the selected email.</value></data>
+  <data name="delete_thread" xml:space="preserve"><value>Move all indexed messages in an email thread to Trash.</value></data>
+  <data name="list_schedules" xml:space="preserve"><value>List this agent’s scheduled tasks.</value></data>
+  <data name="schedule_task" xml:space="preserve"><value>Schedule an agent prompt once or on a recurring schedule.</value></data>
+</root>

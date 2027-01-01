@@ -496,6 +496,14 @@ qwenpaw memory schedule finance set '30 17 * * 1-5' --hours 8 --paused
 
 ### Workspace protection
 
+In [**Workspace → Tools**](src/QwenPaw.Host/ToolCatalog.md), search the selected agent’s built-in tools and enable or disable individual IDs. Bulk actions affect every built-in, including tools hidden by a search. Independent settings such as shell access and approval requirements remain in effect. Disabling a tool also blocks pending calls when the owner responds to the approval dialog. Already running actions can still finish.
+
+```sh
+qwenpaw tools list file
+qwenpaw tools disable write_file
+qwenpaw tools enable write_file
+```
+
 Open **Workspace → Security** to protect files, block tools or add rules for specific arguments. The preflight check blocks denied requests before they reach the approval dialog. Every permitted write and shell command still requires approval. Protected path rules also apply to workspace editors, search and automatic memory. Local applications and external tools such as MCP servers have their own permissions.
 
 **Require an isolated shell** uses Bubblewrap on supported Linux machines. The command sees a read-only snapshot of permitted workspace files, temporary storage and no network. If isolation is unavailable, commands are refused. Leave shell access off when you do not need it. Run the following in the CLI for the selected agent.

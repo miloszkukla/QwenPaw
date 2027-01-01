@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Workspace" xml:space="preserve"><value>Рабочая область · {0}</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Обновить</value></data>
+  <data name="Persona" xml:space="preserve"><value>Персона</value></data>
+  <data name="Checkpoints" xml:space="preserve"><value>Контрольные точки</value></data>
+  <data name="Security" xml:space="preserve"><value>Безопасность</value></data>
+  <data name="Variables" xml:space="preserve"><value>Переменные</value></data>
+  <data name="Title" xml:space="preserve"><value>Инструменты</value></data>
+  <data name="Search" xml:space="preserve"><value>Поиск инструментов</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>Файлы и код</value></data>
+  <data name="GroupWeb" xml:space="preserve"><value>Интернет и браузер</value></data>
+  <data name="GroupAgents" xml:space="preserve"><value>Совместная работа агентов</value></data>
+  <data name="GroupRuntime" xml:space="preserve"><value>Выполнение и автоматизация</value></data>
+  <data name="GroupMedia" xml:space="preserve"><value>Медиафайлы</value></data>
+  <data name="GroupMemory" xml:space="preserve"><value>Память</value></data>
+  <data name="GroupApps" xml:space="preserve"><value>Приложения</value></data>
+  <data name="Heading" xml:space="preserve"><value>Встроенные инструменты агента {0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>Изменения сразу сохраняются для этого агента. Кнопки «Включить все» и «Отключить все» действуют и на скрытые результаты. Правила безопасности и проверки подтверждений остаются в силе.</value></data>
+  <data name="Hint" xml:space="preserve"><value>ID, описание или группа инструмента</value></data>
+  <data name="EnableAll" xml:space="preserve"><value>Включить все</value></data>
+  <data name="DisableAll" xml:space="preserve"><value>Отключить все</value></data>
+  <data name="Summary" xml:space="preserve"><value>Выбрано {0:N0} из {1:N0} · Показано {2:N0}</value></data>
+  <data name="Preference" xml:space="preserve"><value>Включить {0} для этого агента</value></data>
+  <data name="Empty" xml:space="preserve"><value>По запросу не найдено инструментов.</value></data>
+  <data name="Approval" xml:space="preserve"><value>Требуется подтверждение</value></data>
+  <data name="ActionChecks" xml:space="preserve"><value>Подтверждение зависит от действия и правил</value></data>
+  <data name="GateReady" xml:space="preserve"><value>Готов к работе</value></data>
+  <data name="GateReadyIfEnabled" xml:space="preserve"><value>Будет доступен после включения</value></data>
+  <data name="GateToolsOff" xml:space="preserve"><value>Доступ к инструментам для этого агента отключён</value></data>
+  <data name="GateSecurity" xml:space="preserve"><value>Заблокирован правилами безопасности рабочей области</value></data>
+  <data name="GateShell" xml:space="preserve"><value>Доступ к командной оболочке отключён</value></data>
+  <data name="GateScroll" xml:space="preserve"><value>Scroll отключён</value></data>
+  <data name="GateHistoryQueries" xml:space="preserve"><value>Запросы к истории отключены</value></data>
+  <data name="GateRecall" xml:space="preserve"><value>Требуется recall_history</value></data>
+  <data name="GateOtherAgent" xml:space="preserve"><value>Требуется другой агент</value></data>
+  <data name="GateLoopOff" xml:space="preserve"><value>Отключено в настройках циклов («Цели и миссии»)</value></data>
+  <data name="GateIntegrationOff" xml:space="preserve"><value>Интеграция отключена</value></data>
+  <data name="GateConditional" xml:space="preserve"><value>При запуске проверяются дополнительные условия</value></data>
+  <data name="GateFileAccess" xml:space="preserve"><value>Необходимый файловый инструмент отключён</value></data>
+  <data name="Saved" xml:space="preserve"><value>Настройки инструментов сохранены.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>Настройки изменились в другом месте. Проверьте актуальные значения и повторите попытку.</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>Выбранный агент изменился. Откройте рабочую область заново.</value></data>
+  <data name="Failed" xml:space="preserve"><value>Не удалось проверить сохранённые настройки. Обновите рабочую область и повторите попытку.</value></data>
+</root>

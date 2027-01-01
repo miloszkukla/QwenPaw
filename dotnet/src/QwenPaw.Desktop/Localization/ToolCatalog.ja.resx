@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Workspace" xml:space="preserve"><value>{0} のワークスペース</value></data>
+  <data name="Refresh" xml:space="preserve"><value>更新</value></data>
+  <data name="Persona" xml:space="preserve"><value>ペルソナ</value></data>
+  <data name="Checkpoints" xml:space="preserve"><value>チェックポイント</value></data>
+  <data name="Security" xml:space="preserve"><value>セキュリティ</value></data>
+  <data name="Variables" xml:space="preserve"><value>変数</value></data>
+  <data name="Title" xml:space="preserve"><value>ツール</value></data>
+  <data name="Search" xml:space="preserve"><value>ツールを検索</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>ファイルとコード</value></data>
+  <data name="GroupWeb" xml:space="preserve"><value>ウェブとブラウザー</value></data>
+  <data name="GroupAgents" xml:space="preserve"><value>エージェント連携</value></data>
+  <data name="GroupRuntime" xml:space="preserve"><value>実行と自動化</value></data>
+  <data name="GroupMedia" xml:space="preserve"><value>メディア</value></data>
+  <data name="GroupMemory" xml:space="preserve"><value>メモリ</value></data>
+  <data name="GroupApps" xml:space="preserve"><value>アプリ</value></data>
+  <data name="Heading" xml:space="preserve"><value>{0} の組み込みツール</value></data>
+  <data name="Scope" xml:space="preserve"><value>変更はこのエージェントにすぐに保存されます。「すべて有効化」と「すべて無効化」は検索で非表示のツールにも適用されます。セキュリティ規則と承認の確認は引き続き有効です。</value></data>
+  <data name="Hint" xml:space="preserve"><value>ツール ID、説明、グループ</value></data>
+  <data name="EnableAll" xml:space="preserve"><value>すべて有効化</value></data>
+  <data name="DisableAll" xml:space="preserve"><value>すべて無効化</value></data>
+  <data name="Summary" xml:space="preserve"><value>{1:N0} 件中 {0:N0} 件を選択 · {2:N0} 件を表示</value></data>
+  <data name="Preference" xml:space="preserve"><value>このエージェントで {0} を有効にする</value></data>
+  <data name="Empty" xml:space="preserve"><value>検索条件に一致するツールがありません。</value></data>
+  <data name="Approval" xml:space="preserve"><value>承認が必要</value></data>
+  <data name="ActionChecks" xml:space="preserve"><value>操作やポリシーにより承認が必要</value></data>
+  <data name="GateReady" xml:space="preserve"><value>利用可能</value></data>
+  <data name="GateReadyIfEnabled" xml:space="preserve"><value>有効にすると利用可能</value></data>
+  <data name="GateToolsOff" xml:space="preserve"><value>このエージェントのツール利用は無効です</value></data>
+  <data name="GateSecurity" xml:space="preserve"><value>ワークスペースのセキュリティ規則でブロックされています</value></data>
+  <data name="GateShell" xml:space="preserve"><value>シェルへのアクセスが無効です</value></data>
+  <data name="GateScroll" xml:space="preserve"><value>Scroll が無効です</value></data>
+  <data name="GateHistoryQueries" xml:space="preserve"><value>履歴のクエリが無効です</value></data>
+  <data name="GateRecall" xml:space="preserve"><value>recall_history が必要です</value></data>
+  <data name="GateOtherAgent" xml:space="preserve"><value>別のエージェントが必要です</value></data>
+  <data name="GateLoopOff" xml:space="preserve"><value>ループ設定（目標とミッション）で無効です</value></data>
+  <data name="GateIntegrationOff" xml:space="preserve"><value>連携が無効です</value></data>
+  <data name="GateConditional" xml:space="preserve"><value>実行時に追加の条件があります</value></data>
+  <data name="GateFileAccess" xml:space="preserve"><value>必要なファイルツールが無効です</value></data>
+  <data name="Saved" xml:space="preserve"><value>ツール設定を保存しました。</value></data>
+  <data name="Conflict" xml:space="preserve"><value>設定が別の場所で変更されました。最新の値を確認し、もう一度お試しください。</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>選択中のエージェントが変わりました。ワークスペースを開き直してください。</value></data>
+  <data name="Failed" xml:space="preserve"><value>保存された設定を確認できませんでした。ワークスペースを更新してからもう一度お試しください。</value></data>
+</root>

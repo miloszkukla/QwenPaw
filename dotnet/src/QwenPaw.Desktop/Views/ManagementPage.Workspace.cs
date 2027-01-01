@@ -12,13 +12,15 @@ public sealed partial class ManagementPage
 
     private async Task WorkspaceAsync()
     {
-        Add(Pair(Text(Agent.Name + "’s workspace", "title"), ActionButton("Refresh", () => ReloadAsync())));
-        switch (Tabs("Files", "Persona", "Memory", "Checkpoints", "Security", "Variables"))
+        Add(Pair(Text(Loc.Format("ToolCatalog.Workspace", Agent.Name), "title"),
+            ActionButton(Loc.Get("ToolCatalog.Refresh"), () => ReloadAsync())));
+        switch (WorkspaceTabs("Files", "Persona", "Memory", "Checkpoints", "Tools", "Security", "Variables"))
         {
             case "Files": await FilesAsync(); break;
             case "Persona": await PersonaAsync(); break;
             case "Memory": await MemoryAsync(); break;
             case "Checkpoints": await CheckpointsAsync(); break;
+            case "Tools": ToolPreferences(); break;
             case "Security": Security(); break;
             case "Variables": await VariablesAsync(); break;
         }

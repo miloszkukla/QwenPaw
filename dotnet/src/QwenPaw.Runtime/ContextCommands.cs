@@ -15,15 +15,6 @@ public sealed partial class PawRuntime
         _store.Setting("visual-receipt:" + chatId) is { } value
             ? System.Text.Json.JsonSerializer.Deserialize<VisualCompactReceipt>(value) : null;
 
-    private bool HistoryReadAllowed(ChatSpec chat, string name)
-    {
-        var current = _store.Agents().FirstOrDefault(agent => agent.Id == chat.AgentId);
-        if (current?.ToolsEnabled != true || current.DisabledTools?.Contains(name) == true ||
-            current.DisabledTools?.Contains("recall_history") == true) return false;
-        var settings = ScrollOptions.Load(_store, chat.AgentId);
-        return settings.Enabled && (name != "recall_history_sql" || settings.EnableHistoryQueries);
-    }
-
     private ProviderProfile SummaryProvider(ScrollOptions settings, ProviderProfile active)
     {
         var provider = settings.SummaryProviderId is not { } id ? active :

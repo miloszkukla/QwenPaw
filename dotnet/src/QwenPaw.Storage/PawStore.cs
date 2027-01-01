@@ -150,8 +150,23 @@ public sealed partial class PawStore : IPawStore
     public IReadOnlyList<AgentProfile> Agents() => Read(db =>
         List<AgentProfile>(db, "SELECT payload FROM agents ORDER BY rowid"));
 
+    public AgentProfile? GetAgent(string id) => Read(db => ById<AgentProfile>(db, "agents", id));
+
     public void SaveAgent(AgentProfile agent) =>
         Write(db => Save(db, "agents", agent.Id, agent));
+
+    public AgentProfile UpdateDisabledTools(AgentProfile expected, string[] disabledTools) => Write(db =>
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(disabledTools);
+        var current = ById<AgentProfile>(db, "agents", expected.Id)
+            ?? throw new InvalidOperationException("The selected agent no longer exists.");
+        if (!(current.DisabledTools ?? []).SequenceEqual(expected.DisabledTools ?? [], StringComparer.Ordinal))
+            throw new InvalidOperationException("The agent’s tool settings changed. Refresh and review the current list.");
+        var updated = current with { DisabledTools = disabledTools.ToArray() };
+        Save(db, "agents", current.Id, updated);
+        return updated;
+    });
 
     public void CreateAgent(AgentProfile agent) => Write(db =>
     {

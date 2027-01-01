@@ -143,6 +143,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["persona", .. var persona]:
                 await PersonaAsync(persona);
                 return;
+            case ["tools", .. var tools]:
+                ToolCatalog(tools);
+                return;
             case ["agents", .. var agents]:
                 await AgentsAsync(agents);
                 return;
@@ -364,6 +367,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
              [--skill-only]                             Load one reviewed skill, then answer without tools
         agents list | use <id> | add <id> <name> <provider> [instructions]
         agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
+        tools [list [query]] | enable <id> | disable <id> | enable-all | disable-all
         models list | catalog | install | discover <id> | use <id>
         models local list | add <alias> <file.gguf> [--sha256 <digest>] | validate <alias>
         models local install-runtime <alias> | forget <alias> --confirm

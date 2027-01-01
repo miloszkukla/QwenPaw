@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Workspace" xml:space="preserve"><value>{0} 的工作区</value></data>
+  <data name="Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Persona" xml:space="preserve"><value>角色设定</value></data>
+  <data name="Checkpoints" xml:space="preserve"><value>检查点</value></data>
+  <data name="Security" xml:space="preserve"><value>安全</value></data>
+  <data name="Variables" xml:space="preserve"><value>变量</value></data>
+  <data name="Title" xml:space="preserve"><value>工具</value></data>
+  <data name="Search" xml:space="preserve"><value>搜索工具</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>文件与代码</value></data>
+  <data name="GroupWeb" xml:space="preserve"><value>网页与浏览器</value></data>
+  <data name="GroupAgents" xml:space="preserve"><value>智能体协作</value></data>
+  <data name="GroupRuntime" xml:space="preserve"><value>运行与自动化</value></data>
+  <data name="GroupMedia" xml:space="preserve"><value>媒体</value></data>
+  <data name="GroupMemory" xml:space="preserve"><value>记忆</value></data>
+  <data name="GroupApps" xml:space="preserve"><value>应用</value></data>
+  <data name="Heading" xml:space="preserve"><value>{0} 的内置工具</value></data>
+  <data name="Scope" xml:space="preserve"><value>更改会立即保存到此智能体。“全部启用”和“全部禁用”也会影响筛选后隐藏的工具。安全规则和审批要求仍然适用。</value></data>
+  <data name="Hint" xml:space="preserve"><value>工具 ID、说明或分组</value></data>
+  <data name="EnableAll" xml:space="preserve"><value>全部启用</value></data>
+  <data name="DisableAll" xml:space="preserve"><value>全部禁用</value></data>
+  <data name="Summary" xml:space="preserve"><value>已选择 {0:N0} 个，共 {1:N0} 个 · 显示 {2:N0} 个</value></data>
+  <data name="Preference" xml:space="preserve"><value>为此智能体启用 {0}</value></data>
+  <data name="Empty" xml:space="preserve"><value>没有符合搜索条件的工具。</value></data>
+  <data name="Approval" xml:space="preserve"><value>需要审批</value></data>
+  <data name="ActionChecks" xml:space="preserve"><value>是否需要审批取决于操作或策略</value></data>
+  <data name="GateReady" xml:space="preserve"><value>可用</value></data>
+  <data name="GateReadyIfEnabled" xml:space="preserve"><value>启用后可用</value></data>
+  <data name="GateToolsOff" xml:space="preserve"><value>此智能体的工具访问权限已关闭</value></data>
+  <data name="GateSecurity" xml:space="preserve"><value>工作区安全规则禁止使用</value></data>
+  <data name="GateShell" xml:space="preserve"><value>命令行访问已关闭</value></data>
+  <data name="GateScroll" xml:space="preserve"><value>Scroll 已关闭</value></data>
+  <data name="GateHistoryQueries" xml:space="preserve"><value>历史记录查询已关闭</value></data>
+  <data name="GateRecall" xml:space="preserve"><value>需要启用 recall_history</value></data>
+  <data name="GateOtherAgent" xml:space="preserve"><value>需要另一个智能体</value></data>
+  <data name="GateLoopOff" xml:space="preserve"><value>循环设置（目标和任务）中已关闭</value></data>
+  <data name="GateIntegrationOff" xml:space="preserve"><value>集成已关闭</value></data>
+  <data name="GateConditional" xml:space="preserve"><value>运行时还需满足其他条件</value></data>
+  <data name="GateFileAccess" xml:space="preserve"><value>所需的文件工具已关闭</value></data>
+  <data name="Saved" xml:space="preserve"><value>工具偏好设置已保存。</value></data>
+  <data name="Conflict" xml:space="preserve"><value>这些偏好设置已在其他位置更改。请检查最新设置后重试。</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>所选智能体已更改。请重新打开工作区以继续。</value></data>
+  <data name="Failed" xml:space="preserve"><value>无法验证已保存的偏好设置。请刷新工作区后再试。</value></data>
+</root>

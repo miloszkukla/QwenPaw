@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Workspace" xml:space="preserve"><value>Espaço de trabalho de {0}</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="Persona" xml:space="preserve"><value>Persona</value></data>
+  <data name="Checkpoints" xml:space="preserve"><value>Pontos de controle</value></data>
+  <data name="Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="Variables" xml:space="preserve"><value>Variáveis</value></data>
+  <data name="Title" xml:space="preserve"><value>Ferramentas</value></data>
+  <data name="Search" xml:space="preserve"><value>Pesquisar ferramentas</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>Arquivos e código</value></data>
+  <data name="GroupWeb" xml:space="preserve"><value>Web e navegador</value></data>
+  <data name="GroupAgents" xml:space="preserve"><value>Colaboração entre agentes</value></data>
+  <data name="GroupRuntime" xml:space="preserve"><value>Execução e automação</value></data>
+  <data name="GroupMedia" xml:space="preserve"><value>Mídia</value></data>
+  <data name="GroupMemory" xml:space="preserve"><value>Memória</value></data>
+  <data name="GroupApps" xml:space="preserve"><value>Aplicativos</value></data>
+  <data name="Heading" xml:space="preserve"><value>Ferramentas integradas de {0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>As alterações são salvas imediatamente para este agente. Ativar todas e Desativar todas incluem os resultados ocultos. As regras de segurança e as verificações de aprovação continuam valendo.</value></data>
+  <data name="Hint" xml:space="preserve"><value>ID, descrição ou grupo da ferramenta</value></data>
+  <data name="EnableAll" xml:space="preserve"><value>Ativar todas</value></data>
+  <data name="DisableAll" xml:space="preserve"><value>Desativar todas</value></data>
+  <data name="Summary" xml:space="preserve"><value>{0:N0} de {1:N0} selecionadas · {2:N0} visíveis</value></data>
+  <data name="Preference" xml:space="preserve"><value>Ativar {0} para este agente</value></data>
+  <data name="Empty" xml:space="preserve"><value>Nenhuma ferramenta corresponde à pesquisa.</value></data>
+  <data name="Approval" xml:space="preserve"><value>Aprovação obrigatória</value></data>
+  <data name="ActionChecks" xml:space="preserve"><value>A aprovação pode depender da ação ou da política</value></data>
+  <data name="GateReady" xml:space="preserve"><value>Disponível</value></data>
+  <data name="GateReadyIfEnabled" xml:space="preserve"><value>Disponível ao ativar</value></data>
+  <data name="GateToolsOff" xml:space="preserve"><value>O acesso a ferramentas está desativado para este agente</value></data>
+  <data name="GateSecurity" xml:space="preserve"><value>Bloqueada pela segurança do espaço de trabalho</value></data>
+  <data name="GateShell" xml:space="preserve"><value>Acesso ao shell desativado</value></data>
+  <data name="GateScroll" xml:space="preserve"><value>Scroll desativado</value></data>
+  <data name="GateHistoryQueries" xml:space="preserve"><value>Consultas ao histórico desativadas</value></data>
+  <data name="GateRecall" xml:space="preserve"><value>Requer recall_history</value></data>
+  <data name="GateOtherAgent" xml:space="preserve"><value>Requer outro agente</value></data>
+  <data name="GateLoopOff" xml:space="preserve"><value>Desativada nas configurações de ciclos (Objetivos e missões)</value></data>
+  <data name="GateIntegrationOff" xml:space="preserve"><value>Integração desativada</value></data>
+  <data name="GateConditional" xml:space="preserve"><value>Há condições adicionais na execução</value></data>
+  <data name="GateFileAccess" xml:space="preserve"><value>Uma ferramenta de arquivos necessária está desativada</value></data>
+  <data name="Saved" xml:space="preserve"><value>Preferências das ferramentas salvas.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>As preferências foram alteradas em outro lugar. Confira os valores atuais e tente novamente.</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>O agente selecionado mudou. Reabra o espaço de trabalho para continuar.</value></data>
+  <data name="Failed" xml:space="preserve"><value>Não foi possível verificar as preferências salvas. Atualize o espaço de trabalho antes de tentar novamente.</value></data>
+</root>

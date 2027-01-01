@@ -486,9 +486,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         }
                         else if (call.Name == ToolBatch.Name || !tools.TryGetValue(call.Name, out binding))
                             return Denied("Tool is disabled or unknown.");
-                        if (call.Name is "recall_history" or "recall_history_sql" or "recall_context" &&
-                            !HistoryReadAllowed(chat, call.Name))
-                            return Denied("History access has changed. Start a new turn after reviewing Scroll settings.");
+                        if (ToolRestriction(chat, call.Name, nested) is { } reason) return Denied(reason);
                         if (call.Name == "execute_shell_command" && options.OnlyShellCommand is { } command &&
                             !MatchesShellCheck(call.Arguments, command))
                             return Denied("Only the owner's exact custom check in the workspace root is allowed.");
@@ -527,6 +525,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
                                 return Denied("Permission declined or expired. Do not retry this action.");
                         }
                         stop.ThrowIfCancellationRequested();
+                        // The owner can change a grant from another window or process during review.
+                        if ((requiresApproval || decisions != null) && ToolRestriction(chat, call.Name, nested) is { } changed)
+                            return Denied(changed);
                         run.Update(s => s with { Status = $"Running {call.Name}" });
                         try
                         {
@@ -547,6 +548,10 @@ public sealed partial class PawRuntime : IAsyncDisposable
                                     var reviewMedia = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
                                         agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), notice);
                                     allowedMedia = await run.AskAsync(reviewMedia, _store.SaveRun, stop).ConfigureAwait(false);
+                                    if (ToolRestriction(chat, call.Name, nested) is { } revoked) return Denied(revoked);
+                                    if (ScrollOptions.Load(_store, agent.Id) != settings)
+                                        return Denied("Scroll settings changed. Repeat the request from a new turn.");
+                                    allowedMedia &= ToolRestriction(chat, "read_file", nested) == null;
                                 }
                                 if (!allowedMedia)
                                     result = result with { Attachments = null, Text = result.Text + "\n[Archived media withheld.]" };

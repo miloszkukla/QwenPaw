@@ -38,6 +38,7 @@ public interface IWorkspace
 public interface IPawStore : IDisposable
 {
     IReadOnlyList<AgentProfile> Agents();
+    AgentProfile? GetAgent(string id) => Agents().FirstOrDefault(agent => agent.Id == id);
     void SaveAgent(AgentProfile agent);
     void DeleteAgent(string id);
     IReadOnlyList<ProviderProfile> Providers();

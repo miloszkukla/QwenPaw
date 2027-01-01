@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Workspace" xml:space="preserve"><value>Không gian làm việc của {0}</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Làm mới</value></data>
+  <data name="Persona" xml:space="preserve"><value>Tính cách</value></data>
+  <data name="Checkpoints" xml:space="preserve"><value>Điểm khôi phục</value></data>
+  <data name="Security" xml:space="preserve"><value>Bảo mật</value></data>
+  <data name="Variables" xml:space="preserve"><value>Biến</value></data>
+  <data name="Title" xml:space="preserve"><value>Công cụ</value></data>
+  <data name="Search" xml:space="preserve"><value>Tìm công cụ</value></data>
+  <data name="GroupFiles" xml:space="preserve"><value>Tệp và mã</value></data>
+  <data name="GroupWeb" xml:space="preserve"><value>Web và trình duyệt</value></data>
+  <data name="GroupAgents" xml:space="preserve"><value>Cộng tác tác tử</value></data>
+  <data name="GroupRuntime" xml:space="preserve"><value>Thực thi và tự động hóa</value></data>
+  <data name="GroupMedia" xml:space="preserve"><value>Đa phương tiện</value></data>
+  <data name="GroupMemory" xml:space="preserve"><value>Bộ nhớ</value></data>
+  <data name="GroupApps" xml:space="preserve"><value>Ứng dụng</value></data>
+  <data name="Heading" xml:space="preserve"><value>Công cụ tích hợp của {0}</value></data>
+  <data name="Scope" xml:space="preserve"><value>Thay đổi được lưu ngay cho tác tử này. Bật tất cả và Tắt tất cả cũng áp dụng cho các kết quả bị ẩn. Các quy tắc bảo mật và yêu cầu phê duyệt vẫn có hiệu lực.</value></data>
+  <data name="Hint" xml:space="preserve"><value>ID, mô tả hoặc nhóm công cụ</value></data>
+  <data name="EnableAll" xml:space="preserve"><value>Bật tất cả</value></data>
+  <data name="DisableAll" xml:space="preserve"><value>Tắt tất cả</value></data>
+  <data name="Summary" xml:space="preserve"><value>Đã chọn {0:N0} trên {1:N0} · Hiển thị {2:N0}</value></data>
+  <data name="Preference" xml:space="preserve"><value>Bật {0} cho tác tử này</value></data>
+  <data name="Empty" xml:space="preserve"><value>Không có công cụ nào khớp với tìm kiếm này.</value></data>
+  <data name="Approval" xml:space="preserve"><value>Cần phê duyệt</value></data>
+  <data name="ActionChecks" xml:space="preserve"><value>Có thể cần phê duyệt tùy thao tác hoặc chính sách</value></data>
+  <data name="GateReady" xml:space="preserve"><value>Sẵn sàng</value></data>
+  <data name="GateReadyIfEnabled" xml:space="preserve"><value>Sẵn sàng khi bật</value></data>
+  <data name="GateToolsOff" xml:space="preserve"><value>Quyền dùng công cụ của tác tử này đang tắt</value></data>
+  <data name="GateSecurity" xml:space="preserve"><value>Bị chặn bởi quy tắc bảo mật của không gian làm việc</value></data>
+  <data name="GateShell" xml:space="preserve"><value>Quyền truy cập shell đang tắt</value></data>
+  <data name="GateScroll" xml:space="preserve"><value>Scroll đang tắt</value></data>
+  <data name="GateHistoryQueries" xml:space="preserve"><value>Truy vấn lịch sử đang tắt</value></data>
+  <data name="GateRecall" xml:space="preserve"><value>Cần có recall_history</value></data>
+  <data name="GateOtherAgent" xml:space="preserve"><value>Cần một tác tử khác</value></data>
+  <data name="GateLoopOff" xml:space="preserve"><value>Đang tắt trong cài đặt vòng lặp (Mục tiêu và nhiệm vụ)</value></data>
+  <data name="GateIntegrationOff" xml:space="preserve"><value>Tích hợp đang tắt</value></data>
+  <data name="GateConditional" xml:space="preserve"><value>Cần đáp ứng thêm điều kiện khi chạy</value></data>
+  <data name="GateFileAccess" xml:space="preserve"><value>Một công cụ tệp cần thiết đang tắt</value></data>
+  <data name="Saved" xml:space="preserve"><value>Đã lưu tùy chọn công cụ.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>Tùy chọn đã thay đổi ở nơi khác. Hãy xem lại các giá trị mới nhất rồi thử lại.</value></data>
+  <data name="AgentChanged" xml:space="preserve"><value>Tác tử đã chọn đã thay đổi. Hãy mở lại không gian làm việc để tiếp tục.</value></data>
+  <data name="Failed" xml:space="preserve"><value>Không thể xác minh các tùy chọn đã lưu. Hãy làm mới không gian làm việc trước khi thử lại.</value></data>
+</root>

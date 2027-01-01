@@ -100,6 +100,30 @@ public sealed class ProfileCommandTests : IDisposable
         Assert.EndsWith(" = 3", dates.GetProperty("text").GetString());
     }
 
+    [Fact]
+    public async Task BuiltInToolChangesPersistPerAgentWhileIndependentGatesRemainInEffect()
+    {
+        await using (var host = new PawHost(Profile))
+        {
+            host.Store.CreateAgent(host.CurrentAgent with { Id = "secondary" });
+        }
+        static JsonElement Item(JsonElement catalog, string id) =>
+            Assert.Single(catalog.GetProperty("tools").EnumerateArray(), t => t.GetProperty("id").GetString() == id);
+        var updated = await CliAsync("tools", "disable", "write_file");
+        Assert.False(Item(updated, "write_file").GetProperty("enabled").GetBoolean());
+        var searched = await CliAsync("tools", "list", "write_file");
+        Assert.False(Item(searched, "write_file").GetProperty("enabled").GetBoolean());
+        var other = await CliAsync("--agent", "secondary", "tools", "list", "write_file");
+        Assert.True(Item(other, "write_file").GetProperty("enabled").GetBoolean());
+        var disabled = await CliAsync("tools", "disable-all");
+        Assert.All(disabled.GetProperty("tools").EnumerateArray(), tool => Assert.False(tool.GetProperty("enabled").GetBoolean()));
+        var restored = await CliAsync("tools", "enable-all");
+        Assert.All(restored.GetProperty("tools").EnumerateArray(), tool => Assert.True(tool.GetProperty("enabled").GetBoolean()));
+        var shell = Item(restored, "execute_shell_command");
+        Assert.True(shell.GetProperty("requires_approval").GetBoolean());
+        Assert.Equal("shell", shell.GetProperty("availability").GetString());
+    }
+
     private async Task<JsonElement> CliAsync(params string[] args)
     {
         var host = Path.GetFullPath(OperatingSystem.IsWindows() ? "../../../dotnet.exe" : "../../../dotnet",
