@@ -7,6 +7,25 @@ namespace QwenPaw.Api.Tests;
 public sealed class ChatTests
 {
     [Fact]
+    public async Task OwnerCanSearchTheLatestFinishedTurnButAnActiveTurnStaysOutOfResults()
+    {
+        await using var host = await RunningApi.Open();
+        var chat = (await host.Post("chats", new { name = "Latest" })).GetProperty("id").GetString()!;
+        host.Store.Append(chat, new ChatMessage(Role.User, "Find COBALT-773"));
+        host.Store.Append(chat, new ChatMessage(Role.Assistant, "Found it."));
+        async Task<string?> Search() => (await host.Post($"chats/{chat}/recall", new
+        {
+            op = "search", query = "COBALT-773"
+        })).GetProperty("text").GetString();
+        Assert.Contains("COBALT-773", await Search());
+        var run = new RunInfo("other-process", chat, "model", "test", RunState.Running, DateTimeOffset.UtcNow);
+        host.Store.SaveRun(run);
+        Assert.DoesNotContain("COBALT-773", await Search());
+        host.Store.SaveRun(run with { State = RunState.Completed, EndedAt = DateTimeOffset.UtcNow });
+        Assert.Contains("COBALT-773", await Search());
+    }
+
+    [Fact]
     public async Task HistoryPaginatesInBothDirectionsAndScrollUsesTheDurablePositions()
     {
         var token = TestContext.Current.CancellationToken;

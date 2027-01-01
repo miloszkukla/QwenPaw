@@ -352,7 +352,7 @@ public sealed partial class Program
             if (list.Count != 2) throw new ArgumentException("Supply one quoted SELECT over history.");
             var settings = ScrollOptions.Load(Store, chat.AgentId);
             var analysis = new QwenPaw.Data.HistoryAnalysis(new(Store, chat, settings), settings.RecallPageBytes);
-            Print(analysis.ReadForDisplay(list[1], session, lo, hi, host.Runtime.Find(chat.Id) == null, token));
+            Print(analysis.ReadForDisplay(list[1], session, lo, hi, !Store.HasActiveRun(chat.Id), token));
             return;
         }
         var cursor = Option(list, "--cursor");
@@ -364,7 +364,8 @@ public sealed partial class Program
             ["sessions"] => new("sessions"),
             _ => throw new ArgumentException("Use search, expand, tool or sessions.")
         };
-        Print(new ScrollContextManager(Store, chat).Recall.Read(query with { Cursor = cursor }, token).ToString());
+        Print(new ScrollContextManager(Store, chat).Recall.ReadForInspection(query with { Cursor = cursor },
+            Store.HasActiveRun(chat.Id), token).ToString());
     }
 
     private static bool On(string value) => value switch
@@ -381,6 +382,11 @@ public sealed partial class Program
             [var value] => current with { Enabled = On(value) },
             ["summaries", var value] => current with { GenerateSummaries = On(value) },
             ["queries", var value] => current with { EnableHistoryQueries = On(value) },
+            ["retention", var days] => current with
+            {
+                HistoryRetentionDays = int.TryParse(days, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
+                    ? n : throw new ArgumentException("Choose 0 through 36500 days for Scroll recall.")
+            },
             ["cross-agent", var value] => current with { AllowCrossAgentRecall = On(value) },
             ["summary-model", var id] => current with { SummaryProviderId = id == "auto" ? null : host.Provider(id).Id },
             ["budget", var trigger, var reserve] => current with

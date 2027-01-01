@@ -114,7 +114,7 @@ public sealed partial class ContextModel(ShellModel shell) : ObservableObject
     {
         if (op != "next") RefreshUsage();
         var recall = _manager!.Recall;
-        bool includeCurrent = !shell.Busy;
+        bool includeCurrent = !shell.Busy && shell.Chat is { } chat && !shell.Host.Store.HasActiveRun(chat.Id);
         if (op == "sql")
         {
             var sql = Sql;

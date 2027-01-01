@@ -346,6 +346,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm
         context <chat> | compact <chat> [focus] | scroll [on|off|summaries on|off|budget <trigger> <reserve>]
         scroll queries on|off                     Allow read-only history queries in local tool-enabled chats
+        scroll retention <days>                   Limit Scroll recall to the last 1–36500 days, or 0 for unlimited
         scroll cross-agent on|off                 Allow structured recall across your local agents
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
         decision show | clear | configure <loopback-url> <model> [--key-variable NAME]

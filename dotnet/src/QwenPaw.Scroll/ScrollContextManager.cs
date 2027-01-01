@@ -9,7 +9,7 @@ public sealed record ScrollOptions(
     bool Enabled = true, double TriggerRatio = .8, double ReserveRatio = .1,
     bool GenerateSummaries = true, double SummaryTimeoutSeconds = 300,
     int ToolPreviewBytes = 50_000, int RecallPageBytes = 12_000, bool AllowCrossAgentRecall = false,
-    string? SummaryProviderId = null, bool EnableHistoryQueries = false)
+    string? SummaryProviderId = null, bool EnableHistoryQueries = false, int HistoryRetentionDays = 0)
 {
     public static ScrollOptions Load(IPawStore store, string agentId) =>
         store.Setting("scroll-options:" + agentId) is { } json
@@ -23,6 +23,8 @@ public sealed record ScrollOptions(
 
     public void Validate()
     {
+        if (HistoryRetentionDays is < 0 or > 36_500)
+            throw new ArgumentOutOfRangeException(nameof(HistoryRetentionDays), "Choose 0 to 36,500 days. Zero keeps all history available.");
         if (!double.IsFinite(TriggerRatio) || TriggerRatio is <= 0 or > .95 ||
             !double.IsFinite(ReserveRatio) || ReserveRatio is < 0 or > .95 || ReserveRatio >= TriggerRatio)
             throw new ArgumentException("Reserve must be below trigger. Trigger must be between 0 and 95%.");
@@ -85,14 +87,15 @@ public sealed partial class ScrollContextManager
     public ScrollState State { get; private set; }
     public RecallHistory Recall { get; }
 
-    public ScrollContextManager(IPawStore store, ChatSpec chat, ScrollOptions? options = null, ITokenCounter? counter = null)
+    public ScrollContextManager(IPawStore store, ChatSpec chat, ScrollOptions? options = null, ITokenCounter? counter = null,
+        TimeProvider? clock = null)
     {
         _store = store;
         _chat = chat;
         _counter = counter ?? QwenTokenCounter.Instance;
         _options = options ?? ScrollOptions.Load(store, chat.AgentId);
         _options.Validate();
-        Recall = new(store, chat, _options);
+        Recall = new(store, chat, _options, clock);
         State = Load();
     }
 

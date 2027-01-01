@@ -44,7 +44,8 @@ public sealed partial class DesktopApi
     {
         var body = call.Body;
         body.Only("enabled", "trigger_ratio", "reserve_ratio", "generate_summaries", "summary_timeout_seconds",
-            "tool_preview_bytes", "recall_page_bytes", "allow_cross_agent_recall", "summary_provider_id", "enable_history_queries");
+            "tool_preview_bytes", "recall_page_bytes", "allow_cross_agent_recall", "summary_provider_id", "enable_history_queries",
+            "history_retention_days");
         if (body.Flag("enable_history_queries") == true)
             throw new Rejected(403, "History analysis cannot be granted by this endpoint.");
         if (body.Flag("allow_cross_agent_recall") == true)
@@ -61,10 +62,15 @@ public sealed partial class DesktopApi
             SummaryTimeoutSeconds = body.Real("summary_timeout_seconds") ?? current.SummaryTimeoutSeconds,
             ToolPreviewBytes = body.Number("tool_preview_bytes") ?? current.ToolPreviewBytes,
             RecallPageBytes = body.Number("recall_page_bytes") ?? current.RecallPageBytes,
+            HistoryRetentionDays = body.Number("history_retention_days") ?? current.HistoryRetentionDays,
             AllowCrossAgentRecall = body.Flag("allow_cross_agent_recall") ?? current.AllowCrossAgentRecall,
             EnableHistoryQueries = body.Flag("enable_history_queries") ?? current.EnableHistoryQueries,
             SummaryProviderId = provider
         };
+        updated.Validate();
+        if (current.HistoryRetentionDays > 0 &&
+            (updated.HistoryRetentionDays == 0 || updated.HistoryRetentionDays > current.HistoryRetentionDays))
+            throw new Rejected(403, "Extend the Scroll recall period in the desktop app or CLI.");
         updated.Save(_host.Store, call.AgentId);
         return updated;
     }

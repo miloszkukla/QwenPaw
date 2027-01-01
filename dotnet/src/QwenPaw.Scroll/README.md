@@ -1,6 +1,6 @@
 # Scroll in the .NET runtime
 
-Scroll controls what each request sends to the model. The saved conversation is the source of truth. The user can always inspect older rows in **Chat → Context** or with `qwenpaw history`. The native port follows the [upstream Scroll implementation](../../../src/qwenpaw/agents/context/scroll) and [context guide](../../../website/public/docs/context.en.md). It uses the same upstream Qwen tokenizer merges.
+Scroll controls what each request sends to the model. The saved conversation is the source of truth. The owner can still read and search the original desktop transcript when Scroll recall is limited. The native port follows the [upstream Scroll implementation](../../../src/qwenpaw/agents/context/scroll) and [context guide](../../../website/public/docs/context.en.md). It uses the same upstream Qwen tokenizer merges.
 
 ## Follow one turn
 
@@ -44,6 +44,21 @@ Search skips the active model turn, incomplete responses and the recall tools’
 For word searches, `blue AND hat` is equivalent to `blue hat`. Use `blue NOT red` to exclude a term. Chinese, Japanese and Korean queries use literal whitespace-separated substrings and uppercase `OR`, preserving punctuation within terms. Matched turns share a budget of 1,000 rows and 4 MiB of text and tool arguments. A partial result includes the affected sequence range for `expand`.
 
 By default, local search stays with the current agent’s owner-initiated local console chats. A local operator can enable wider structured reads in **Models → Context → Recall access** or with `scroll cross-agent on`. A model must then request an `agent_id` or set `all_agents`. Scheduled, background and channel sessions stay isolated in both directions.
+
+## Limit how far back Scroll can read
+
+`ScrollOptions.HistoryRetentionDays` accepts whole numbers from 0 to 36,500. New and existing native profiles default to 0 for unlimited recall. To limit an agent to 30 days while keeping its other settings, use the following code.
+
+```csharp
+var options = ScrollOptions.Load(store, agentId);
+(options with { HistoryRetentionDays = 30 }).Save(store, agentId);
+```
+
+Each read uses one UTC instant. A 30-day window keeps messages created at or after that instant minus 30 full days. Expired rows stay out of structured search and its surrounding turns, exact ranges, tool replay, attachments, session lists and the SQL history projection. The same rule applies in Scroll’s display and CLI inspectors. A retained tool result can appear without an older request. An expired result cannot return its attachments. Sessions with no retained completed rows disappear from a limited listing.
+
+For cross-agent reads the shorter nonzero limit wins. The reader also rechecks saved limits on each call, so a stricter setting can take effect during a running turn. A continuation whose results have changed must restart. Both `ScrollContextManager` and `RecallHistory` accept an optional `TimeProvider` for deterministic reads.
+
+**This is a recall limit. It does not delete data.** The upstream Python agent can purge its separate history database. The native port preserves the owner’s original messages and durable sequence numbers. Active model context, existing summaries, index entries and previously returned content, including this turn’s saved SQL results, can still contain older information. A new turn with the limit set to 0 can again recall the original rows. Use the profile’s deletion controls when removal is required.
 
 ## Analyze history without a Python runtime
 

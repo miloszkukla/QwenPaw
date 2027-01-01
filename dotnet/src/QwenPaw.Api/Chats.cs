@@ -122,7 +122,8 @@ public sealed partial class PawApi
             var chat = Chat(context, id);
             if (query.AllAgents || query.AgentId is not null && query.AgentId != chat.AgentId)
                 throw new Fault(403, "Use a conversation in the selected agent.");
-            return new ScrollContextManager(_store, chat).Recall.Read(query, context.RequestAborted);
+            return new ScrollContextManager(_store, chat).Recall.ReadForInspection(query,
+                _store.HasActiveRun(chat.Id), context.RequestAborted);
         });
         chats.MapPost("/{id}/compact", async (HttpContext context, string id, string? focus) =>
         {

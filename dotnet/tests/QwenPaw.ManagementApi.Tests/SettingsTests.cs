@@ -7,6 +7,23 @@ namespace QwenPaw.ManagementApi.Tests;
 public sealed class SettingsTests
 {
     [Fact]
+    public async Task OwnerEndpointCanShortenButCannotWidenTheScrollRecallPeriod()
+    {
+        await using var api = await DesktopServer.Open();
+        const string path = "agents/default/config/scroll";
+        var changed = await api.Send(HttpMethod.Patch, path, new { history_retention_days = 30 });
+        Assert.Equal(30, changed.GetProperty("history_retention_days").GetInt32());
+        await api.Send(HttpMethod.Put, path, new { history_retention_days = 8 });
+        foreach (var days in new[] { 0, 9 })
+            await api.Send(HttpMethod.Patch, path, new { history_retention_days = days }, HttpStatusCode.Forbidden);
+        foreach (var days in new[] { -1, 36501 })
+            await api.Send(HttpMethod.Put, path, new { history_retention_days = days }, HttpStatusCode.BadRequest);
+        await api.Send(HttpMethod.Patch, path, new { generate_summaries = false });
+        Assert.Equal(8, ScrollOptions.Load(api.Host.Store, "default").HistoryRetentionDays);
+        Assert.Equal(0, ScrollOptions.Load(api.Host.Store, "other").HistoryRetentionDays);
+    }
+
+    [Fact]
     public async Task ScrollOptionsAreAgentLocalAndCannotEscalateRecall()
     {
         await using var api = await DesktopServer.Open();

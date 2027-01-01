@@ -17,11 +17,15 @@ public sealed partial class PawStore
     private static ChatSpec RequireChat(Database db, string id) =>
         ById<ChatSpec>(db, "chats", id) ?? throw new KeyNotFoundException("Chat not found.");
 
+    public bool HasActiveRun(string chatId) => Read(db => HasActiveRun(db, chatId));
+
+    private static bool HasActiveRun(Database db, string chatId) => db.Scalar("""
+        SELECT 1 FROM runs WHERE chat_id = $1 AND state IN ('Running', 'WaitingForApproval')
+        """, chatId) is not null;
+
     private static void RequireIdle(Database db, string chatId)
     {
-        if (db.Scalar("""
-            SELECT 1 FROM runs WHERE chat_id = $1 AND state IN ('Running', 'WaitingForApproval')
-            """, chatId) is not null)
+        if (HasActiveRun(db, chatId))
             throw new InvalidOperationException("The chat has an active run.");
     }
 

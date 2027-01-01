@@ -1,3 +1,5 @@
+using System.Globalization;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using QwenPaw.Scroll;
 using QwenPaw.Visual;
@@ -29,15 +31,22 @@ public sealed partial class ManagementPage
 
         var analyze = Toggle("Allow read-only history queries", settings.EnableHistoryQueries);
         var across = Toggle("Allow recall from other local agents", settings.AllowCrossAgentRecall);
-        Add(Card(Text("Recall access", "section"), analyze,
+        var days = Entry(settings.HistoryRetentionDays.ToString(CultureInfo.InvariantCulture));
+        AutomationProperties.SetAutomationId(days, "ScrollRecallDays");
+        Add(Card(Text("Recall access", "section"),
+            Field("Days available to Scroll", days),
+            Text("Enter 1 to 36500 days, or 0 for unlimited. This limits history searches and queries. " +
+                "Your original messages, the active context and existing summaries stay available."), analyze,
             Text("Adds a SQLite query tool for the current agent’s local history in full tool mode. " +
                 "Only a temporary copy is queried. The model can see the returned rows.", "muted"), across,
             Text("Wider access lets this agent explicitly search your other local agents’ conversations. " +
                 "SQL queries always stay within the current agent.", "muted"),
             ActionButton("Save recall access", async () =>
             {
+                if (!int.TryParse(Value(days), NumberStyles.None, CultureInfo.InvariantCulture, out var retention))
+                    throw new ArgumentException("Choose 0 through 36500 days for Scroll recall.");
                 var current = ScrollOptions.Load(Host.Store, _agentId);
-                (current with { EnableHistoryQueries = analyze.IsChecked == true,
+                (current with { HistoryRetentionDays = retention, EnableHistoryQueries = analyze.IsChecked == true,
                     AllowCrossAgentRecall = across.IsChecked == true }).Save(Host.Store, _agentId);
                 _shell.Context.Reload();
                 await ReloadAsync("Recall access updated.");

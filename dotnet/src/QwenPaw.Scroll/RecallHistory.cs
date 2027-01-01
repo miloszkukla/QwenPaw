@@ -21,7 +21,7 @@ public sealed record RecallPage(string Text, string? NextCursor = null, Attachme
 }
 
 /// <summary>Scoped, read-only access to durable turns. No model-provided SQL or executable code.</summary>
-public sealed partial class RecallHistory(IPawStore store, ChatSpec current, ScrollOptions options)
+public sealed partial class RecallHistory(IPawStore store, ChatSpec current, ScrollOptions options, TimeProvider? clock = null)
 {
     private static readonly JsonSerializerOptions Wire = new()
     {
@@ -106,6 +106,10 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
     public RecallPage Read(RecallQuery query, CancellationToken token = default) =>
         ReadCore(query, false, false, token);
 
+    /// <summary>Owner inspection retains sequence and session metadata, including the last completed turn.</summary>
+    public RecallPage ReadForInspection(RecallQuery query, bool active, CancellationToken token = default) =>
+        ReadCore(query, false, !active && query.Op == "search", token);
+
     private static bool Excluded(ChatMessage message)
     {
         static bool Recall(string? name) => name is "recall_history" or "recall_history_sql" or "recall_history_python" or "recall_context";
@@ -121,7 +125,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         if (current.Channel != "console" || current.UserId != "local" || current.Source != "chat")
             throw new UnauthorizedAccessException("History analysis requires a local chat.");
         var timer = Stopwatch.StartNew();
-        foreach (var chat in Scope(new("sessions", SessionId: sessionId)))
+        foreach (var (chat, cutoff) in RetainedScope(new("sessions", SessionId: sessionId)))
         {
             token.ThrowIfCancellationRequested();
             bool skip = chat.Id == current.Id && !includeCurrentTurn;
@@ -136,7 +140,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                     if (row.Message.IsRequest) skip = false;
                     continue;
                 }
-                if (row.Seq > hi || Excluded(row.Message)) continue;
+                if (row.Seq > hi || row.Message.CreatedAt < cutoff || Excluded(row.Message)) continue;
                 yield return (chat, row, Kind(row.Message));
             }
         }
@@ -163,7 +167,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         switch (query.Op)
         {
             case "sessions":
-                foreach (var chat in Scope(query).Take(query.K))
+                foreach (var chat in RetainedSessions(query, token).Take(query.K))
                     result.AppendLine(display ? $"{chat.Name} · {chat.UpdatedAt.LocalDateTime:g}" :
                         $"{chat.UpdatedAt:O} agent_id={chat.AgentId} session_id={chat.SessionId} {chat.Name}");
                 break;
@@ -172,19 +176,19 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 var hi = query.Hi ?? query.Seq ?? lo;
                 if (lo is null or <= 0 || hi is null || hi < lo)
                     throw new ArgumentException("Supply positive lo and hi in ascending order.");
-                var targets = Scope(query, onlyCurrent: query.SessionId == null && !query.AllAgents && query.AgentId == null);
-                foreach (var chat in targets)
+                var targets = RetainedScope(query, onlyCurrent: query.SessionId == null && !query.AllAgents && query.AgentId == null);
+                foreach (var (chat, cutoff) in targets)
                     foreach (var row in store.Scan(chat.Id, lo.Value, hi.Value))
                     {
                         token.ThrowIfCancellationRequested();
-                        if (!row.Message.IsPartial) WriteRow(result, chat, row, display);
+                        if (!row.Message.IsPartial && row.Message.CreatedAt >= cutoff) WriteRow(result, chat, row, display);
                     }
                 break;
             case "recall_tool":
                 if (string.IsNullOrWhiteSpace(query.ToolCallId))
                     throw new ArgumentException("Supply tool_call_id.");
                 if (query.Seq <= 0) throw new ArgumentException("Supply a positive result sequence.");
-                foreach (var chat in Scope(query))
+                foreach (var (chat, cutoff) in RetainedScope(query))
                 {
                     token.ThrowIfCancellationRequested();
                     HistoryRow? output = null, input = null;
@@ -195,13 +199,15 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                         if (output == null)
                         {
                             if (query.Seq != null && row.Seq < query.Seq) break;
-                            if (row.Message.Role == Role.Tool && row.Message.ToolCallId == query.ToolCallId)
+                            if (row.Message.CreatedAt >= cutoff && row.Message.Role == Role.Tool && row.Message.ToolCallId == query.ToolCallId)
                                 output = row;
                         }
                         else if (row.Message.IsRequest) break;
                         else if (row.Message.ToolCalls?.Any(c => c.Id == query.ToolCallId) == true)
                         {
-                            if (row.Message.Role == Role.Assistant && row.Message.ToolCalls.Any(c =>
+                            // An expired request still ends the group. Never pair a recent result
+                            // with an earlier invocation that reused the same provider ID.
+                            if (row.Message.CreatedAt >= cutoff && row.Message.Role == Role.Assistant && row.Message.ToolCalls.Any(c =>
                                 c.Id == query.ToolCallId && (string.IsNullOrEmpty(output.Message.ToolName) ||
                                     c.Name == output.Message.ToolName))) input = row;
                             break;
@@ -258,7 +264,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         int hits = 0, remainingRows = 1000;
         long remainingBytes = 4 * 1024 * 1024;
         var elapsed = Stopwatch.StartNew();
-        foreach (var chat in Scope(query))
+        foreach (var (chat, cutoff) in RetainedScope(query))
         {
             token.ThrowIfCancellationRequested();
             bool skip = chat.Id == current.Id && !includeCurrentTurn;
@@ -301,6 +307,13 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 if (skip)
                 {
                     if (msg.IsRequest) skip = false;
+                    continue;
+                }
+                if (msg.CreatedAt < cutoff)
+                {
+                    // Filter before matching and rendering, but preserve turn boundaries even
+                    // for imported histories whose timestamps do not follow sequence order.
+                    if (msg.IsRequest && CommitTurn()) return;
                     continue;
                 }
                 if (Excluded(msg)) continue;
