@@ -25,12 +25,14 @@ public sealed class MessageMarkdown : ContentControl
     public bool AllowInteractive { get => GetValue(AllowInteractiveProperty); set => SetValue(AllowInteractiveProperty, value); }
 
     private int _remainingHighlights;
+    private int _remainingPreviews;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property != SourceProperty && change.Property != AllowInteractiveProperty) return;
         _remainingHighlights = 900;
+        _remainingPreviews = 4;
         string text = Source ?? "";
         if (text.Length == 0) { Content = null; return; }
         if (text.Length <= 128 * 1024)
@@ -210,6 +212,11 @@ public sealed class MessageMarkdown : ContentControl
         }
     }
 
-    private Control Code(CodeBlock code) =>
-        new CodeSnippet((code as FencedCodeBlock)?.Info, code.Lines.ToString(), ref _remainingHighlights);
+    private Control Code(CodeBlock code)
+    {
+        var info = (code as FencedCodeBlock)?.Info;
+        var preview = _remainingPreviews > 0 && CodeSnippet.Language(info).Key is "mermaid" or "latex";
+        if (preview) _remainingPreviews--;
+        return new CodeSnippet(info, code.Lines.ToString(), ref _remainingHighlights, preview);
+    }
 }

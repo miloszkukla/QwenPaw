@@ -104,7 +104,7 @@ internal sealed class QuoteText : SelectableTextBlock
             return;
         }
         if (this.FindAncestorOfType<MessageMarkdown>() is not { } markdown) return;
-        _blocks ??= markdown.GetVisualDescendants().OfType<QuoteText>().ToArray();
+        _blocks ??= markdown.GetVisualDescendants().OfType<QuoteText>().Where(b => b.IsEffectivelyVisible).ToArray();
         int start = Array.IndexOf(_blocks, this);
         int end = Array.FindIndex(_blocks, block => new Rect(block.Bounds.Size).Contains(e.GetPosition(block)));
         if (start < 0 || end < 0 || start == end) { ClearExtended(); return; }

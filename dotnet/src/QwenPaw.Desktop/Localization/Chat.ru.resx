@@ -74,4 +74,6 @@
   <data name="SaveCode" xml:space="preserve"><value>Сохранить код</value></data>
   <data name="CopyCode" xml:space="preserve"><value>Скопировать код</value></data>
   <data name="CodeSaved" xml:space="preserve"><value>Код сохранён.</value></data>
+  <data name="PreviewCode" xml:space="preserve"><value>Просмотр</value></data>
+  <data name="PreviewHint" xml:space="preserve"><value>Переключить между просмотром и исходным кодом</value></data>
 </root>

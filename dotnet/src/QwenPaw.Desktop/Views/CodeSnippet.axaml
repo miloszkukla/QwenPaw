@@ -3,21 +3,51 @@
              xmlns:vm="using:QwenPaw.Desktop.ViewModels"
              xmlns:views="using:QwenPaw.Desktop.Views"
              x:Class="QwenPaw.Desktop.Views.CodeSnippet" x:DataType="vm:MessageModel">
+    <UserControl.Styles>
+        <Style Selector="ToggleButton#PreviewToggle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FieldBorderBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ToggleButton#PreviewToggle:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}" />
+        </Style>
+        <Style Selector="ToggleButton#PreviewToggle:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        </Style>
+    </UserControl.Styles>
     <Border Classes="snippet">
         <StackPanel Spacing="6">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
                 <TextBlock x:Name="Caption" Classes="label"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="1" Classes="icon" Click="SaveCode" AutomationProperties.AutomationId="SaveCode"
+                <ToggleButton Grid.Column="1" x:Name="PreviewToggle" IsVisible="False"
+                              Padding="8,4" FontSize="{DynamicResource CaptionSize}"
+                              AutomationProperties.AutomationId="PreviewCode" IsCheckedChanged="SwitchPreview"
+                              AutomationProperties.Name="{DynamicResource Loc.Chat.PreviewCode}"
+                              ToolTip.Tip="{DynamicResource Loc.Chat.PreviewHint}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <LucideIcon Kind="Eye" Size="14" />
+                        <TextBlock Text="{DynamicResource Loc.Chat.PreviewCode}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+                <Button Grid.Column="2" Classes="icon" Click="SaveCode" AutomationProperties.AutomationId="SaveCode"
                         ToolTip.Tip="{DynamicResource Loc.Chat.SaveCode}" AutomationProperties.Name="{DynamicResource Loc.Chat.SaveCode}">
                     <LucideIcon Kind="Download" Size="15" />
                 </Button>
-                <Button Grid.Column="2" Classes="icon" Click="CopyCode" AutomationProperties.AutomationId="CopyCode"
+                <Button Grid.Column="3" Classes="icon" Click="CopyCode" AutomationProperties.AutomationId="CopyCode"
                         ToolTip.Tip="{DynamicResource Loc.Chat.CopyCode}" AutomationProperties.Name="{DynamicResource Loc.Chat.CopyCode}">
                     <LucideIcon Kind="Copy" Size="15" />
                 </Button>
             </Grid>
             <views:QuoteText x:Name="Body" Classes="code" FontSize="{DynamicResource BodySize}" LineHeight="21" />
+            <ScrollViewer x:Name="PreviewPane" IsVisible="False" MaxHeight="420"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                          HorizontalContentAlignment="Center" />
         </StackPanel>
     </Border>
 </UserControl>

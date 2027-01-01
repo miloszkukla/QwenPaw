@@ -15,13 +15,19 @@ public sealed partial class CodeSnippet : UserControl
 
     public CodeSnippet() => InitializeComponent();
 
-    internal CodeSnippet(string? info, string source, ref int remaining) : this()
+    internal CodeSnippet(string? info, string source, ref int remaining, bool preview = false) : this()
     {
         _source = source;
         var (language, caption, extension) = Language(info);
         if (caption != null) Caption.Text = caption;
         else Caption.Bind(TextBlock.TextProperty, Caption.GetResourceObservable("Loc.Chat.Code"));
         _fileName = "block." + extension;
+        if (preview && SnippetPreview.Create(language, source) is { } drawing)
+        {
+            PreviewPane.Content = drawing;
+            PreviewToggle.IsVisible = true;
+            PreviewToggle.IsChecked = true;
+        }
         var spans = remaining > 0 ? CodeSyntax.Highlight(language, source) : [];
         if (spans.Count == 0 || spans.Count > remaining)
         {
@@ -46,6 +52,15 @@ public sealed partial class CodeSnippet : UserControl
         Body.Inlines = inlines;
         AttachedToVisualTree += (_, _) => ApplyColors();
         ActualThemeVariantChanged += (_, _) => ApplyColors();
+    }
+
+    private void SwitchPreview(object? sender, RoutedEventArgs args)
+    {
+        if (PreviewPane.Content == null) return;
+        Body.ClearExtended();
+        Body.ClearSelection();
+        PreviewPane.IsVisible = PreviewToggle.IsChecked == true;
+        Body.IsVisible = !PreviewPane.IsVisible;
     }
 
     private void ApplyColors()

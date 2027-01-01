@@ -74,6 +74,8 @@ On a completed code block, **Copy code** and **Save code** use the displayed sou
 
 The desktop colors C#, JavaScript, TypeScript, Python, JSON, SQL, shell, diff, HTML and XML locally. Larger blocks and unsupported languages stay selectable as plain code.
 
+Small Mermaid diagrams and single-line formulas can open as [native previews](src/QwenPaw.Desktop/MessageRendering.md). Toggle **Preview** to inspect or quote the source. Copy and save always use the source.
+
 On the first line of a local chat draft, press **Up** to recall an earlier prompt from that conversation. On the last line press **Down** to move toward the original draft. Editing a recalled prompt starts a new draft. Attachments stay in place. Text selections, input composition, modifier keys and slash commands keep their normal editing behavior.
 
 On supported models, open the composer’s model picker and choose **Reasoning effort**. The choice applies to this conversation’s selected provider and model. Switch models and return to restore the previous effort. **Model default** clears just that choice. You can also use `/model reasoning`, `/model reasoning medium` or `/model reasoning reset`. In the CLI, `chats reasoning <chat-id>` lists the available values. Append an effort or `--default` to change it. Custom endpoints can reject unsupported efforts.

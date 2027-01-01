@@ -74,4 +74,6 @@
   <data name="SaveCode" xml:space="preserve"><value>保存代码</value></data>
   <data name="CopyCode" xml:space="preserve"><value>复制代码</value></data>
   <data name="CodeSaved" xml:space="preserve"><value>代码已保存。</value></data>
+  <data name="PreviewCode" xml:space="preserve"><value>预览</value></data>
+  <data name="PreviewHint" xml:space="preserve"><value>切换预览和源代码</value></data>
 </root>

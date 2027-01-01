@@ -74,4 +74,6 @@
   <data name="SaveCode" xml:space="preserve"><value>Lưu mã</value></data>
   <data name="CopyCode" xml:space="preserve"><value>Sao chép mã</value></data>
   <data name="CodeSaved" xml:space="preserve"><value>Đã lưu mã.</value></data>
+  <data name="PreviewCode" xml:space="preserve"><value>Xem trước</value></data>
+  <data name="PreviewHint" xml:space="preserve"><value>Chuyển giữa bản xem trước và mã nguồn</value></data>
 </root>
