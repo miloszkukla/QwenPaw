@@ -39,13 +39,7 @@ public sealed partial class PawApi
 
     private List<UsageRow> Usage(HttpContext context)
     {
-        DateOnly? Day(string field) => Query(context, field) is { } date
-            ? DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-
-        var end = Day("end_date") ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        var start = Day("start_date") ?? (end.DayNumber < 30 ? DateOnly.MinValue : end.AddDays(-30));
-        if (start > end)
-            (start, end) = (end, start);
+        var (start, end) = StatsRange(context);
         var provider = Query(context, "provider");
         var model = Query(context, "model");
         var agents = Scope(context) is null ? _store.Agents() : [Agent(context)];

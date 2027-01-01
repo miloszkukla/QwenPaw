@@ -33,11 +33,11 @@ public sealed class InteractivePlot : Control
     internal static string Describe(OpenUiNode node, int i) => node.Categories[i] + " · " +
         string.Join("   ", node.Series.Select(s => $"{s.Name} {s.Values[i]:G6}"));
 
-    internal void Update(OpenUiNode node)
+    internal void Update(OpenUiNode node, int? selected = null)
     {
         _node = node;
         AutomationProperties.SetName(this, node.Label + " · " + node.ChartType + " chart");
-        Select(_selected);
+        Select(selected ?? _selected);
     }
 
     private void Select(int index)

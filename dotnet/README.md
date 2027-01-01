@@ -558,6 +558,15 @@ qwenpaw documents read report.docx
 
 Use **Settings → View report** to review usage per model and purpose for any local date interval. The CLI accepts `usage report --purpose scroll` or `usage report --from YYYY-MM-DD --to YYYY-MM-DD` with inclusive UTC dates. A fallback or separate Scroll model has its own entry. Counts reflect what the provider reports, including cache reads. See [usage accounting](src/QwenPaw.Storage/USAGE.md).
 
+For activity over time, open **Manage agents → Statistics** on an agent. The chart switches between messages, calls and tools, and tokens. Use the arrow keys to inspect individual days. **Compare all agents** shows combined profile counts. Message text and attachment data stay out of the report.
+
+```sh
+qwenpaw --agent default stats --from 2026-12-01 --to 2026-12-31
+qwenpaw stats --all-agents-trend
+```
+
+The [statistics report](src/QwenPaw.Storage/AgentStats.md) covers up to 365 inclusive UTC days, including archived chats. The default range starts 30 days before today. Model calls count reported usage slices. A provider that reports no usage can be missing from those counts.
+
 ### Channel delivery receipts
 
 Open **Connections → Channels → Delivery receipts** to review replies from this agent’s channel listeners. Filter by platform or **Needs review only**. An interrupted send can leave the outcome uncertain even if the message reached its destination. Check the original channel and choose **Record verification** to save a local note. Reviewing a delivery preserves the recorded outcome and duplicate protection. It sends nothing.

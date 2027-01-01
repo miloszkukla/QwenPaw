@@ -56,6 +56,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             var list = args.ToList();
             var profile = Option(list, "--profile");
             var agent = Option(list, "--agent");
+            if (agent != null && list is ["stats", ..] && list.Contains("--all-agents-trend"))
+                throw new ArgumentException("Use --all-agents-trend without an agent selection.");
             if (list is ["doctor", ..])
             {
                 var chat = Option(list, "--chat");
@@ -218,6 +220,17 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 return;
             case ["usage"]:
                 Json(Store.Usage(agentId));
+                return;
+            case ["stats", .. var range]:
+                var dates = range.ToList();
+                DateOnly? UtcDate(string name) => Option(dates, name) is { } value
+                    ? DateOnly.ParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null;
+                var end = UtcDate("--to") ?? DateOnly.FromDateTime(DateTime.UtcNow);
+                var start = UtcDate("--from") ?? (end.DayNumber < 30 ? DateOnly.MinValue : end.AddDays(-30));
+                bool overall = Flag(dates, "--all-agents-trend");
+                if (dates.Count != 0) throw new ArgumentException("See qwenpaw help for stats filters.");
+                if (overall) Json(await Store.OverallAgentActivityAsync(start, end, token));
+                else Json(await Store.AgentStatsAsync(Agent.Id, start, end, token));
                 return;
             case ["usage", "report", .. var filters]:
                 var reportOptions = filters.ToList();
@@ -457,6 +470,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
           Preview a local directory. Repeat with --apply <fingerprint> --item <key> [--item <key> ...]
         import drafts | import discard <draft-key> --confirm
         usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
+        stats [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--all-agents-trend]    Up to 365 UTC days
         serve [port]                                   Loopback API using QWENPAW_API_TOKEN
         """;
 

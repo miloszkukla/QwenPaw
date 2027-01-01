@@ -106,7 +106,10 @@ public sealed partial class PawStore
 
     // Microsoft.Data.Sqlite executes synchronously. Keep work off the UI thread and give each read
     // its own WAL snapshot so cancellation cannot interrupt a concurrent write on the main connection.
-    private Task<T> ReadMessageSnapshot<T>(Func<Database, T> operation, CancellationToken token) => Task.Run(() =>
+    private Task<T> ReadMessageSnapshot<T>(Func<Database, T> operation, CancellationToken token) =>
+        ReadMessageSnapshot((db, _) => operation(db), token);
+
+    private Task<T> ReadMessageSnapshot<T>(Func<Database, SqliteConnection, T> operation, CancellationToken token) => Task.Run(() =>
     {
         string path;
         while (!_gate.TryEnter(25)) token.ThrowIfCancellationRequested();
@@ -128,7 +131,7 @@ public sealed partial class PawStore
         {
             token.ThrowIfCancellationRequested();
             using var transaction = snapshot.BeginTransaction(deferred: true);
-            var result = operation(new Database(snapshot, transaction));
+            var result = operation(new Database(snapshot, transaction), snapshot);
             token.ThrowIfCancellationRequested();
             return result;
         }

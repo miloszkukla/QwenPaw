@@ -186,7 +186,8 @@ public sealed partial class ManagementPage
             var select = ActionButton(current ? "Selected" : "Switch", () => _shell.SelectAgent(profile.Id),
                 current ? "active" : null);
             select.IsEnabled = !current;
-            var actions = Row(select, ActionButton("Edit", () => EditAgentAsync(profile)));
+            var actions = Row(select, ActionButton("Edit", () => EditAgentAsync(profile)),
+                ActionButton("Statistics", () => StatisticsAsync(profile)));
             if (!current && profile.Id != "default")
                 actions.Children.Add(ActionButton("Delete", async () =>
                 {

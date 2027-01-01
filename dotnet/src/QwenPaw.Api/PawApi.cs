@@ -96,6 +96,7 @@ public sealed partial class PawApi
             api.MapWorkspace(group);
             api.MapSkills(group);
             api.MapUsage(group);
+            api.MapAgentStats(group);
             if (tasks is not null)
             {
                 api.MapInbox(group, tasks.Inbox);

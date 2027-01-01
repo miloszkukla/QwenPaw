@@ -30,7 +30,9 @@ The response carries `X-QwenPaw-Chat-Id` and `X-QwenPaw-Run-Id`. Each server-sen
 | `chats/{id}/context`, `recall`, `compact` | Inspect Scroll context, recall history in the selected agent and summarize a conversation. History retains raw Scroll markers. Displayed replies omit them. |
 | `console/chat`, `runs`, `approval` | Send text or inline base64 files, reconnect, inspect runs, stop generation, list approvals and approve or deny one exact request. |
 | `workspace`, `skills`, `tools` | Browse the guarded file tree, read UTF-8 byte ranges, download files, use If-Match for edits, edit Markdown and memory, search notes, review skills and toggle tools. New and changed skills require a separate enable action. |
-| `token-usage` | Query UTC daily and provider/model totals and details. A call in this summary represents one run with reported usage. Intermediate model calls and cache writes are not counted separately. |
+| `token-usage` | Query UTC daily and provider/model totals and details. A call represents a usage slice or an older run with aggregate usage. |
+| `agent-stats` | GET one agent’s [messages, channel activity and usage](../QwenPaw.Storage/AgentStats.md) for inclusive UTC dates. Optional `start_date` and `end_date` use YYYY-MM-DD with a maximum span of 365 days. |
+| `agent-stats/llm-tool-trend` | GET the owner’s combined daily model and tool counts across this profile. Use the unscoped route without agent selectors. |
 | `console/chat/task`, `console/chat/tasks` | Submit a background task, retry with a client request ID, list, wait, watch state events, cancel and download a result artifact. |
 | `console/inbox`, `console/push-messages`, `messages/send` | Query events, inspect traces and pending decisions, mark read, delete, poll notices and deliver local console messages. |
 
