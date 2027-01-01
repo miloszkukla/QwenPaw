@@ -174,6 +174,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["scroll", .. var options]:
                 Scroll(options);
                 return;
+            case ["skills", "pool", .. var pool]:
+                await SkillPoolAsync([.. pool]);
+                return;
             case ["skills", .. var skills]:
                 await SkillsAsync(skills);
                 return;
@@ -380,6 +383,10 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         skills list | show|enable|disable <skill> | add <name> <file.md> | delete <name> --confirm
         skills search <catalog> [query] | preview <zip> | install|update <zip> <sha256>
         skills scan|history <name> | rollback <name> <revision> [--confirm <sha256>]
+        skills pool list [filter] | show|history <name> | builtins [en|zh]
+        skills pool save <file.md|file.zip> | upload <skill> | builtin <name> [en|zh]
+        skills pool rollback <name> <revision> | remove <name> | sync <name> <agent-id>...
+            [--replace <current-revision>] [--apply <review-fingerprint>]
         memory list | search <words> | tags | links <path> | capture <chat> | digest <yyyy-MM-dd> | auto on|off
         memory dream <yyyy-MM-dd> [--model] [hint] | evidence <digest-path> [source-path]
         memory topics <all|personal|procedure|wiki> <words>

@@ -569,6 +569,22 @@ qwenpaw receipts resolve <id> --confirm
 
 The last command reads one line of text from standard input. Omit credentials and message bodies. The receipt contains local chat and run references. A channel acknowledgement confirms that the adapter accepted a send. It does not confirm that a recipient read the reply.
 
+### Sharing a skill
+
+Open **Skills → Shared pool** to create a skill, import a local Markdown or ZIP file, or copy a packaged English or Chinese skill. **Copy to pool** on the Installed tab adds a skill from the active agent. Review the instructions and scanner report before saving. Choose **Distribute** and select the agents that should receive a copy. Review the proposed changes for each workspace. Installed and updated copies stay disabled until you enable them under **Installed**.
+
+```sh
+qwenpaw skills pool save ./SKILL.md
+qwenpaw skills pool save ./SKILL.md --apply <review-fingerprint>
+qwenpaw skills pool sync invoices editor analyst
+qwenpaw skills pool sync invoices editor analyst --apply <distribution-fingerprint>
+qwenpaw skills pool list
+qwenpaw skills pool show invoices
+qwenpaw skills pool history invoices
+```
+
+For changes to an existing pool entry, use `--replace <current-revision>` during both preview and apply. Use `upload <installed-skill>`, `builtins [en|zh]`, `builtin <name> [en|zh]`, `rollback <name> <revision>` or `remove <name>` under `skills pool`. Each change requires its own preview and `--apply`. Removing a pool entry leaves existing agent copies in place. The [shared pool](src/QwenPaw.Market/SkillPool.md) lives in the current profile and is excluded from profile exports.
+
 ### Data and integrations
 
 Use **Connections → Mobile** or `mobile status` for the optional [Platform enrollment and mobile chat relay](RemoteAccess.md). A connection shares one dedicated text chat with tools off. Phone sign-in gives access to your full Platform account. Live cloud compatibility is unverified.

@@ -7,6 +7,11 @@ public sealed partial class ManagementPage
 {
     private void Skills()
     {
+        if (_tab == "Shared pool")
+        {
+            SharedPool();
+            return;
+        }
         var workspace = Host.Workspace(_agentId);
         var market = new SkillMarket(workspace);
         Add(Pair(Text("Skills for " + Agent.Name, "title"), Row(
@@ -28,7 +33,7 @@ public sealed partial class ManagementPage
                 if (!string.IsNullOrWhiteSpace(name)) await SkillHistoryAsync(market, name.Trim());
             }),
             ActionButton("New skill", () => EditSkillAsync(null), "primary"))));
-        if (Tabs("Installed", "Catalog") == "Catalog")
+        if (Tabs("Installed", "Catalog", "Shared pool") == "Catalog")
         {
             Catalog();
             return;
@@ -70,6 +75,7 @@ public sealed partial class ManagementPage
                     actions.Children.Add(ActionButton("Use in chat", () => _shell.PrepareSkill(skill.Name), "primary"));
                 if (!skill.BuiltIn)
                 {
+                    actions.Children.Add(ActionButton("Copy to pool", () => CopyToPoolAsync(skill.Name), "flat"));
                     if (!skill.Managed) actions.Children.Add(ActionButton("Edit", () => EditSkillAsync(skill), "flat"));
                     if (skill.Managed) actions.Children.Add(ActionButton("Revisions", () => SkillHistoryAsync(market, skill.Name)));
                     actions.Children.Add(ActionButton("Remove", async () =>

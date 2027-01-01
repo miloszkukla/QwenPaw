@@ -42,5 +42,6 @@
     <ProjectReference Include="../QwenPaw.Telephony/QwenPaw.Telephony.csproj" />
     <ProjectReference Include="../QwenPaw.Web/QwenPaw.Web.csproj" />
     <ProjectReference Include="../QwenPaw.Workspace/QwenPaw.Workspace.csproj" />
+    <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />
   </ItemGroup>
 </Project>
