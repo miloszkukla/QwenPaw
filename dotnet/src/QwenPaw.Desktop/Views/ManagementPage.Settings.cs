@@ -145,6 +145,7 @@ public sealed partial class ManagementPage
         var summary = Stack(Text(Loc.Format("Settings.ArchiveCounts", report.Agents, report.Chats, report.Jobs,
             report.Checkpoints)), Text(Loc.Format("Settings.ArchiveItems", report.CreatorProjects, report.DataSets,
             report.AnalysisResults, report.Loops, report.KanbanCards)),
+            Text(Loc.Format("Settings.SharedRevisions", report.SharedSkills, report.SharedSkillRevisions)),
             Text(Loc.Format("Settings.ArchiveSize", report.FileCount, report.Bytes)),
             Text(Loc.Get("Settings.Checksum"), "label"), Selectable(report.Sha256, true));
         if (report.Excluded.Count != 0)

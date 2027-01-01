@@ -89,4 +89,5 @@
   <data name="Restore" xml:space="preserve"><value>还原</value></data>
   <data name="Ready" xml:space="preserve"><value>配置文件已就绪</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>当前配置文件保持不变。请使用此选项启动 QwenPaw 以打开新配置文件。</value></data>
+  <data name="SharedRevisions" xml:space="preserve"><value>{0} 项共享技能 · {1} 个版本</value></data>
 </root>

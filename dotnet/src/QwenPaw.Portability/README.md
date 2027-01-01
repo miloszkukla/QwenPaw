@@ -30,6 +30,16 @@ To create a smaller backup in C#, call `ProfileArchive.ExportAgents(profileRoot,
 
 SQLite coordinates native snapshots with other connections. Source inventory checks reject detected concurrent changes. Checkpoints are verified and rebound to each new workspace path, which changes checkpoint IDs. Restore writes private staging files, validates the manifest, database schemas and ownership, and moves the staged profile into place only after success. No existing profile is replaced. Limits are 100,000 entries, 8 GiB per file, 16 GiB total and a 32 MiB transfer manifest. Allow temporary disk space for the archive, expanded profile and database verification.
 
+### Shared skill pool
+
+A full export includes the [shared skill catalog](../QwenPaw.Market/SkillPool.md) in `.qwenpaw/skill-pool-v1`. The report counts published entries in `SharedSkills` and earlier revisions in `SharedSkillRevisions`, including history retained after removal. Earlier version 1 archives without a pool still restore. `ExportAgents` omits the entire shared pool even when every agent is selected. An installed copy in a selected agent’s workspace remains part of that workspace.
+
+The archive carries the disabled catalog, current UTF-8 `SKILL.md` files and local market history. It omits original package ZIPs, helper scripts, temporary files, unrelated private profile files and per-agent market history. The catalog limit is 1 MiB and 256 published skills. Each instruction file can contain up to 256 KiB. Each history file can contain up to five earlier revisions and occupy up to 8 MiB. The general archive limits also apply.
+
+Export and restore check catalog membership, package origins, revision hashes and the source directory identity. Both current and historical instructions must pass the native package parser and scanner. A blocked or timed-out scan stops the transfer. Reserved built-in names must refer to a supported packaged skill. If the versions match, the text must match the packaged copy. Scanning cannot certify that instructions are safe.
+
+Restore rebinds history to the destination path in private staging. It leaves the original pool unchanged. Shared entries remain disabled even for a trusted restore. No transfer installs, distributes or runs a skill. Restricted restore also disables installed workspace copies. Moving a profile changes its identity, so a sync to an existing agent copy can report an ownership conflict. Inspect the restored source, review the target and confirm any rollback, installation or activation separately.
+
 ## Review an upstream Python profile
 
 ```sh

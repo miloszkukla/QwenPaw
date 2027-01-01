@@ -34,17 +34,19 @@ public static partial class ProfileArchive
         var snapshot = Collect(source, selected, cancellationToken);
         snapshot.Capture(stage.Content, cancellationToken, native: true);
         var state = NativeState.Validate(stage, restrict: false, cancellationToken, selected, snapshot.Excluded);
+        var scope = Directory.Exists(Path.Combine(stage.Content, SkillPoolTransfer.Area)) ? SkillPoolTransfer.Scope(source) : null;
+        var pool = SkillPoolTransfer.Validate(stage, scope, null, cancellationToken);
         var roots = state.Agents.ToDictionary(id => id, id => Transfer.Hash(Transfer.Workspace(source, id)));
         CheckOwners(stage.Content, roots, snapshot.Excluded);
         var checkpoints = CheckpointTransfer.Validate(stage, roots, null, false, cancellationToken, snapshot.Excluded);
         var output = Path.Combine(stage.Scratch, "archive.zip");
-        var manifest = Write(stage.Content, output, roots, snapshot.Excluded, cancellationToken);
+        var manifest = Write(stage.Content, output, roots, snapshot.Excluded, pool?.Scope, cancellationToken);
         string digest;
         using (var file = Transfer.Open(output))
             digest = Digest(file, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         File.Move(output, destination);
-        return Report(digest, manifest, state, checkpoints);
+        return Report(digest, manifest, state, checkpoints, pool);
     }
 
     public static ArchiveReport Verify(string archivePath, CancellationToken cancellationToken = default) =>
@@ -74,14 +76,16 @@ public static partial class ProfileArchive
         var state = NativeState.Validate(stage, restrict, token);
         if (!state.Agents.Order(StringComparer.Ordinal).SequenceEqual(manifest.CheckpointRoots.Keys.Order(StringComparer.Ordinal)))
             throw new InvalidDataException("Profile ownership does not match the manifest.");
+        var pool = SkillPoolTransfer.Validate(stage, manifest.SharedPool?.Scope, destination, token);
         CheckOwners(stage.Content, manifest.CheckpointRoots, null);
         var checkpoints = CheckpointTransfer.Validate(stage, manifest.CheckpointRoots, destination, restrict, token);
         token.ThrowIfCancellationRequested();
         if (destination is not null) stage.Publish(destination);
-        return Report(digest, manifest, state, checkpoints);
+        return Report(digest, manifest, state, checkpoints, pool);
     }
 
-    private static ArchiveReport Report(string digest, Manifest manifest, NativeState state, int checkpoints) =>
+    private static ArchiveReport Report(string digest, Manifest manifest, NativeState state, int checkpoints,
+        PoolInventory? pool) =>
         new(digest, manifest.Files.Length, manifest.Files.Sum(m => m.Length), state.Agents.Length, state.Chats,
             state.Jobs, checkpoints, manifest.Excluded)
         {
@@ -89,7 +93,9 @@ public static partial class ProfileArchive
             DataSets = state.Inventory.DataSets,
             AnalysisResults = state.Inventory.AnalysisResults,
             Loops = state.Inventory.Loops,
-            KanbanCards = state.Inventory.KanbanCards
+            KanbanCards = state.Inventory.KanbanCards,
+            SharedSkills = pool?.Skills ?? 0,
+            SharedSkillRevisions = pool?.Revisions ?? 0
         };
 
     private static string Digest(Stream stream, CancellationToken token) =>
@@ -120,9 +126,11 @@ public static partial class ProfileArchive
         }
         foreach (var area in new[] { "workspaces", "checkpoints", "creator", "analysis" })
             snapshot.Tree(area, Included, token);
+        bool pool = selected == null && SkillPoolTransfer.Collect(root, snapshot, token);
         foreach (var path in Directory.EnumerateFileSystemEntries(root))
         {
             var name = Path.GetFileName(path);
+            if (pool && name == ".qwenpaw") continue;
             if (name is "qwenpaw.db" or "qwenpaw.db-wal" or "qwenpaw.db-shm" or "inbox.db" or "inbox.db-wal" or
                 "inbox.db-shm" or "workspaces" or "checkpoints" or "creator" or "analysis" or "jobs.json" or "jobs.json.lock" or "locks" ||
                 name.StartsWith("inbox-worker-", StringComparison.Ordinal))
@@ -135,6 +143,7 @@ public static partial class ProfileArchive
     private static bool Allowed(string path, bool directory)
     {
         var parts = path.Split('/');
+        if (parts[0] == ".qwenpaw") return SkillPoolTransfer.Allowed(parts, directory);
         if (parts.Length == 1)
             return directory ? path is "workspaces" or "checkpoints" or "creator" or "analysis" : path is "qwenpaw.db" or "inbox.db" or "jobs.json";
         if (parts[0] == "creator") return CreatorPath(parts, directory);

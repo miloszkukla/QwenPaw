@@ -51,6 +51,6 @@ The fingerprint covers the operation, profile, source package and history genera
 
 ## Local limits
 
-The pool and its revision history contain unencrypted local instructions. Protect the profile from untrusted writers. Profile export does not include this separate catalog. Save the reviewed source documents independently. A profile-scoped digest detects changes but cannot authenticate a local administrator. The service uses the marketplace's cooperative locks and workspace protections. Keep competing external filesystem editors closed during changes.
+The pool and its revision history contain unencrypted local instructions. Protect the profile from untrusted writers. A full native profile export includes the disabled catalog and revision history. Exports of selected agents omit the shared pool. Keep backup archives private. A profile-scoped digest detects changes but cannot authenticate a local administrator. The service uses the marketplace's cooperative locks and workspace protections. Keep competing external filesystem editors closed during changes.
 
 Run `dotnet test dotnet/tests/QwenPaw.Market.Tests -c Release` from the repository root. Tests use synthetic workspaces, local archives, packaged resources and a second .NET test process.

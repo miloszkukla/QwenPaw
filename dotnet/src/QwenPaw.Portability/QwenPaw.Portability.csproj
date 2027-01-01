@@ -11,6 +11,7 @@
     <ProjectReference Include="..\QwenPaw.Loops\QwenPaw.Loops.csproj" />
     <ProjectReference Include="..\QwenPaw.Kanban\QwenPaw.Kanban.csproj" />
     <ProjectReference Include="..\QwenPaw.Scroll\QwenPaw.Scroll.csproj" />
+    <ProjectReference Include="..\QwenPaw.Market\QwenPaw.Market.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

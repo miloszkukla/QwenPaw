@@ -609,7 +609,7 @@ qwenpaw skills pool show invoices
 qwenpaw skills pool history invoices
 ```
 
-For changes to an existing pool entry, use `--replace <current-revision>` during both preview and apply. Use `upload <installed-skill>`, `builtins [en|zh]`, `builtin <name> [en|zh]`, `rollback <name> <revision>` or `remove <name>` under `skills pool`. Each change requires its own preview and `--apply`. Removing a pool entry leaves existing agent copies in place. The [shared pool](src/QwenPaw.Market/SkillPool.md) lives in the current profile and is excluded from profile exports.
+For changes to an existing pool entry, use `--replace <current-revision>` during both preview and apply. Use `upload <installed-skill>`, `builtins [en|zh]`, `builtin <name> [en|zh]`, `rollback <name> <revision>` or `remove <name>` under `skills pool`. Each change requires its own preview and `--apply`. Removing a pool entry leaves existing agent copies in place. A full profile export includes the disabled [shared pool](src/QwenPaw.Market/SkillPool.md) and its revision history. An export of selected agents omits the pool. After restore, review a fresh distribution plan before sharing a revision with an agent.
 
 ### Data and integrations
 

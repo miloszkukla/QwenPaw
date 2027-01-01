@@ -89,4 +89,5 @@
   <data name="Restore" xml:space="preserve"><value>Khôi phục</value></data>
   <data name="Ready" xml:space="preserve"><value>Hồ sơ đã sẵn sàng</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>Hồ sơ đang mở không thay đổi. Khởi chạy QwenPaw với tùy chọn này để mở hồ sơ mới.</value></data>
+  <data name="SharedRevisions" xml:space="preserve"><value>{0} kỹ năng dùng chung · {1} phiên bản</value></data>
 </root>

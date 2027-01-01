@@ -8,6 +8,8 @@ public sealed record ArchiveReport(string Sha256, int FileCount, long Bytes, int
     public int AnalysisResults { get; init; }
     public int Loops { get; init; }
     public int KanbanCards { get; init; }
+    public int SharedSkills { get; init; }
+    public int SharedSkillRevisions { get; init; }
 }
 
 public sealed record MigrationScroll(string Source, bool Enabled, double TriggerRatio, double ReserveRatio,
@@ -39,4 +41,4 @@ public sealed record MigrationReport(int Agents, int Documents, int Skills, int 
 
 internal sealed record Member(string Path, long Length, string Sha256);
 internal sealed record Manifest(int Version, Member[] Files, string[] Directories,
-    Dictionary<string, string> CheckpointRoots, string[] Excluded);
+    Dictionary<string, string> CheckpointRoots, string[] Excluded, PoolBinding? SharedPool = null);

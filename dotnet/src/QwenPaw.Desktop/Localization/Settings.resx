@@ -89,4 +89,5 @@
   <data name="Restore" xml:space="preserve"><value>Restore</value></data>
   <data name="Ready" xml:space="preserve"><value>Profile ready</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>Your open profile is unchanged. Launch QwenPaw with this option to open the new one.</value></data>
+  <data name="SharedRevisions" xml:space="preserve"><value>{0} shared skills · {1} revisions</value></data>
 </root>

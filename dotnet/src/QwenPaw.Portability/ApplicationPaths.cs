@@ -38,6 +38,8 @@ public static partial class ProfileArchive
 
     internal static long FileLimit(string path)
     {
+        if (path.StartsWith(SkillPoolTransfer.Area + "/", StringComparison.Ordinal))
+            return SkillPoolTransfer.FileLimit(path);
         if (path.StartsWith("creator/", StringComparison.Ordinal))
             return path.EndsWith(".bin", StringComparison.Ordinal) ? 32 * 1024 * 1024 : 8 * 1024 * 1024;
         if (path.StartsWith("analysis/", StringComparison.Ordinal))

@@ -6,7 +6,7 @@ namespace QwenPaw.Portability;
 public static partial class ProfileArchive
 {
     private static Manifest Write(string root, string destination, Dictionary<string, string> owners,
-        List<string> excluded, CancellationToken token)
+        List<string> excluded, string? poolScope, CancellationToken token)
     {
         var members = new List<Member>();
         var directories = new List<string>();
@@ -43,7 +43,7 @@ public static partial class ProfileArchive
                 members.Add(new Member(relative, input.Length, sha));
             }
             manifest = new Manifest(1, members.ToArray(), directories.ToArray(), owners,
-                excluded.Order(StringComparer.Ordinal).ToArray());
+                excluded.Order(StringComparer.Ordinal).ToArray(), SkillPoolTransfer.Bind(poolScope, members, owners));
             var data = JsonSerializer.SerializeToUtf8Bytes(manifest, Transfer.Json);
             if (data.Length > Transfer.MaxManifest) throw new InvalidDataException("Profile manifest exceeds 32 MiB.");
             using var index = zip.CreateEntry("manifest.json").Open();
@@ -92,6 +92,7 @@ public static partial class ProfileArchive
             Register(directory, directory: true);
             Transfer.DirectoryPrivate(Path.Combine(root, directory));
         }
+        SkillPoolTransfer.CheckBinding(manifest);
         foreach (var entry in zip.Entries)
         {
             token.ThrowIfCancellationRequested();
