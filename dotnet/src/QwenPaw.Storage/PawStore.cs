@@ -172,7 +172,7 @@ public sealed partial class PawStore : IPawStore
                 SELECT prefix || id FROM chats CROSS JOIN
                     (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:'
                      UNION ALL SELECT 'data-chat:' UNION ALL SELECT 'history-dump:' UNION ALL SELECT 'delivery:'
-                     UNION ALL SELECT 'modes:')
+                     UNION ALL SELECT 'modes:' UNION ALL SELECT 'cloud-plan:' UNION ALL SELECT 'cloud-tools:')
                 WHERE agent_id = $1
             ) OR key IN (
                 'mail:' || $1, 'team-tools:' || $1, 'scheduling-tools:' || $1, 'document-tools:' || $1,
@@ -196,14 +196,17 @@ public sealed partial class PawStore : IPawStore
     public string? Setting(string key) =>
         Read(db => (string?)db.Scalar("SELECT value FROM settings WHERE key = $1", key));
 
-    public bool ReplaceSetting(string key, string? expected, string value) => Write(db =>
+    public bool ReplaceSetting(string key, string? expected, string value) =>
+        Write(db => ReplaceSetting(db, key, expected, value));
+
+    private static bool ReplaceSetting(Database db, string key, string? expected, string value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(value);
         if ((string?)db.Scalar("SELECT value FROM settings WHERE key = $1", key) != expected) return false;
         db.Execute("INSERT OR REPLACE INTO settings(key, value) VALUES ($1, $2)", key, value);
         return true;
-    });
+    }
 
     public void SetSetting(string key, string? value) => Write(db =>
     {

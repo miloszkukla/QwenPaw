@@ -108,6 +108,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["modes", .. var modes]:
                 await ModesAsync([.. modes]);
                 return;
+            case ["cloud", "plans", var chatId, .. var plans]:
+                await CloudPlansAsync(OwnedChat(chatId), plans);
+                return;
             case ["loop", .. var gates]:
                 ConfigureLoop(gates);
                 return;
@@ -278,6 +281,10 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         modes show|on|off
         modes <autopilot|ralph|ultraqa|ultrawork|team> [--chat <id>] [--provider <id>] <objective or action>
         modes review-reset <chat-id> <workflow-id> <revision> <pending-attempt-id>
+        cloud plans <chat-id> [show [revision]|on|off|history]
+        cloud plans <chat-id> compare <revision> <rows.json> [names.json] | edit <revision> <prd.json>
+        cloud plans <chat-id> choose <revision> <number> [notes] | feedback <revision> <text> | decline <revision> [reason]
+        cloud plans <chat-id> review <revision> [notes] | passed <revision> <story-id>...
         advisor show|on|off                  Use /advisor <task> or /advisor on|off|status|transcript in chat
         advisor models <advisor|default> <worker|default>   Provider IDs, default follows the chat model
         advisor thinking inherit|off|low|medium|high
@@ -310,7 +317,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         models threads [auto|1-256]                    CPU threads at the next local engine start
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
         models parameters <id> [json]                  Read or update generation settings on an HTTP model
-        chats list [all] | search <query> | show <id> | export <id> <file.md|file.json>
+        chats create [--provider <id>] [name] | list [all] | search <query> | show <id> | export <id> <file.md|file.json>
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
         chats fork <id> <seq> [title]
         chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm

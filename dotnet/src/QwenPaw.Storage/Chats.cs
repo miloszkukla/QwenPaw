@@ -40,7 +40,10 @@ public sealed partial class PawStore
                 existing.CreatedAt != chat.CreatedAt || existing.Source != chat.Source)
                 throw new InvalidOperationException("A chat's ownership, source and storage identity cannot change.");
             if (!existing.Archived && chat.Archived)
+            {
                 RequireIdle(db, chat.Id);
+                db.Execute("DELETE FROM settings WHERE key = 'cloud-tools:' || $1", chat.Id);
+            }
             if (chat.UpdatedAt < existing.UpdatedAt)
                 chat = chat with { UpdatedAt = existing.UpdatedAt };
         }
@@ -56,12 +59,25 @@ public sealed partial class PawStore
         RequireIdle(db, id);
         db.Execute("""
             DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1, 'data-chat:' || $1,
-                'history-dump:' || $1, 'delivery:' || $1, 'modes:' || $1)
+                'history-dump:' || $1, 'delivery:' || $1, 'modes:' || $1, 'cloud-plan:' || $1, 'cloud-tools:' || $1)
                 OR key IN (SELECT 'creator-chat:' || agent_id || ':' || id FROM chats WHERE id = $1)
                 OR (instr(key, 'mobile-receipt:') = 1 AND value = $1)
                 OR (value = $1 AND key IN (SELECT 'last-chat:' || agent_id FROM chats WHERE id = $1))
             """, id);
         db.Execute("DELETE FROM chats WHERE id = $1", id);
+    });
+
+    /// <summary>Check the open chat identity and any required permission in the same transaction as the write.</summary>
+    public bool ReplaceLocalChatSetting(ChatSpec owner, string key, string? expected, string value,
+        KeyValuePair<string, string>? permission = null) => Write(db =>
+    {
+        var chat = ById<ChatSpec>(db, "chats", owner.Id);
+        if (chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false } ||
+            chat.AgentId != owner.AgentId || chat.StorageId != owner.StorageId || chat.SessionId != owner.SessionId ||
+            chat.CreatedAt != owner.CreatedAt) return false;
+        if (permission is { } grant && (string?)db.Scalar("SELECT value FROM settings WHERE key = $1", grant.Key)
+            != grant.Value) return false;
+        return ReplaceSetting(db, key, expected, value);
     });
 
     /// <summary>Persist both transport identifiers before a remote turn can spend model tokens.</summary>
@@ -94,7 +110,8 @@ public sealed partial class PawStore
         }
         db.Execute("""
             DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1,
-                'data-chat:' || $1, 'modes:' || $1, 'creator-chat:' || $2 || ':' || $1)
+                'data-chat:' || $1, 'modes:' || $1, 'cloud-plan:' || $1, 'cloud-tools:' || $1,
+                'creator-chat:' || $2 || ':' || $1)
             """, id, chat.AgentId);
         SaveChat(db, chat with { UpdatedAt = DateTimeOffset.UtcNow, Name = history.Count == 0 ? "New chat" : chat.Name });
     });

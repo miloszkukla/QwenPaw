@@ -101,6 +101,24 @@ Each message runs up to six phases. A phase may use several model calls. At most
 
 Use the mode name with `status`, `pause`, `resume`, `cancel` or `reset`. For example, run `qwenpaw modes ralph --chat <id> status`. After interruption the host checks registered workers before starting new work. If it cannot verify completion, inspect the workspace before authorizing a fresh attempt. See the [workflow engine](src/QwenPaw.Modes/README.md) for phase budgets and recovery details.
 
+### Cloud plans
+
+Select a local chat and open **Apps → Cloud plans**. Paste resource estimates or a product requirements edit in the [draft formats](src/QwenPaw.CloudPlans/README.md). To let the agent draft them, turn on **Allow the agent to propose edits in this chat**. The app asks before saving each tool edit and blocks further tool use that turn. **Refresh** shows the stored draft. Decisions, reviews and story results are separate owner actions. Plans, notes and decisions stay in the local profile. No command in this section contacts a cloud service or grants permission to deploy.
+
+```sh
+qwenpaw chats create --provider codex "Plan the inventory service"
+qwenpaw cloud plans CHAT_ID on
+qwenpaw cloud plans CHAT_ID compare 0 tables.json names.json
+qwenpaw cloud plans CHAT_ID show
+qwenpaw cloud plans CHAT_ID choose 1 2 "Keep the second estimate for review"
+qwenpaw cloud plans CHAT_ID edit 2 requirements.json
+qwenpaw cloud plans CHAT_ID review 3
+qwenpaw cloud plans CHAT_ID passed 4 US-001
+qwenpaw cloud plans CHAT_ID history
+```
+
+Use the revision printed by **show** for each decision. In this example, `choose 1 2` selects the second proposal from revision 1. Expiry after an hour leaves the estimate unselected. Archiving disables plan tools and preserves the record. Clearing or deleting the chat removes its plan and revision history.
+
 ### External agents over ACP
 
 Use **Connections → ACP → Add runner** to register a trusted program, its working directory, arguments and optional environment variable names for the current agent. Use **Connect runners** to review and select which programs the agent may request for this desktop session. The CLI also supports interactive delegation.

@@ -13,6 +13,7 @@ namespace QwenPaw.Runtime;
 public sealed record ToolBinding(ToolDefinition Definition, ExecuteTool Execute)
 {
     public bool Delegates { get; init; }
+    public bool StopToolsOnSuccess { get; init; }
     public Func<ToolCall, ToolReview>? Review { get; init; }
     // Only independent operations with their own enforced deadline can outlive a turn.
     public TimeSpan? OffloadTimeout { get; init; }
@@ -322,6 +323,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
             if (scroll != null && decisions != null)
                 scroll.SelectionCompleted = result => DecisionCost(result.Usage, "decision-compaction");
 
+            bool awaitingOwner = false;
             bool batches = loopOptions.ToolBatches && options.Interactive && options.EnableTools && agent.ToolsEnabled &&
                 workspace != null && options.IncludeWorkspaceContext && allowed == null &&
                 chat is { Channel: "console", Source: "chat", UserId: "local" } &&
@@ -424,6 +426,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         ChatMessage Denied(string message) => new(Role.Tool, message,
                             ToolCallId: call.Id, ToolName: call.Name, IsError: true);
                         if (halt != null) return Denied(halt);
+                        if (awaitingOwner) return Denied("Stop and wait for owner review. No more tools are allowed this turn.");
                         if (string.IsNullOrWhiteSpace(call.Id) || !seenCalls.Add(call.Id))
                             return Denied("Missing or repeated tool call identifier.");
                         if (seenCalls.Count > options.MaxToolCalls)
@@ -497,6 +500,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                                 if (!allowedMedia)
                                     result = result with { Attachments = null, Text = result.Text + "\n[Archived media withheld.]" };
                             }
+                            if (binding.StopToolsOnSuccess && !result.IsError) awaitingOwner = true;
                             return result with { Role = Role.Tool, ToolCallId = call.Id, ToolName = call.Name };
                         }
                         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -243,6 +243,14 @@ public sealed partial class Program
             case [] or ["list"] or ["list", "all"]:
                 Json(Store.Chats(Agent.Id, args.Length > 1));
                 return;
+            case ["create", .. var parameters]:
+                var creationArgs = parameters.ToList();
+                var provider = Option(creationArgs, "--provider");
+                if (provider != null) host.Provider(provider);
+                var name = creationArgs.Count == 0 ? "New chat" : string.Join(" ", creationArgs).Trim();
+                ArgumentException.ThrowIfNullOrWhiteSpace(name);
+                Json(host.CreateChat(Agent.Id, name, provider));
+                return;
             case ["search", .. var words] when words.Length > 0:
                 Json(Store.Search(Agent.Id, string.Join(" ", words)));
                 return;

@@ -9,12 +9,13 @@ public sealed partial class ManagementPage
     private async Task AppsAsync()
     {
         Add(Pair(Text("Apps", "title"), ActionButton("Refresh", () => LoadAsync())));
-        switch (Tabs("Board", "Agent queues", "Data", "Documents"))
+        switch (Tabs("Board", "Agent queues", "Data", "Documents", "Cloud plans"))
         {
             case "Board": Board(); break;
             case "Agent queues": AgentQueues(); break;
             case "Data": await AnalysisAsync(); break;
             case "Documents": await DocumentsAsync(); break;
+            case "Cloud plans": CloudPlanning(); break;
         }
     }
 

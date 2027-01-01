@@ -65,7 +65,7 @@ public sealed class WindowActions(Window owner) : IWindowActions
             try { validate?.Invoke(); }
             catch (Exception ex) when (ex is ArgumentException or FormatException or OverflowException or InvalidDataException
                 or IOException or InvalidOperationException or UnauthorizedAccessException
-                or TimeZoneNotFoundException or InvalidTimeZoneException)
+                or TimeZoneNotFoundException or InvalidTimeZoneException or KeyNotFoundException)
             {
                 feedback.Text = ex.Message;
                 feedback.IsVisible = true;
