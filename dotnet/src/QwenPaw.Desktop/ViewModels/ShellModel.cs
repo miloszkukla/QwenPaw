@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using QwenPaw.Core;
+using QwenPaw.Harness;
 using QwenPaw.Host;
 using QwenPaw.Runtime;
 using QwenPaw.Scroll;
@@ -49,6 +50,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public IWindowActions Actions { get; }
     public ContextModel Context { get; }
     public CancellationToken Lifetime => _lifetime.Token;
+    internal Func<CancellationToken, Task<CodexLoginStatus>> CheckCodexLogin { get; set; }
     public event Action? FocusRequested;
     public event Action<bool>? ScrollRequested;
 
@@ -161,6 +163,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ShellModel(PawHost host, IWindowActions actions)
     {
         Host = host;
+        CheckCodexLogin = host.Models.CheckCodexLoginAsync;
         Actions = actions;
         Agents = host.Store.Agents();
         Providers = host.Store.Providers();

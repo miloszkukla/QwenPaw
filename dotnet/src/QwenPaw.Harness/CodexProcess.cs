@@ -55,8 +55,7 @@ public sealed partial class CodexLoop
         }
     }
 
-    private async Task<StepResult?> LaunchAsync(ProviderProfile provider, StepInput input,
-        DirectoryInfo workingDirectory, CancellationToken token)
+    private ProcessStartInfo CreateStartInfo(DirectoryInfo workingDirectory)
     {
         var executable = _environment("CODEX_BINARY");
         var start = new ProcessStartInfo(string.IsNullOrEmpty(executable) ? "codex" : executable)
@@ -74,6 +73,13 @@ public sealed partial class CodexLoop
                 && uri.Scheme is "http" or "https" && uri.UserInfo.Length == 0 && uri.PathAndQuery == "/" && uri.Fragment.Length == 0)
                 start.Environment[name] = proxy;
 
+        return start;
+    }
+
+    private async Task<StepResult?> LaunchAsync(ProviderProfile provider, StepInput input,
+        DirectoryInfo workingDirectory, CancellationToken token)
+    {
+        var start = CreateStartInfo(workingDirectory);
         var schemaPath = Path.Combine(workingDirectory.FullName, "response.schema.json");
         await File.WriteAllTextAsync(schemaPath, Schema, token).ConfigureAwait(false);
         foreach (var arg in new[] { "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules",
@@ -143,10 +149,10 @@ public sealed partial class CodexLoop
     private static void Stop(Process process)
     {
         try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException or AggregateException)
         {
             try { process.Kill(); }
-            catch (Exception retry) when (retry is InvalidOperationException or Win32Exception) { }
+            catch (Exception retry) when (retry is InvalidOperationException or Win32Exception or NotSupportedException) { }
         }
     }
 

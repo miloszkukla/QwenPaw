@@ -370,6 +370,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         chat --visual low|medium|high [prompt]       Test image support and enable Visual Compact
         guard show | test | isolation on|off | apply <policy.json> | inspect <tool> '<arguments-json>'
         auth model <id> status|logout|login [--config <public-client.json>] [--device]
+        auth model codex status                  Check the existing CLI login without making a model request
         auth mcp <id> status|logout|login [--client <id>|--register] [--issuer <url>] [--scope <scopes>]
         tui [--resume <chat id>]                      Open the full-screen terminal
         hub help                                     Trusted loopback team service

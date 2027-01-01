@@ -159,6 +159,7 @@ public sealed partial class ProfileCommandTests : IDisposable
             start.Environment[name] = _home.FullName;
         if (OperatingSystem.IsWindows()) start.Environment["SystemRoot"] = Environment.GetEnvironmentVariable("SystemRoot");
         start.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+        start.Environment["CODEX_BINARY"] = Path.Combine(_home.FullName, "missing-codex");
         string tests = typeof(ProfileCommandTests).Assembly.Location;
         foreach (var arg in new[] { "exec", "--runtimeconfig", Path.ChangeExtension(tests, ".runtimeconfig.json"),
             "--depsfile", Path.ChangeExtension(tests, ".deps.json"), typeof(Program).Assembly.Location, "--profile", Profile })

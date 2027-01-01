@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using QwenPaw.Authorization;
+using QwenPaw.Core;
+using QwenPaw.Harness;
 using QwenPaw.Host;
 
 namespace QwenPaw.Cli;
@@ -15,6 +17,31 @@ public sealed partial class Program
         bool mcp = args[0] == "mcp";
         var id = Agent.Id;
         PawHost.ValidateId(source);
+        if (!mcp && Store.Providers().Any(p => p.Id == source && p.Kind == ProviderKind.Codex))
+        {
+            if (args.Count != 3 || action != "status")
+                throw new ArgumentException("Manage this login in the Codex CLI. Use codex login or codex logout.");
+            var login = await host.Models.CheckCodexLoginAsync(token);
+            Json(new
+            {
+                provider_id = source,
+                source = "codex_cli",
+                status = login switch
+                {
+                    CodexLoginStatus.ChatGpt or CodexLoginStatus.ApiKey => "signed_in",
+                    CodexLoginStatus.SignedOut => "signed_out",
+                    CodexLoginStatus.MissingCli => "missing_cli",
+                    _ => "inconclusive"
+                },
+                method = login switch
+                {
+                    CodexLoginStatus.ChatGpt => "chatgpt",
+                    CodexLoginStatus.ApiKey => "api_key",
+                    _ => (string?)null
+                }
+            });
+            return;
+        }
         var accounts = host.Accounts;
         if (args.Count == 3 && action == "status")
         {

@@ -262,9 +262,10 @@ qwenpaw models local list
 
 The local adapter sends text only. **Test model** checks whether the selected file supports tool requests. The registry and weights stay outside profile backups. After restoring, register the same file with its original alias to reconnect the saved provider. `models local forget study --confirm` removes the reference after you move dependent agents and chats to another provider. It leaves the original file on disk.
 
-With the Codex CLI already signed in, select the Codex provider explicitly.
+In **Models → Codex**, select **Check login** to run `codex login status` without sending a prompt. The check reports the local login method, a signed-out or missing CLI, or an inconclusive result. It cannot verify current model access. **Test model** makes a real request. Sign in or out through the installed Codex CLI.
 
 ```sh
+dotnet run --project src/QwenPaw.Cli -c Release -- auth model codex status
 dotnet run --project src/QwenPaw.Cli -c Release -- chat --provider codex "Reply with a short greeting."
 ```
 

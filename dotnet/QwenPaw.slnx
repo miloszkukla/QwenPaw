@@ -87,6 +87,7 @@
     <Project Path="tests/QwenPaw.Desktop.Tests/QwenPaw.Desktop.Tests.csproj" />
     <Project Path="tests/QwenPaw.Diagnostics.Tests/QwenPaw.Diagnostics.Tests.csproj" />
     <Project Path="tests/QwenPaw.Documents.Tests/QwenPaw.Documents.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Harness.Tests/QwenPaw.Harness.Tests.csproj" />
     <Project Path="tests/QwenPaw.Host.Tests/QwenPaw.Host.Tests.csproj" />
     <Project Path="tests/QwenPaw.Hub.Tests/QwenPaw.Hub.Tests.csproj" />
     <Project Path="tests/QwenPaw.HubClient.Tests/QwenPaw.HubClient.Tests.csproj" />

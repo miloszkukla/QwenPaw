@@ -1,5 +1,7 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using QwenPaw.Core;
+using QwenPaw.Harness;
 using QwenPaw.Host;
 using QwenPaw.Local;
 using QwenPaw.Providers;
@@ -79,6 +81,30 @@ public sealed partial class ManagementPage
             var check = ActionButton("Test model", () => TestModelAsync(p, validation), "flat");
             check.IsEnabled = ready;
             var actions = Row(use, check);
+            var login = Text("");
+            login.IsVisible = false;
+            if (p.Kind == ProviderKind.Codex)
+            {
+                var button = ActionButton(Loc.Get("Codex.Check"), async () =>
+                {
+                    var token = Token;
+                    login.Text = Loc.Get("Codex.Checking");
+                    login.IsVisible = true;
+                    var state = await _shell.CheckCodexLogin(token);
+                    if (token.IsCancellationRequested) return;
+                    login.Text = Loc.Get(state switch
+                    {
+                        CodexLoginStatus.ChatGpt => "Codex.ChatGpt",
+                        CodexLoginStatus.ApiKey => "Codex.ApiKey",
+                        CodexLoginStatus.SignedOut => "Codex.SignedOut",
+                        CodexLoginStatus.MissingCli => "Codex.Missing",
+                        _ => "Codex.Inconclusive"
+                    });
+                }, "flat");
+                AutomationProperties.SetAutomationId(button, "CheckCodex-" + p.Id);
+                AutomationProperties.SetAutomationId(login, "CodexStatus-" + p.Id);
+                actions.Children.Add(button);
+            }
             if (p.ManagedLocal)
                 actions.Children.Add(ActionButton("CPU threads", async () =>
                 {
@@ -126,7 +152,7 @@ public sealed partial class ManagementPage
                         await ReloadAsync();
                     }, "danger"));
             }
-            Add(Card(Pair(Text(p.Name, "section"), Text(p.Model, "label")), Text(info), actions, validation));
+            Add(Card(Pair(Text(p.Name, "section"), Text(p.Model, "label")), Text(info), actions, login, validation));
         }
         Add(Card(Text("Provider catalog", "section"), Pair(preset, ActionButton("Set up", () =>
             EditProviderAsync(options.First(p => p.Name == (string)preset.SelectedItem!))))));

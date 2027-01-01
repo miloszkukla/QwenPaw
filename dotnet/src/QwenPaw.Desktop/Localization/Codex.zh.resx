@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Check" xml:space="preserve"><value>检查登录状态</value></data>
+  <data name="Checking" xml:space="preserve"><value>正在检查 Codex CLI 登录状态…</value></data>
+  <data name="ChatGpt" xml:space="preserve"><value>Codex CLI 已通过 ChatGPT 登录。点击 Test model 检查模型访问权限。</value></data>
+  <data name="ApiKey" xml:space="preserve"><value>Codex CLI 正在使用 API 密钥。模型请求可能产生 API 费用。</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>尚未登录。请在终端运行 codex login 后重新检查。</value></data>
+  <data name="Missing" xml:space="preserve"><value>找不到 Codex CLI。请安装或设置 CODEX_BINARY 后重启 QwenPaw。</value></data>
+  <data name="Inconclusive" xml:space="preserve"><value>无法确定登录状态。请在终端运行 codex login status。</value></data>
+</root>

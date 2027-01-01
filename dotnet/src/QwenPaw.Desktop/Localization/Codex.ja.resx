@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Check" xml:space="preserve"><value>ログインを確認</value></data>
+  <data name="Checking" xml:space="preserve"><value>Codex CLI のログインを確認中…</value></data>
+  <data name="ChatGpt" xml:space="preserve"><value>Codex CLI は ChatGPT でログイン済みです。Test model でモデルへのアクセスを確認できます。</value></data>
+  <data name="ApiKey" xml:space="preserve"><value>Codex CLI は API キーを使用します。モデルのリクエストには API 料金が発生する場合があります。</value></data>
+  <data name="SignedOut" xml:space="preserve"><value>未ログインです。ターミナルで codex login を実行して再確認してください。</value></data>
+  <data name="Missing" xml:space="preserve"><value>Codex CLI が見つかりません。インストールするか CODEX_BINARY を設定して QwenPaw を再起動してください。</value></data>
+  <data name="Inconclusive" xml:space="preserve"><value>ログイン状況を確認できませんでした。ターミナルで codex login status を実行してください。</value></data>
+</root>

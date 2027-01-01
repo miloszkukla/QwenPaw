@@ -40,6 +40,9 @@ public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
     public bool HasCustomFiles => _custom != null;
     public int? RunningThreads => IsRunning ? _server?.Threads : null;
 
+    public Task<CodexLoginStatus> CheckCodexLoginAsync(CancellationToken token = default) =>
+        _codex.CheckLoginStatusAsync(token);
+
     public ModelRouter(string root, LocalModelFiles? custom = null, AccountAccess? accounts = null,
         Func<int>? localThreads = null)
     {
