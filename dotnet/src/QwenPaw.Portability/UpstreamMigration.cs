@@ -61,9 +61,12 @@ public static partial class UpstreamMigration
         var source = Discover(root, snapshot, warnings);
         foreach (var agent in source.Agents) Collect(root, snapshot, agent, token);
         CollectApplications(root, snapshot, source, warnings, token);
+        var histories = CollectHistories(root, snapshot, source, token);
         var captured = snapshot.Capture(stage.Scratch, token);
-        var scroll = ReadScrollSettings(stage.Scratch, source, warnings, token);
-        var fingerprint = Transfer.Hash(scroll.Count == 0
+        var scroll = ReadScrollSettings(stage.Scratch, source, histories, warnings, token);
+        var fingerprint = Transfer.Hash(histories.Values.Any(h => h.Request.Config != null)
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 3, source, captured, scroll, histories })
+            : scroll.Count == 0
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured })
             : JsonSerializer.SerializeToUtf8Bytes(new { Version = 2, source, captured, scroll }));
         if (expected is not null) Transfer.RequireFingerprint(fingerprint, expected);
@@ -80,7 +83,9 @@ public static partial class UpstreamMigration
             foreach (var agent in source.Agents)
             {
                 token.ThrowIfCancellationRequested();
-                var result = ImportAgent(stage, agent, store, scheduler, warnings, token);
+                var history = histories[agent.Id];
+                PrepareHistory(root, stage.Scratch, agent, history, token);
+                var result = ImportAgent(stage, agent, history, store, scheduler, warnings, token);
                 if (scroll.TryGetValue(agent.Id, out var settings))
                 {
                     NativeScroll(settings).Save(store, agent.Id);
@@ -104,8 +109,8 @@ public static partial class UpstreamMigration
         };
     }
 
-    private static MigrationAgent ImportAgent(Stage stage, SourceAgent agent, PawStore store, JobScheduler scheduler,
-        List<string> warnings, CancellationToken token)
+    private static MigrationAgent ImportAgent(Stage stage, SourceAgent agent, HistorySource history, PawStore store,
+        JobScheduler scheduler, List<string> warnings, CancellationToken token)
     {
         var root = Path.Combine(stage.Scratch, agent.Relative);
         var metadata = Path.Combine(root, "agent.json");
@@ -175,13 +180,22 @@ public static partial class UpstreamMigration
         }
         var jobs = heartbeats + ImportJobs(root, agent.Id, scheduler, warnings, included, token);
         int chats = 0, messages = 0;
-        if (File.Exists(Path.Combine(root, "chats.json")) || File.Exists(Path.Combine(root, "history.db")))
+        if (File.Exists(Path.Combine(root, "chats.json")) || history.Present)
         {
             ResolveChatIds(root, agent.Id, store, warnings);
-            var result = store.ImportUpstream(root, agent.Id);
+            ImportResult result;
+            try { result = store.ImportUpstream(root, agent.Id); }
+            catch (Exception ex) when (history.Present && history.Request.File != DefaultHistory &&
+                ex is InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                throw new InvalidDataException($"Agent {agent.Id} could not import conversations using {history.Request.File}. " +
+                    "Check the selected Scroll database, chat registry and transcripts.", ex);
+            }
             chats = result.Chats;
             messages = result.Messages;
-            foreach (var file in new[] { "chats.json", "history.db", "transcript_catalog.db" })
+            if (history.Present) included.Add(history.Request.File);
+            if (history.Wal) included.Add(history.Request.File + "-wal");
+            foreach (var file in new[] { "chats.json", "transcript_catalog.db" })
                 if (File.Exists(Path.Combine(root, file))) included.Add(file);
             if (Directory.Exists(Path.Combine(root, "transcripts"))) included.Add("transcripts/");
             if (Directory.Exists(Path.Combine(root, "sessions"))) included.Add("sessions/");

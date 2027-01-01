@@ -72,8 +72,19 @@ Preview and migration report `KanbanCards`, `Missions`, `CreatorProjects` and `S
 | `tool_result_pruning_config.enabled` | Ordinary tool previews are on by default. An explicit `false` preserves full text until normal Scroll pressure handling applies. |
 | `tool_result_pruning_config.pruning_recent_msg_max_bytes` | An integer from 1,000 through 4,000,000 bytes. Default 50,000. A disabled preview keeps the size for future use. |
 
-Review the source, effective values and warnings before accepting the fingerprint. The fingerprint covers the staged configuration bytes and the per-agent mapping. Apply rereads and validates the sources. A change to either configuration file requires a new preview. Invalid settings are rejected before publishing the profile. Correct the named field in a copy of the source and preview that copy.
+Review the source, effective values and warnings before accepting the fingerprint. The fingerprint covers the staged configuration bytes and the per-agent mapping. Apply rereads and validates the sources. A change to either configuration file requires a new preview. Unsupported strategies and out-of-range values are rejected before publishing the profile. Correct the named field in a copy of the source and preview that copy.
 
-Custom `db_filename` paths are never followed. The importer continues to inspect the standard workspace `history.db` and registered transcripts. Separate summary providers, Python recall, SQL, cross-agent recall, scripts and dialog archive writes stay off. Review [native Scroll](../QwenPaw.Scroll/README.md) before enabling more capabilities.
+Separate summary providers, Python recall, SQL, cross-agent recall, scripts and dialog archive writes stay off. Review [native Scroll](../QwenPaw.Scroll/README.md) before enabling more capabilities.
+
+### Choose the legacy Scroll database
+
+The importer reads `scroll_config.db_filename` from the same configuration as the other Scroll settings. Each agent resolves an inherited name inside its own workspace. The default is `history.db`. [Upstream path conventions](../../../src/qwenpaw/config/history_path.py) allow names such as `state/events.db`, `state\events.sqlite3` and `./archive//old history.sqlite`. Migration trims surrounding spaces, converts backslashes, and removes redundant separators and `.` components.
+
+- A custom name must be a portable, workspace-relative path ending in `.db`, `.sqlite` or `.sqlite3`. The preview identifies the agent and source configuration. `MigrationAgent.Files` lists the selected database and any write-ahead log (`-wal`) using their actual workspace-relative names.
+- A valid custom selection excludes the separate default database, even if the selected file is missing. A missing file produces a warning. Registered transcripts and sessions remain eligible. Current transcripts take precedence over matching legacy history.
+- Absolute paths, home expansion, parent traversal, hidden or reserved workspace storage and credential-like names are rejected. The warning omits the rejected value and reports whether the standard `history.db` fallback is available.
+- Symbolic links, reparse points, ambiguous spellings, orphan SQLite sidecars, an active rollback journal or an invalid selected database stop migration. Linux also checks for hard links. Close active writers and finish any necessary SQLite recovery before trying again.
+
+Review the fingerprint again after changing the selection, database or WAL. The importer opens only private SQLite copies. It stages the selected database and WAL under the standard name for the storage importer and leaves the source files and shared-memory index (`-shm`) untouched. The path never becomes a native model setting.
 
 The C# entry points are `ProfileArchive.Export`, `Verify`, `Restore`, `UpstreamMigration.Preview` and `Apply`. Run `dotnet test tests/QwenPaw.Portability.Tests -c Release` for offline round-trip and boundary tests.

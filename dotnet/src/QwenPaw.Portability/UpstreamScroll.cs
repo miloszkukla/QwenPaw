@@ -8,27 +8,39 @@ public static partial class UpstreamMigration
     // Match build_fallback_agent_profile_config. A complete agent.json replaces root runtime
     // defaults, even when it omits some fields. Read settings only from the captured copies.
     private static Dictionary<string, MigrationScroll> ReadScrollSettings(string scratch, SourcePlan source,
-        List<string> warnings, CancellationToken token)
+        Dictionary<string, HistorySource> histories, List<string> warnings, CancellationToken token)
     {
         var settings = new Dictionary<string, MigrationScroll>(StringComparer.Ordinal);
-        var configPath = Path.Combine(scratch, "config.json");
+        VisitScrollProfiles(scratch, source, token, (agent, config, profile) =>
+        {
+            var selected = histories[agent.Id];
+            if (HistoryPath(agent, config, profile) != selected.Request)
+                throw new IOException($"The history selection for agent {agent.Id} changed during review. Preview again.");
+            selected.Describe(agent.Id, warnings);
+            if (profile.ValueKind == JsonValueKind.Undefined) return;
+            var reader = new ScrollReader(agent.Id, config, warnings);
+            if (reader.Read(profile) is { } scroll)
+                settings.Add(agent.Id, scroll);
+        });
+        if (settings.Count > 0)
+            warnings.Add("Scroll uses the local model. Separate providers, scripts, SQL and cross-agent recall stay off.");
+        return settings;
+    }
+
+    private static void VisitScrollProfiles(string root, SourcePlan source, CancellationToken token,
+        Action<SourceAgent, string, JsonElement> visit)
+    {
+        var configPath = Path.Combine(root, "config.json");
         using var config = File.Exists(configPath) ? Document(configPath) : null;
         var defaults = config != null && config.RootElement.TryGetProperty("agents", out var agents)
             ? agents : default;
         foreach (var agent in source.Agents)
         {
             token.ThrowIfCancellationRequested();
-            var path = Path.Combine(scratch, agent.Relative, "agent.json");
+            var path = Path.Combine(root, agent.Relative, "agent.json");
             using var metadata = File.Exists(path) ? Document(path) : null;
-            var profile = metadata?.RootElement ?? defaults;
-            if (profile.ValueKind == JsonValueKind.Undefined) continue;
-            var reader = new ScrollReader(agent.Id, metadata == null ? "config.json" : "agent.json", warnings);
-            if (reader.Read(profile) is { } scroll)
-                settings.Add(agent.Id, scroll);
+            visit(agent, metadata == null ? "config.json" : "agent.json", metadata?.RootElement ?? defaults);
         }
-        if (settings.Count > 0)
-            warnings.Add("Scroll uses the local model. Separate providers, scripts, SQL and cross-agent recall stay off.");
-        return settings;
     }
 
     private static ScrollOptions NativeScroll(MigrationScroll value) => new(
@@ -83,8 +95,6 @@ public static partial class UpstreamMigration
                 warnings.Add($"Agent {agent} disabled tool pruning. Long tool results can fill the active context.");
             if (!enabled && days != 0)
                 warnings.Add($"Agent {agent} has Scroll off. Its explicit retention window still limits manual recall.");
-            if (Has(scroll, "db_filename") && Field(scroll, "db_filename") != "history.db")
-                warnings.Add($"Agent {agent} has a custom history path. Only the standard workspace history.db and transcripts are inspected.");
             if (Has(scroll, "tool_output_token_cap"))
                 warnings.Add($"Agent {agent} uses the deprecated tool_output_token_cap. Only preview byte limits carry over.");
             if (Flag(scroll, "allow_unsandboxed", false))

@@ -108,7 +108,6 @@ public static partial class UpstreamMigration
         snapshot.Optional(prefix + "jobs.json");
         snapshot.Optional(prefix + "chats.json");
         foreach (var name in Documents) snapshot.Optional(prefix + name);
-        snapshot.Database(prefix + "history.db");
         snapshot.Database(prefix + "transcript_catalog.db");
         var transcripts = Path.Combine(root, prefix + "transcripts");
         Transfer.CheckLink(transcripts);
