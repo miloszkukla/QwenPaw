@@ -12,6 +12,7 @@ internal sealed class FixturePty : ITerminalPty
     internal readonly TaskCompletionSource Disposed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal readonly ConcurrentQueue<string> Input = [];
     internal readonly ConcurrentQueue<TerminalSize> Sizes = [];
+    internal Func<bool> OnResize = () => true;
     internal bool BlockInput;
     internal int Stops;
     public int ProcessId => 1;
@@ -39,7 +40,11 @@ internal sealed class FixturePty : ITerminalPty
         if (BlockInput) await Disposed.Task;
     }
 
-    public void Resize(int rows, int columns) => Sizes.Enqueue(new(rows, columns));
+    public bool Resize(int rows, int columns)
+    {
+        Sizes.Enqueue(new(rows, columns));
+        return OnResize();
+    }
 
     public ValueTask DisposeAsync()
     {
@@ -60,6 +65,50 @@ internal sealed class FixturePty : ITerminalPty
 public sealed class SessionTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task UnsupportedResizeKeepsTheLastSizeAndDrainsQueuedInput()
+    {
+        var pty = new FixturePty();
+        pty.OnResize = () => pty.Sizes.Count == 1;
+        var session = new TerminalSession(new(24, 80), () => pty);
+        try
+        {
+            await FixturePty.Until(() => session.Running);
+            Assert.True(session.TryResize(new(25, 100)));
+            Assert.True(session.TryResize(new(26, 110)));
+            Assert.True(session.TryWrite("queued\r"));
+            await FixturePty.Until(() => !pty.Input.IsEmpty);
+            Assert.Equal(new TerminalSize(25, 100), session.FixedSize);
+            Assert.False(session.TryResize(new(30, 120)));
+            Assert.True(session.TryWrite("later\r"));
+            await FixturePty.Until(() => pty.Input.Count == 2);
+            Assert.Equal(["queued\r", "later\r"], pty.Input);
+            Assert.Equal(2, pty.Sizes.Count);
+            pty.Emit(new string('x', 100) + "live");
+            await FixturePty.Until(() => session.TakeFrame()?.Text.Contains("\nlive") == true);
+            pty.Exit(17);
+            Assert.Equal(17, (await session.Completion.WaitAsync(TimeSpan.FromSeconds(5), Token)).Code);
+        }
+        finally { session.Stop(); }
+    }
+
+    [Fact]
+    public async Task ResizeConnectionErrorsStillTerminateTheSession()
+    {
+        var pty = new FixturePty { OnResize = () => throw new IOException("disconnected") };
+        var session = new TerminalSession(new(24, 80), () => pty);
+        try
+        {
+            await FixturePty.Until(() => session.Running);
+            Assert.True(session.TryResize(new(25, 100)));
+            var result = await session.Completion.WaitAsync(TimeSpan.FromSeconds(5), Token);
+            Assert.NotNull(result.Error);
+            Assert.Null(session.FixedSize);
+            Assert.Equal(1, pty.Stops);
+        }
+        finally { session.Stop(); }
+    }
 
     [Fact]
     public async Task StopWhileSpawningReapsLateProcessAndDiscardsInput()

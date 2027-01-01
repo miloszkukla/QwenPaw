@@ -139,9 +139,17 @@ public sealed partial class TerminalWindow : Window
             State.Text = OperatingSystem.IsWindows() ? "cmd.exe" : "bash";
             Message(Shortcuts);
         }
-        var size = MeasureTerminal();
-        if (size != _size && session.TryResize(size)) _size = size;
-        Dimensions.Text = $"{_size.Columns} × {_size.Rows}";
+        if (session.FixedSize is { } fixedSize)
+        {
+            _size = fixedSize;
+            Dimensions.Text = $"{_size.Columns} × {_size.Rows} · fixed";
+        }
+        else
+        {
+            var size = MeasureTerminal();
+            if (size != _size && session.TryResize(size)) _size = size;
+            Dimensions.Text = $"{_size.Columns} × {_size.Rows}";
+        }
         // Keep the text stable during selection, even under a flood of output.
         if (Output.SelectionStart == Output.SelectionEnd) Paint(session);
     }

@@ -143,6 +143,34 @@ public sealed class TerminalWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task FixedSizeHostShowsItsDimensionsAndStillReceivesInput()
+    {
+        var pty = new FixturePty { OnResize = () => false };
+        var initial = new TaskCompletionSource<TerminalSize>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = new TerminalWindow(_root.FullName, (_, rows, columns) =>
+        {
+            initial.SetResult(new(rows, columns));
+            return pty;
+        }) { Width = 660, Height = 460 };
+        window.Show();
+        try
+        {
+            var output = await Start(window);
+            var size = await initial.Task.WaitAsync(TimeSpan.FromSeconds(5), Token);
+            window.Width += 160;
+            await Until(() => Find<TextBlock>(window, "Dimensions").Text == $"{size.Columns} × {size.Rows} · fixed");
+            window.Height += 80;
+            window.KeyTextInput("echo hello");
+            await Until(() => pty.Input.Contains("echo hello"));
+            pty.Emit("hello");
+            await Until(() => output.Text?.Contains("hello") == true);
+            Assert.Single(pty.Sizes);
+        }
+        finally { window.Close(); }
+        await pty.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(4), Token);
+    }
+
+    [AvaloniaFact]
     public async Task OnlyTheReviewedClipboardSnapshotCanReachTheShell()
     {
         var pty = new FixturePty();
@@ -211,6 +239,41 @@ public sealed class TerminalWindowTests : IDisposable
             await next.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(4), Token);
             Assert.Empty(next.Input);
             Assert.Empty(old.Input);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public async Task RealWindowsWindowReadsOutputAndReportsExitAfterAResize()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763),
+            "Native ConPTY requires Windows 10 version 1809 or newer.");
+        var window = new TerminalWindow(_root.FullName) { Width = 780, Height = 530 };
+        window.Show();
+        try
+        {
+            var output = await Start(window);
+            window.KeyTextInput("set PAW_WINDOW=BEFORE");
+            Press(window, PhysicalKey.Enter);
+            window.KeyTextInput("echo %PAW_WINDOW%_RESIZE");
+            Press(window, PhysicalKey.Enter);
+            await Until(() => output.Text?.Contains("BEFORE_RESIZE") == true);
+            var dimensions = Find<TextBlock>(window, "Dimensions");
+            string? before = dimensions.Text;
+            window.Width += 160;
+            window.Height += 80;
+            await Until(() => dimensions.Text != before || dimensions.Text?.Contains("fixed") == true);
+            window.KeyTextInput("set PAW_WINDOW=AFTER");
+            Press(window, PhysicalKey.Enter);
+            window.KeyTextInput("echo %PAW_WINDOW%_RESIZE");
+            Press(window, PhysicalKey.Enter);
+            await Until(() => output.Text?.Contains("AFTER_RESIZE") == true);
+            await Draw(window, "windows");
+            window.KeyTextInput("exit 13");
+            Press(window, PhysicalKey.Enter);
+            await Until(() => Find<Button>(window, "RestartButton").IsVisible);
+            Assert.Equal("Exited (13)", Find<TextBlock>(window, "State").Text);
+            Assert.Contains("AFTER_RESIZE", output.Text!);
         }
         finally { window.Close(); }
     }

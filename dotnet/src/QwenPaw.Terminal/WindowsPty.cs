@@ -125,11 +125,14 @@ internal sealed partial class WindowsPty : ITerminalPty
         finally { _writes.Release(); }
     }
 
-    public void Resize(int rows, int columns)
+    public bool Resize(int rows, int columns)
     {
         var size = Coordinates(rows, columns);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0 || _ended.IsCancellationRequested, this);
-        Marshal.ThrowExceptionForHR(ResizePseudoConsole(_console, size));
+        int result = ResizePseudoConsole(_console, size);
+        if (result == unchecked((int)0x80004001)) return false; // E_NOTIMPL on fixed-size hosts
+        Marshal.ThrowExceptionForHR(result);
+        return true;
     }
 
     public ValueTask DisposeAsync()

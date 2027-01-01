@@ -17,6 +17,7 @@ internal sealed class TerminalSession
     private readonly TaskCompletionSource _stop = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly object _gate = new();
     private readonly TerminalScreen _screen;
+    private TerminalSize? _fixedSize;
     private volatile bool _started;
     private bool _changed;
     private int _queued;
@@ -49,7 +50,8 @@ internal sealed class TerminalSession
         return false;
     }
 
-    internal bool TryResize(TerminalSize size) => Running && _input.Writer.TryWrite(new(null, size));
+    internal TerminalSize? FixedSize { get { lock (_gate) return _fixedSize; } }
+    internal bool TryResize(TerminalSize size) => Running && FixedSize == null && _input.Writer.TryWrite(new(null, size));
 
     internal ScreenFrame? TakeFrame()
     {
@@ -145,11 +147,16 @@ internal sealed class TerminalSession
                 await pty.WriteAsync(Encoding.UTF8.GetBytes(text), token);
                 Interlocked.Add(ref _queued, -text.Length);
             }
-            else
+            else if (FixedSize == null)
             {
-                pty.Resize(item.Size.Rows, item.Size.Columns);
+                bool resized = pty.Resize(item.Size.Rows, item.Size.Columns);
                 lock (_gate)
                 {
+                    if (!resized)
+                    {
+                        _fixedSize = _screen.Size;
+                        continue;
+                    }
                     _screen.Resize(item.Size.Rows, item.Size.Columns);
                     _changed = true;
                 }

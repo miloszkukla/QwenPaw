@@ -43,7 +43,7 @@ public sealed class WindowsPtyTests
     }
 
     [Fact]
-    public async Task IsolatedCmdReadsWritesResizesAndReportsExitStatus()
+    public async Task IsolatedCmdReadsWritesAndReportsExitStatus()
     {
         RequireConPty();
         var directory = Directory.CreateTempSubdirectory("paw-conpty-");
@@ -55,7 +55,6 @@ public sealed class WindowsPtyTests
             Environment.SetEnvironmentVariable(marker, "synthetic");
             await using var terminal = WindowsPty.Start(directory.FullName, 25, 100);
             Assert.True(terminal.ProcessId > 0);
-            terminal.Resize(32, 110);
             Assert.Throws<ArgumentOutOfRangeException>(() => terminal.Resize(-1, 80));
             var output = CollectAsync(terminal, token);
             string commands = $"if defined {marker} exit 9\rset PAW_FX=isolated\recho %PAW_FX%-reply\rexit 37\r";
@@ -66,6 +65,45 @@ public sealed class WindowsPtyTests
         finally
         {
             Environment.SetEnvironmentVariable(marker, null);
+            directory.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task ResizeSucceedsOnHostsWithResizePseudoConsole()
+    {
+        RequireConPty();
+        var directory = Directory.CreateTempSubdirectory("paw-conpty-");
+        try
+        {
+            await using var terminal = WindowsPty.Start(directory.FullName, 25, 100);
+            Assert.SkipUnless(terminal.Resize(32, 110), "This host reports ResizePseudoConsole is not implemented.");
+            Assert.False(terminal.ExitCode.IsCompleted);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    [Fact]
+    public async Task SessionStillAcceptsCommandsAfterAResizeRequest()
+    {
+        RequireConPty();
+        var directory = Directory.CreateTempSubdirectory("paw-conpty-");
+        var session = new TerminalSession(new(25, 100), () => WindowsPty.Start(directory.FullName, 25, 100));
+        using var timeout = Deadline();
+        try
+        {
+            await FixturePty.Until(() => session.Running || session.Completion.IsCompleted);
+            Assert.True(session.TryResize(new(32, 110)));
+            Assert.True(session.TryWrite("exit 23\r"));
+            var result = await session.Completion.WaitAsync(timeout.Token);
+            Assert.Null(result.Error);
+            Assert.Equal(23, result.Code);
+            if (session.FixedSize is { } size) Assert.Equal(new TerminalSize(25, 100), size);
+        }
+        finally
+        {
+            session.Stop();
+            await session.Completion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             directory.Delete(true);
         }
     }

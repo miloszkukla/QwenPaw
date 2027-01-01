@@ -7,5 +7,6 @@ internal interface ITerminalPty : IAsyncDisposable
     Task<int> ExitCode { get; }
     ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token);
     ValueTask WriteAsync(ReadOnlyMemory<byte> data, CancellationToken token);
-    void Resize(int rows, int columns);
+    /// <returns>False only when this host cannot resize the PTY.</returns>
+    bool Resize(int rows, int columns);
 }

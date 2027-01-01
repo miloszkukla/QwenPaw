@@ -129,13 +129,14 @@ internal sealed partial class UnixPty : ITerminalPty
         return new() { Rows = (ushort)rows, Columns = (ushort)columns };
     }
 
-    public void Resize(int rows, int columns)
+    public bool Resize(int rows, int columns)
     {
         var size = Size(rows, columns);
         lock (_io)
         {
             ObjectDisposedException.ThrowIf(_closing, this);
             Check(Native.ioctl(Fd(_master), Native.SetWindowSize, ref size));
+            return true;
         }
     }
 

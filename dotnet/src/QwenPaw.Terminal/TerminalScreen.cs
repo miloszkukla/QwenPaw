@@ -38,6 +38,7 @@ internal sealed partial class TerminalScreen
     private Page Active => _alternate ?? _main;
     private int Rows => Active.Lines.Length;
     private int Columns => Active.Lines[0].Length;
+    internal TerminalSize Size => new(Rows, Columns);
     private bool _visible = true, _wrap = true;
     private bool _paste, _application, _origin, _insert, _newLine;
     private char _high;
