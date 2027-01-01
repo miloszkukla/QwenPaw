@@ -43,7 +43,8 @@ public static partial class UpstreamMigration
         {
             KanbanCards = plan.KanbanCards,
             Missions = plan.Missions,
-            CreatorProjects = plan.CreatorProjects
+            CreatorProjects = plan.CreatorProjects,
+            ScrollSettings = plan.ScrollSettings
         };
     }
 
@@ -61,7 +62,10 @@ public static partial class UpstreamMigration
         foreach (var agent in source.Agents) Collect(root, snapshot, agent, token);
         CollectApplications(root, snapshot, source, warnings, token);
         var captured = snapshot.Capture(stage.Scratch, token);
-        var fingerprint = Transfer.Hash(JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured }));
+        var scroll = ReadScrollSettings(stage.Scratch, source, warnings, token);
+        var fingerprint = Transfer.Hash(scroll.Count == 0
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 1, source, captured })
+            : JsonSerializer.SerializeToUtf8Bytes(new { Version = 2, source, captured, scroll }));
         if (expected is not null) Transfer.RequireFingerprint(fingerprint, expected);
         if (snapshot.Excluded.Count > 0)
             warnings.Add($"Skipped {snapshot.Excluded.Count} non-document or unsupported workspace entries.");
@@ -76,7 +80,13 @@ public static partial class UpstreamMigration
             foreach (var agent in source.Agents)
             {
                 token.ThrowIfCancellationRequested();
-                results.Add(ImportAgent(stage, agent, store, scheduler, warnings, token));
+                var result = ImportAgent(stage, agent, store, scheduler, warnings, token);
+                if (scroll.TryGetValue(agent.Id, out var settings))
+                {
+                    NativeScroll(settings).Save(store, agent.Id);
+                    result = result with { Scroll = settings };
+                }
+                results.Add(result);
             }
             cards = ImportBoard(stage, store, warnings, token);
             missions = ImportMissions(stage, store, source, results, warnings, token);

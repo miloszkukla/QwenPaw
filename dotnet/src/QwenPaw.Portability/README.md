@@ -46,6 +46,23 @@ Preview accepts an upstream directory containing `config.json` and `workspaces`,
 - Each complete `.qwenpaw/missions/mission-*/` inside a selected workspace becomes a new chat awaiting plan confirmation. Migration keeps the objective, stories, acceptance criteria, bounded iteration limits and textual verification guidance. It discards commands, external project paths, prior pass claims and execution state.
 - For a single-agent profile, `creator-runtime/<project>/project.json` supplies the Creator name, brief and mode. Media, timelines and runtime configuration remain upstream. Multi-agent profiles receive a warning because upstream Creator projects lack an agent owner. The external Python Data engine and connection settings stay upstream. Import a local CSV or SQLite export into the native analysis workspace separately.
 
-Preview and migration report `KanbanCards`, `Missions` and `CreatorProjects`. Mission chats count toward the owning agent’s chat total. New profiles start with no persona document selection, automatic memory or onboarding. Review the imported documents before selecting any for model context.
+Preview and migration report `KanbanCards`, `Missions`, `CreatorProjects` and `ScrollSettings`. Mission chats count toward the owning agent’s chat total. New profiles start with no persona document selection, automatic memory or onboarding. Review the imported documents before selecting any for model context.
+
+### Review Scroll settings
+
+`MigrationAgent.Scroll` shows the settings that will be saved for that agent. `ScrollSettings` counts those agents. The migration reads `running.light_context_config` in the workspace’s `agent.json`. If that file is missing, it uses `agents.running.light_context_config` from the root `config.json`, matching the [upstream profile loader](../../../src/qwenpaw/config/config.py). A partial agent file never inherits individual root fields. A legacy root containing just the context settings and no registry or workspace directories becomes the default agent. If the selected configuration has no light context section, the preview shows no Scroll settings and leaves the native defaults in place.
+
+| Upstream setting | Reviewed behavior |
+| --- | --- |
+| `strategy` | `scroll` enables Scroll and continuation summaries with the local model. `native` or an external agent backend leaves both off. The upstream default is `scroll`. The native compression switch in `context_compact_config.enabled` does not turn off upstream Scroll. An explicit `scroll_config.generate_summaries` opt-out in an extended profile is respected. |
+| `context_compact_config.compact_threshold_ratio` | Trigger from 0.1 to 0.9, default 0.8. |
+| `context_compact_config.reserve_threshold_ratio` | Positive reserve up to 0.3, default 0.1. The [upstream builder](../../../src/qwenpaw/runtime/builder.py) caps this at trigger minus 0.000001. A warning accompanies any adjustment. |
+| `scroll_config.summary_timeout_seconds` | Positive seconds up to 3,600, including fractions. Default 300. |
+| `scroll_config.history_retention_days` | An integer from 0 through 36,500. Zero allows unlimited recall. An omitted value defaults to 30 days when migrating active Scroll and zero when disabled. Explicit windows also apply to manual recall. Migration keeps the original transcript rows regardless of age. |
+| `tool_result_pruning_config.pruning_recent_msg_max_bytes` | An integer from 1,000 through 4,000,000 bytes. Default 50,000. Native previews remain bounded even when upstream pruning is disabled. |
+
+Review the source, effective values and warnings before accepting the fingerprint. The fingerprint covers the staged configuration bytes and the per-agent mapping. Apply rereads and validates the sources. A change to either configuration file requires a new preview. Invalid settings are rejected before publishing the profile. Correct the named field in a copy of the source and preview that copy.
+
+Custom `db_filename` paths are never followed. The importer continues to inspect the standard workspace `history.db` and registered transcripts. Separate summary providers, Python recall, SQL, cross-agent recall, scripts and dialog archive writes stay off. Review [native Scroll](../QwenPaw.Scroll/README.md) before enabling more capabilities.
 
 The C# entry points are `ProfileArchive.Export`, `Verify`, `Restore`, `UpstreamMigration.Preview` and `Apply`. Run `dotnet test tests/QwenPaw.Portability.Tests -c Release` for offline round-trip and boundary tests.

@@ -90,16 +90,33 @@ public sealed partial class ManagementPage
         var plan = await Task.Run(() => UpstreamMigration.Preview(source, Token), Token);
         Token.ThrowIfCancellationRequested();
         var body = Stack(Text("Review what will be copied to a new profile. Your source folder stays unchanged."),
-            Text($"{plan.KanbanCards} cards · {plan.Missions} missions · {plan.CreatorProjects} Creator projects"),
+            Text($"{plan.KanbanCards} cards · {plan.Missions} missions · {plan.CreatorProjects} Creator projects · " +
+                $"{plan.ScrollSettings} with Scroll settings"),
             ListItems(plan.Agents, agent => Card(Text(agent.Name, "section"),
                 Text($"{agent.Chats} chats · {agent.Messages} messages · {agent.Documents} documents · " +
                     $"{agent.Skills} skills · {agent.Jobs} schedules"),
+                Text(ScrollPreview(agent.Scroll)),
                 new Expander { Header = "Files", Content = Selectable(string.Join("\n", agent.Files), true) }),
                 "No agents to import."), Text(string.Join("\n", plan.Warnings)));
         if (!await WindowActions.DialogAsync(Owner, "Review import", body, "Choose destination")) return;
         if (await FreshProfileAsync("Imported-QwenPaw") is not { } target) return;
         await Task.Run(() => UpstreamMigration.Apply(source, target, plan.Fingerprint, Token), Token);
         await ProfileReadyAsync(target);
+    }
+
+    internal static string ScrollPreview(MigrationScroll? scroll)
+    {
+        if (scroll == null) return "Scroll will use the default settings.";
+        var days = scroll.HistoryRetentionDays switch
+        {
+            0 => "unlimited recall",
+            1 => "1 day of recall",
+            var n => $"{n} days of recall"
+        };
+        var summary = scroll.GenerateSummaries ? $"summaries on, {scroll.SummaryTimeoutSeconds} s timeout" : "summaries off";
+        return $"Scroll {(scroll.Enabled ? "on" : "off")} · {scroll.Source} · " +
+            $"trigger {scroll.TriggerRatio * 100:G6}% · reserve {scroll.ReserveRatio * 100:G6}% · {days} · " +
+            $"{summary} · tool preview {scroll.ToolPreviewBytes:N0} bytes";
     }
 
     private static Control ReportView(ArchiveReport report)

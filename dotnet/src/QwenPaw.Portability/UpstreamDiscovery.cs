@@ -15,12 +15,19 @@ public static partial class UpstreamMigration
         var selected = new List<SourceAgent>();
         string? active = null;
         bool registry = false;
+        bool legacyContext = false;
         snapshot.Optional("config.json");
         if (File.Exists(config))
         {
             using var document = Document(config);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+                throw new InvalidDataException("Expected a root configuration object.");
             if (document.RootElement.TryGetProperty("agents", out var agents))
             {
+                if (agents.ValueKind != JsonValueKind.Object)
+                    throw new InvalidDataException("Expected an agents configuration object.");
+                legacyContext = agents.TryGetProperty("running", out var running) &&
+                    running.ValueKind == JsonValueKind.Object && running.TryGetProperty("light_context_config", out _);
                 active = Field(agents, "active_agent");
                 if (agents.TryGetProperty("profiles", out var profiles))
                 {
@@ -69,7 +76,7 @@ public static partial class UpstreamMigration
         {
             var metadata = Path.Combine(root, "agent.json");
             Transfer.CheckLink(metadata);
-            if (File.Exists(metadata) || File.Exists(Path.Combine(root, "chats.json")) ||
+            if ((legacyContext && !registry) || File.Exists(metadata) || File.Exists(Path.Combine(root, "chats.json")) ||
                 File.Exists(Path.Combine(root, "history.db")) || File.Exists(Path.Combine(root, "MEMORY.md")))
             {
                 using var record = File.Exists(metadata) ? Document(metadata) : null;

@@ -10,8 +10,14 @@ public sealed record ArchiveReport(string Sha256, int FileCount, long Bytes, int
     public int KanbanCards { get; init; }
 }
 
+public sealed record MigrationScroll(string Source, bool Enabled, double TriggerRatio, double ReserveRatio,
+    bool GenerateSummaries, double SummaryTimeoutSeconds, int HistoryRetentionDays, int ToolPreviewBytes);
+
 public sealed record MigrationAgent(string Id, string Name, int Documents, int Skills, int Jobs,
-    int Chats, int Messages, IReadOnlyList<string> Files);
+    int Chats, int Messages, IReadOnlyList<string> Files)
+{
+    public MigrationScroll? Scroll { get; init; }
+}
 
 public sealed record MigrationPlan(string Fingerprint, IReadOnlyList<MigrationAgent> Agents,
     IReadOnlyList<string> Warnings)
@@ -19,6 +25,7 @@ public sealed record MigrationPlan(string Fingerprint, IReadOnlyList<MigrationAg
     public int KanbanCards { get; init; }
     public int Missions { get; init; }
     public int CreatorProjects { get; init; }
+    public int ScrollSettings => Agents.Count(agent => agent.Scroll != null);
 }
 
 public sealed record MigrationReport(int Agents, int Documents, int Skills, int Jobs, int Chats, int Messages,
@@ -27,6 +34,7 @@ public sealed record MigrationReport(int Agents, int Documents, int Skills, int 
     public int KanbanCards { get; init; }
     public int Missions { get; init; }
     public int CreatorProjects { get; init; }
+    public int ScrollSettings { get; init; }
 }
 
 internal sealed record Member(string Path, long Length, string Sha256);
