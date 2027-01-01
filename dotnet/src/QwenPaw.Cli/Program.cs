@@ -338,6 +338,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
         models parameters <id> [json]                  Read or update generation settings on an HTTP model
         chats create [--provider <id>] [name] | list [all] | search <query> | show <id> | export <id> <file.md|file.json>
+        chats find [--chat <id>] [--archived] [--before <seq>] <message text>
         chats pin|unpin|archive|restore <id> | rename <id> <title> | delete <id> --confirm
         chats fork <id> <seq> [title]
         chats files <id> | save <id> <file-id> <new-path> | forget-file <id> <file-id> --confirm

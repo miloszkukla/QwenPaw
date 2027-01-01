@@ -43,6 +43,7 @@
                             <LucideIcon Kind="Ellipsis" />
                             <Button.Flyout>
                                 <MenuFlyout>
+                                    <MenuItem Header="Find in chat" Click="FindInChat" />
                                     <MenuItem Header="Rename chat" Command="{Binding RenameCommand}" />
                                     <MenuItem Header="{Binding PinLabel}" Command="{Binding PinCommand}" />
                                     <MenuItem Header="Export Markdown" Command="{Binding ExportCommand}" />

@@ -213,6 +213,7 @@ public sealed partial class ShellModel
     private async Task SendAsync()
     {
         if (!CanSend) return;
+        Latest();
         await GuardAsync(async () =>
         {
             var input = Draft.Trim();

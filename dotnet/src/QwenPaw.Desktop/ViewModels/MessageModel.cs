@@ -9,6 +9,7 @@ public sealed class MessageModel(ChatMessage message, ShellModel shell) : Observ
     public ShellModel Shell => shell;
     public ChatMessage Raw { get; private set; } = message;
     public string Id => Raw.Id;
+    public bool IsSearchHit { get; init; }
     public bool IsUser => Raw.Role == Role.User;
     public bool IsAssistant => Raw.Role == Role.Assistant;
     public bool IsTool => Raw.Role == Role.Tool;

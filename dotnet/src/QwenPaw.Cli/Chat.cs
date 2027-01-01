@@ -266,6 +266,24 @@ public sealed partial class Program
             case ["search", .. var words] when words.Length > 0:
                 Json(Store.Search(Agent.Id, string.Join(" ", words)));
                 return;
+            case ["find", .. var findArgs]:
+                var fields = findArgs.ToList();
+                var archived = Flag(fields, "--archived");
+                var scope = Option(fields, "--chat");
+                var before = Option(fields, "--before") is { } cursor
+                    ? long.Parse(cursor, CultureInfo.InvariantCulture) : long.MaxValue;
+                if (fields.FirstOrDefault() == "--") fields.RemoveAt(0);
+                var query = string.Join(' ', fields);
+                ArgumentException.ThrowIfNullOrWhiteSpace(query);
+                var page = await Store.SearchMessagesAsync(Agent.Id, query, archived, scope, before,
+                    cancellationToken: token, visibleText: EvictionIndex.VisibleText);
+                Json(new
+                {
+                    hits = page.Hits.Select(hit => new { chatId = hit.Chat.Id, hit.Chat.Name, hit.Seq, hit.MessageId,
+                        hit.Role, hit.CreatedAt, hit.Snippet, hit.MatchStart, hit.MatchLength }),
+                    page.NextBefore, page.SkippedLargeMessages
+                });
+                return;
             case ["show", var id]:
                 Print(host.ExportChat(OwnedChat(id).Id));
                 return;

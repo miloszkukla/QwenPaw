@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         Model.PropertyChanged += ModelChanged;
         Model.FocusRequested += ChatView.FocusComposer;
         Model.ScrollRequested += ChatView.ScrollToLatest;
+        Model.AnchorRequested += ChatView.ScrollToMessage;
         SizeChanged += (_, e) => Adapt(e.NewSize.Width);
         AddHandler(KeyDownEvent, Shortcut, RoutingStrategies.Tunnel);
         Opened += (_, _) =>
@@ -90,6 +91,15 @@ public partial class MainWindow : Window
         };
     }
 
+    internal Task FindMessagesAsync(bool currentChat) => Model.GuardAsync(async () =>
+    {
+        var dialog = new MessageSearch(this, currentChat);
+        var hit = await dialog.ShowDialog<Storage.MessageHit?>(this);
+        if (hit != null && IsVisible) await Model.OpenMatchAsync(hit);
+    });
+
+    private void FindInChat(object? sender, RoutedEventArgs e) => _ = FindMessagesAsync(true);
+
     private void Shortcut(object? sender, KeyEventArgs e)
     {
         var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
@@ -98,6 +108,7 @@ public partial class MainWindow : Window
             switch (e.Key)
             {
                 case Key.N: Model.NewChat(); break;
+                case Key.F: _ = FindMessagesAsync(Model.InChat); break;
                 case Key.K:
                     Model.SidebarOpen = true;
                     Dispatcher.UIThread.Post(() => (Navigation.Pane as Sidebar)?.FocusSearch());
@@ -107,10 +118,13 @@ public partial class MainWindow : Window
                 default: return;
             }
         }
+        else if (e.Key == Key.F && e.KeyModifiers == (command | KeyModifiers.Shift))
+            _ = FindMessagesAsync(false);
         else if (e.Key == Key.Escape)
         {
             if (Model.InspectorOpen) Model.InspectorOpen = false;
             else if (Model.Compact && Model.SidebarOpen) Model.SidebarOpen = false;
+            else if (Model.InChat && Model.BrowsingHistory) Model.LatestCommand.Execute(null);
             else if (Model.InChat && Model.Busy) Model.StopCommand.Execute(null);
             else if (!Model.InChat) Model.Navigate("Chat");
             else return;

@@ -76,18 +76,25 @@ public partial class ChatPage : UserControl
 
     public void ScrollToLatest(bool force)
     {
+        if (_model?.BrowsingHistory == true) return;
         if (force) _follow = true;
         if (_pending || !_follow) return;
         _pending = true;
         Dispatcher.UIThread.Post(() =>
         {
             _pending = false;
-            if (!_follow || _model?.Messages.LastOrDefault() is not { } last) return;
+            if (!_follow || _model?.BrowsingHistory == true || _model?.Messages.LastOrDefault() is not { } last) return;
             Transcript.ScrollIntoView(last);
             _scroll ??= Transcript.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
             _scroll?.ScrollToEnd();
         }, DispatcherPriority.Loaded);
     }
+
+    public void ScrollToMessage(MessageModel message) => Dispatcher.UIThread.Post(() =>
+    {
+        if (_model?.BrowsingHistory == true && _model.TranscriptMessages.Contains(message))
+            Transcript.ScrollIntoView(message);
+    }, DispatcherPriority.Loaded);
 
     private void SelectProvider(object? sender, RoutedEventArgs e)
     {

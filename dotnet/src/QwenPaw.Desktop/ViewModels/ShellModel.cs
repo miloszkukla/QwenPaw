@@ -128,7 +128,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public string HistoryHeading => ShowArchived ? "Archived" : "Recent";
     public string EmptyHistory => Search.Length > 0 ? "No matching chats" : ShowArchived ? "Nothing archived" : "Your chats will appear here";
     public bool InChat => Page == "Chat";
-    public bool Welcome => Messages.Count == 0 && !Busy && HasComposer;
+    public bool Welcome => Messages.Count == 0 && !BrowsingHistory && !Busy && HasComposer;
     public bool MobileChat => Chat?.Source == "mobile";
     public bool HasComposer => !Archived && !MobileChat;
     public bool ImportedDialogue => Chat?.ImportedDialogue == true;
@@ -223,6 +223,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     partial void OnChatChanged(ChatSpec? oldValue, ChatSpec? newValue)
     {
+        if (BrowsingHistory && (newValue?.Id != oldValue?.Id || newValue?.Archived != oldValue?.Archived))
+            ShowHistory(null);
         Changed(nameof(ImportedDialogue), nameof(ToolLabel), nameof(ToolHint));
         if (oldValue?.Id != newValue?.Id || newValue?.Archived == true) Computer?.Stop();
         if (newValue == null || _tab?.BindTools(newValue).Count == 0) StopChrome();
@@ -346,6 +348,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     public void SelectChat(ChatSpec? chat, bool save = true)
     {
+        if (BrowsingHistory) ShowHistory(null);
         if (save && _ready) SaveDraft();
         if (chat != null && Agent.Id != chat.AgentId) Host.SelectAgent(chat.AgentId);
         Chat = chat;

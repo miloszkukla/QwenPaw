@@ -40,6 +40,11 @@ public partial class Sidebar : UserControl
         FindBox.SelectAll();
     }
 
+    private void FindMessages(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow owner) _ = owner.FindMessagesAsync(false);
+    }
+
     private void SelectAgent(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AgentProfile agent })

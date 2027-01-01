@@ -75,6 +75,12 @@
                     <TextBox.InnerLeftContent>
                         <LucideIcon Kind="Search" Margin="10,0,2,0" Classes="small" Foreground="{DynamicResource SecondaryBrush}" />
                     </TextBox.InnerLeftContent>
+                    <TextBox.InnerRightContent>
+                        <Button Classes="icon" Click="FindMessages" ToolTip.Tip="Find messages"
+                                AutomationProperties.Name="Find messages" AutomationProperties.AutomationId="FindMessages">
+                            <LucideIcon Kind="TextSearch" Classes="small" />
+                        </Button>
+                    </TextBox.InnerRightContent>
                 </TextBox>
             </StackPanel>
             <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" Margin="0,12,0,4">

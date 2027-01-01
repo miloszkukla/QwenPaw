@@ -34,13 +34,31 @@
     </UserControl.Styles>
     <Grid x:Name="Body" RowDefinitions="*,Auto,Auto">
         <Grid IsVisible="{Binding !Welcome}" RowDefinitions="Auto,*,Auto,Auto">
-            <Button Content="Load earlier messages" HorizontalAlignment="Center" Classes="flat" Margin="0,6"
-                    Command="{Binding MoreMessagesCommand}" IsVisible="{Binding HasPrevious}" />
-            <ListBox x:Name="Transcript" Grid.Row="1" ItemsSource="{Binding Messages}" Margin="0,4"
+            <Panel IsVisible="{Binding !BrowsingHistory}">
+                <Button Content="Load earlier messages" HorizontalAlignment="Center" Classes="flat" Margin="0,6"
+                        Command="{Binding MoreMessagesCommand}" IsVisible="{Binding HasPrevious}" />
+            </Panel>
+            <Border IsVisible="{Binding BrowsingHistory}" Background="{DynamicResource SubtleBrush}" Padding="8,4">
+                <WrapPanel HorizontalAlignment="Center">
+                    <LucideIcon Kind="TextSearch" Classes="small accent" Margin="4,0,8,0" />
+                    <TextBlock Text="{Binding HistoryPosition}" Classes="label" VerticalAlignment="Center" Margin="0,0,10,0" />
+                    <Button Command="{Binding PageHistoryCommand}" CommandParameter="earlier" Classes="flat"
+                            Content="Earlier" IsEnabled="{Binding CanLookBack}" />
+                    <Button Command="{Binding PageHistoryCommand}" CommandParameter="later" Classes="flat"
+                            Content="Later" IsEnabled="{Binding CanLookAhead}" />
+                    <Button Command="{Binding LatestCommand}" Content="Jump to latest" Margin="6,0,0,0" />
+                </WrapPanel>
+            </Border>
+            <ListBox x:Name="Transcript" Grid.Row="1" ItemsSource="{Binding TranscriptMessages}" Margin="0,4"
                      AutomationProperties.Name="Messages" AutomationProperties.AutomationId="Transcript">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:MessageModel">
-                        <views:MessageView MaxWidth="780" HorizontalAlignment="Stretch" />
+                        <Grid MaxWidth="780">
+                            <Border IsVisible="{Binding IsSearchHit}" CornerRadius="14" Margin="-8,-3"
+                                    Background="{DynamicResource AccentSoftBrush}" BorderThickness="3,0,0,0"
+                                    BorderBrush="{DynamicResource AccentBrush}" />
+                            <views:MessageView HorizontalAlignment="Stretch" />
+                        </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>

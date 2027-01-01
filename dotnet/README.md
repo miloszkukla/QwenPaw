@@ -47,6 +47,10 @@ On a CPU, a large tool catalog can take longer to process than the answer takes 
 
 Use Enter to send, Shift+Enter for another line and Escape to stop a response. Ctrl+N creates a chat, Ctrl+K focuses search, Ctrl+B toggles the sidebar and Ctrl+, opens settings. Use Command on macOS. Choose System, Light or Dark under **Settings**.
 
+Use **Find in chat** or Ctrl+F to search one conversation. Ctrl+Shift+F searches this agent’s active or archived chats. Open a match to see the original messages around it, including older turns compacted by Scroll. **Jump to latest** returns to the live conversation. The search reads visible text locally and leaves drafts and model context unchanged.
+
+From the terminal, use `chats find "launch date"`. Add `--chat <id>` to narrow the results or `--archived` to search archived chats. Pass the returned `next_before` as `--before <seq>` to continue a bounded scan, even if a page returned no matches. Rows over 64 MiB are counted as skipped.
+
 ![New conversation in dark mode](images/welcome.png)
 
 ### Desktop pet
