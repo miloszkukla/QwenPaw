@@ -11,7 +11,7 @@ public sealed partial class ShellModel
 
     internal void ConfigureComputer(string helper, string digest)
     {
-        if (Computer != null) throw new InvalidOperationException("Disable the current helper first.");
+        if (Computer != null) throw new InvalidOperationException(Loc.Get("ChatTools.DisableHelper"));
         Computer = new(Host, Actions, helper, digest);
         OnPropertyChanged(nameof(CanUseComputer));
     }
@@ -43,19 +43,17 @@ public sealed partial class ShellModel
     private Task ComputerTaskAsync() => GuardAsync(async () =>
     {
         if (!CanUseComputer || !InChat || Busy || PlainChat || ScrollOnly || SkillOnly || HasToolSelection || HasAdvisor || HasFiles || SharingChrome)
-            throw new InvalidOperationException("Choose an idle local chat with Tools on and no staged files or Advisor.");
+            throw new InvalidOperationException(Loc.Get("ChatTools.ComputerUnavailable"));
         var computer = Computer!;
         var key = DraftKey;
         var provider = Provider;
         if (provider.TextOnlyTransport)
-            throw new InvalidOperationException("Choose an image-capable model for this task.");
-        var input = await Actions.AskAsync("Use this computer", "Describe the task for " + provider.Model, Draft, true);
+            throw new InvalidOperationException(Loc.Get("ChatTools.ImageModel"));
+        var input = await Actions.AskAsync(Loc.Get("Chat.UseComputer"), Loc.Format("ChatTools.DescribeTask", provider.Model), Draft, true);
         if (string.IsNullOrWhiteSpace(input) || key != DraftKey || !InChat || Busy || computer != Computer) return;
-        if (!await Actions.ConfirmAsync("Start this computer task?",
-            $"Only this task will go to {provider.Name} / {provider.Model}. You will review each action. " +
-            "The model can receive application names, window content and screenshots. " +
-            "The task and final answer are saved. Switching chats or leaving Chat stops the task.\n\n" + input,
-            "Start task") || key != DraftKey || !InChat || Busy || computer != Computer || !CanUseComputer) return;
+        if (!await Actions.ConfirmAsync(Loc.Get("ChatTools.StartComputerTask"),
+            Loc.Format("ChatTools.ComputerWarning", provider.Name, provider.Model) + "\n\n" + input,
+            Loc.Get("ChatTools.StartTask")) || key != DraftKey || !InChat || Busy || computer != Computer || !CanUseComputer) return;
         Chat ??= Host.CreateChat(Agent.Id, providerId: provider.Id);
         ShowStartedTurn(key, computer.Start(Chat, provider, input));
     });

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>Cố vấn · {0}    Worker · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>Chọn cuộc trò chuyện chưa lưu trữ, không có tác vụ đang chạy hay tệp đính kèm trong bản nháp.</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>Chọn “{0}” trước khi bắt đầu mục tiêu, nhiệm vụ hoặc dùng Cố vấn.</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>Bật Cố vấn trong phần cài đặt Cố vấn trước khi dùng trong cuộc trò chuyện.</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>Chọn cuộc trò chuyện không có tác vụ đang chạy, chọn “{0}” và bật read_skill.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Hoàn tất hoặc lưu bản nháp hiện tại trước khi tiếp tục tác vụ.</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>Kiểm tra bản nháp trước khi gửi.</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>Chọn cuộc trò chuyện cục bộ không có tác vụ đang chạy và không dùng Cố vấn.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Chọn mô hình có thể nhận hình ảnh.</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>Đính kèm tối đa mười tệp.</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>Gửi âm thanh để chép lời?</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>Gửi “{0}” đến {1} bằng mô hình {2}?</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Chép lời</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>Bản chép lời nằm trong bản nháp của cuộc trò chuyện ban đầu.</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>Không nhập mã ghép nối vào cuộc trò chuyện. Hãy nhập mã trong cửa sổ bật lên của tiện ích mở rộng.</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>Dừng chia sẻ Chrome trước khi dùng lệnh, Cố vấn hoặc các chế độ hạn chế công cụ.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Bỏ chọn “{0}” và chọn lại “{1}” trước khi chạy kỹ năng này.</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>Bỏ chọn các công cụ trước khi dùng lệnh. Bắt đầu bằng // để gửi nguyên văn.</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>Xóa nội dung cuộc trò chuyện này?</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>Mọi tin nhắn và trạng thái Scroll sẽ bị xóa mà không lưu vào bộ nhớ. Không thể hoàn tác thao tác này.</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>Xóa nội dung</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>Chọn “{0}” trước khi khởi động Cố vấn.</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>Đang chuẩn bị ngữ cảnh…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>Yêu cầu gửi đến mô hình không thành công.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Đã dừng</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>Công cụ không còn chờ thay đổi này.</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>Yêu cầu này không còn chờ phê duyệt.</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>Tiêu đề</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Xóa cuộc trò chuyện?</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>Thao tác này sẽ xóa vĩnh viễn cuộc trò chuyện “{0}”, lịch sử Scroll và các tệp đã nhận trong cuộc trò chuyện đó.</value></data>
+  <data name="Delete" xml:space="preserve"><value>Xóa</value></data>
+  <data name="Exported" xml:space="preserve"><value>Đã xuất cuộc trò chuyện.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Đã sao chép vào bảng nhớ tạm.</value></data>
+</root>

@@ -112,6 +112,7 @@ public sealed partial class WindowTests
                         AutomationProperties.GetName(Language()) == Loc.Get("Settings.Language"));
                     Assert.Equal(language.Code, host.Store.Setting("desktop.language"));
                     Assert.Equal("Settings", window.Model.Page);
+                    Assert.Equal(Loc.Get("Navigation.Settings"), window.Model.Header);
                     Assert.Equal("Settings", settings.CommandParameter);
                     Assert.Equal(language.Name, Language().SelectedItem?.ToString());
                     Assert.Equal(Loc.Get("Navigation.Settings"), Loc.PageTitle("Settings"));
@@ -181,6 +182,8 @@ public sealed partial class WindowTests
                 foreach (var code in new[] { "ru", "zh", "ja", "pt-BR", "id", "vi", "en" })
                 {
                     app.SetLanguage(code);
+                    window.Model.Refresh();
+                    Assert.Equal(Loc.Format("Shell.ContextPercent", window.Model.Context.Percent), window.Model.ContextLabel);
                     await DrawAsync(window, "context-" + code);
                     var buttons = window.GetVisualDescendants().OfType<Button>().ToArray();
                     Assert.Contains(buttons, b => b.Content?.ToString() == Loc.Get("Workspace.CompactConversation"));

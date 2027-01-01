@@ -105,6 +105,12 @@ public partial class ChatPage : UserControl
         }
     }
 
+    private void UseAgentDefault(object? sender, RoutedEventArgs e)
+    {
+        ModelPicker.Flyout?.Hide();
+        _model?.UseAgentDefaultCommand.Execute(null);
+    }
+
     private void ManageModels(object? sender, RoutedEventArgs e)
     {
         ModelPicker.Flyout?.Hide();

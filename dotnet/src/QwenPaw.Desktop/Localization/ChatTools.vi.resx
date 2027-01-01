@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ToolsUnavailable" xml:space="preserve"><value>Chọn cuộc trò chuyện cục bộ không có tác vụ đang chạy, bật công cụ của tác tử và tắt các chế độ tác vụ khác.</value></data>
+  <data name="NoSelectableTools" xml:space="preserve"><value>Tác tử này không có công cụ nào để chọn.</value></data>
+  <data name="MessageChanged" xml:space="preserve"><value>Tin nhắn đã chọn đã thay đổi. Hãy tìm lại.</value></data>
+  <data name="MessageUnavailable" xml:space="preserve"><value>Tin nhắn này không còn khả dụng.</value></data>
+  <data name="ResumeChat" xml:space="preserve"><value>Chọn cuộc trò chuyện ban đầu, bật công cụ và để trống bản nháp.</value></data>
+  <data name="ChromeUnavailable" xml:space="preserve"><value>Dùng cuộc trò chuyện cục bộ không có tác vụ đang chạy, bật công cụ và tắt Cố vấn.</value></data>
+  <data name="AgentChat" xml:space="preserve"><value>Chọn cuộc trò chuyện của tác tử này.</value></data>
+  <data name="ChromeEnded" xml:space="preserve"><value>Đã kết thúc chia sẻ thẻ Chrome.</value></data>
+  <data name="ChromePairing" xml:space="preserve"><value>Chrome · {0} · Chỉ dán mã này vào QwenPaw Visible Tab. Hãy ghép nối trước {1:T}.</value></data>
+  <data name="ChromeReview" xml:space="preserve"><value>Xem xét {0} trong Chrome · {1} · thẻ {2}</value></data>
+  <data name="ChromeActive" xml:space="preserve"><value>Chrome · {0} · thẻ {1} · Giữ cửa sổ bật lên mở đến hết lượt này.</value></data>
+  <data name="ChromePairAgain" xml:space="preserve"><value>Đã kết thúc chia sẻ thẻ Chrome. Hãy ghép nối lại thẻ để tiếp tục.</value></data>
+  <data name="DisableHelper" xml:space="preserve"><value>Trước tiên, hãy tắt chương trình hỗ trợ hiện tại.</value></data>
+  <data name="ComputerUnavailable" xml:space="preserve"><value>Chọn cuộc trò chuyện cục bộ không có tác vụ đang chạy hay tệp chờ gửi, bật công cụ và tắt Cố vấn.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Chọn mô hình có thể xử lý hình ảnh cho tác vụ này.</value></data>
+  <data name="DescribeTask" xml:space="preserve"><value>Mô tả tác vụ cho {0}</value></data>
+  <data name="StartComputerTask" xml:space="preserve"><value>Bắt đầu tác vụ này trên máy tính?</value></data>
+  <data name="ComputerWarning" xml:space="preserve"><value>Chỉ tác vụ này được gửi đến {0} / {1}. Bạn sẽ xem xét từng thao tác. Mô hình có thể nhận tên ứng dụng, nội dung cửa sổ và ảnh chụp màn hình. Tác vụ và câu trả lời cuối cùng sẽ được lưu. Chuyển sang cuộc trò chuyện khác hoặc rời khỏi màn hình trò chuyện sẽ dừng tác vụ.</value></data>
+  <data name="StartTask" xml:space="preserve"><value>Bắt đầu tác vụ</value></data>
+</root>

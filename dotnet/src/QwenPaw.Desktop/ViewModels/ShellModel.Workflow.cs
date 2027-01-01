@@ -8,7 +8,7 @@ public sealed partial class ShellModel
     {
         if (Chat?.Id != reviewed.ChatId || Agent.Id != reviewed.AgentId || Busy || Archived || HasFiles ||
             !string.IsNullOrWhiteSpace(Draft) || SharingChrome || SkillOnly || HasToolSelection || PlainChat || ScrollOnly)
-            throw new InvalidOperationException("Choose the original chat with Tools on and an empty draft.");
+            throw new InvalidOperationException(Loc.Get("ChatTools.ResumeChat"));
         var prompt = "/" + reviewed.Mode.ToString().ToLowerInvariant() + " resume";
         var run = Host.StartMode(Chat.Id, prompt, ModeCommand.Parse(prompt)!, new(), reviewed);
         Navigate("Chat");

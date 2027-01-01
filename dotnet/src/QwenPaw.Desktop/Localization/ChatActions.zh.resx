@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>顾问 · {0}    Worker · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>请选择未归档且空闲的对话，草稿中不能有附件。</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>开始执行目标、任务或使用顾问前，请选择“{0}”。</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>在对话中使用顾问前，请先在顾问设置中启用该功能。</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>请选择空闲的对话，并确保已选择“{0}”且启用了 read_skill。</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>请先完成或保存当前草稿，再继续任务。</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>发送前请检查草稿。</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>请选择未启用顾问且空闲的本地对话。</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>请选择支持图片输入的模型。</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>最多可添加 10 个附件。</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>发送音频进行转写吗？</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>将“{0}”发送到 {1} 并使用模型 {2} 进行转写吗？</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>转写</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>转写结果已添加到原对话的草稿中。</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>请勿将配对码发到对话中。请在扩展程序的弹窗中输入。</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>使用命令、顾问或受限工具模式前，请先停止共享 Chrome。</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>运行此技能前，请取消勾选“{0}”并恢复“{1}”。</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>使用命令前请清除已选工具。要按原文发送，请以 // 开头。</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>清空此对话吗？</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>将移除所有消息和 Scroll 状态，不保存记忆。此操作无法撤销。</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>清空对话</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>启动顾问前请选择“{0}”。</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>正在准备上下文…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>模型请求失败。</value></data>
+  <data name="Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>工具已不再等待此次更改。</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>此请求已不再等待批准。</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>标题</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>删除对话吗？</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>这将永久删除对话“{0}”、其 Scroll 历史记录及收到的文件。</value></data>
+  <data name="Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Exported" xml:space="preserve"><value>对话已导出。</value></data>
+  <data name="Copied" xml:space="preserve"><value>已复制到剪贴板。</value></data>
+</root>

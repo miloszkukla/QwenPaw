@@ -13,7 +13,7 @@ The lookup discovers neutral catalogs under `QwenPaw.Desktop.Localization`. Each
 
 ## ViewModel integration
 
-The static labels in MainWindow, Sidebar, ChatPage, MessageView, MessageSearch, ContextPanel and ProjectEditor use the live dictionary. Settings and its usage, backup and import dialogs use the C# lookup. Labels computed in other source files require their own lookup. The `Shell` catalog supplies translations for these callers.
+The static labels in MainWindow, Sidebar, ChatPage, MessageView, MessageSearch, ContextPanel and ProjectEditor use the live dictionary. Settings and its usage, backup and import dialogs use the C# lookup. `ShellModel` uses `Shell` for computed labels, `ChatActions` for confirmations and notices, and `ChatTools` for tool and task messages. `ShellModel.Refresh()` raises property changes after a language switch. Preserve this pattern when adding a computed display property.
 
 ```csharp
 public string Header => InChat ? Chat?.Name ?? Loc.Get("Navigation.NewChat") : Loc.PageTitle(Page);
@@ -23,9 +23,12 @@ public string ContextLabel => Chat == null || Context.Budget == 0
     ? Loc.Get("Shell.Context") : Loc.Format("Shell.ContextPercent", Context.Percent);
 ```
 
-- In `ShellModel`, use the corresponding `Shell` keys for empty history, pin and archive commands, tool access, tooltips and move times. `Loc.PageTitle` translates the known display names and leaves unknown routes intact. Keep the actual `Page` values stable.
-- Raise property changes for computed labels on the Settings refresh, including `HistoryHeading`, `EmptyHistory`, `ToolHint` and any nested message or context labels. Only the displayed strings need refreshing.
+The model picker changes the agent default before a chat exists. In a saved chat it sets an override for that chat. **Use agent default** appears whenever the selected chat has an explicit provider, including a provider that currently matches the agent default. The button closes the picker and calls `Host.Runtime.SetChatProvider(chat, null)` through `UseAgentDefaultCommand`. The chat then follows future changes to the agent default. The runtime guards busy chats and conflicting changes.
+
+## Remaining coverage
+
+- Keep provider names, model identifiers, saved chat titles and user content as supplied. Runtime status text, errors and tool output come from their original sources. Dialogs and notices use the language selected when they are created.
 - `MessageModel` can use `Shell.You`, `Shell.Continuation`, `Shell.ToolError` and `Shell.ToolResult`. `ContextModel` can use `Shell.NoSummary`, `Shell.NoArchivedMessages`, `Shell.Usage`, `Shell.Rows`, `Shell.Shortened`, `Shell.EnableRecall`, `Shell.AutoScroll` and `Shell.AutoOff`. Leave history, tool arguments, tool results and stored summaries as supplied.
 - The separate desktop pet card has keys beginning with `Shell.PetTitle` and `Shell.PetHelp`. Message search result counts, editor confirmations, validation, other notices and management pages built outside these files still need localization in their own code.
 
-The headless tests use disposable profiles. They check all seven resource sets, fallback, format arguments, live switching, persistence, accessible labels, unchanged routing, draft and transcript contents, and separate editor and search windows.
+The headless tests use disposable profiles. They check all seven resource sets, fallback, format arguments, live switching, persistence, accessible labels, unchanged routing and commands, draft and transcript contents, provider overrides, busy and stale chats, and separate editor and search windows.

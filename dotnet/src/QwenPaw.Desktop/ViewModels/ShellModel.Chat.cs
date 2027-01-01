@@ -37,7 +37,7 @@ public sealed partial class ShellModel
         {
             if (!HasAdvisor) return "";
             var settings = Host.Advice(Agent.Id);
-            return $"Advisor · {settings.ResolveAdvisor(Provider.Id)}    Worker · {settings.ResolveWorker(Provider.Id)}";
+            return Loc.Format("ChatActions.AdvisorModels", settings.ResolveAdvisor(Provider.Id), settings.ResolveWorker(Provider.Id));
         }
     }
 
@@ -53,18 +53,18 @@ public sealed partial class ShellModel
     {
         if (Busy || Archived || HasFiles)
         {
-            Report("Choose an idle, active chat without staged files.");
+            Report(Loc.Get("ChatActions.ChooseIdleChat"));
             return;
         }
         if (PlainChat || ScrollOnly || HasToolSelection || !Agent.ToolsEnabled)
         {
-            Report("Choose Tools on before starting a goal, mission or advisor.");
+            Report(Loc.Format("ChatActions.ModeNeedsTools", Loc.Get("Shell.ToolsOn")));
             return;
         }
         if (mode == "advisor" && !Host.Advice(Agent.Id).Enabled)
         {
             Navigate("Goals and missions");
-            Report("Enable Advisor in Advisor settings before using it in a chat.", false);
+            Report(Loc.Get("ChatActions.EnableAdvisor"), false);
             return;
         }
         var text = Draft;
@@ -78,7 +78,7 @@ public sealed partial class ShellModel
     {
         if (Busy || Archived || PlainChat || ScrollOnly || !Agent.ToolsEnabled || Agent.DisabledTools?.Contains("read_skill") == true)
         {
-            Report("Choose an idle chat with Tools on and read_skill enabled.");
+            Report(Loc.Format("ChatActions.SkillNeedsTools", Loc.Get("Shell.ToolsOn")));
             return;
         }
         var text = Draft;
@@ -92,7 +92,7 @@ public sealed partial class ShellModel
     public async Task RunLoopActionAsync(string command)
     {
         if (Busy || Archived || HasFiles || !string.IsNullOrWhiteSpace(Draft))
-            throw new InvalidOperationException("Finish or save your current draft before continuing the task.");
+            throw new InvalidOperationException(Loc.Get("ChatActions.SaveDraft"));
         Navigate("Chat");
         Prompt(command);
         await SendCommand.ExecuteAsync(null);
@@ -113,7 +113,7 @@ public sealed partial class ShellModel
         if (text.Length == 0) return false;
         // Generated replies are literal user text, even when they start with a command name.
         Prompt(text.StartsWith('/') ? "/" + text : text);
-        Report("Review your draft before sending.", false);
+        Report(Loc.Get("ChatActions.ReviewDraft"), false);
         return true;
     }
 
@@ -125,12 +125,12 @@ public sealed partial class ShellModel
         var (key, selected) = (DraftKey, Provider);
         bool Current() => InChat && !Busy && !HasAdvisor && (Chat == null || LocalConversation && !Archived)
             && key == DraftKey && selected == Provider && !Lifetime.IsCancellationRequested;
-        if (!Current()) throw new InvalidOperationException("Choose an idle local chat without Advisor.");
-        if (selected.TextOnlyTransport) throw new InvalidOperationException("Choose a model that can receive an image.");
-        if (Attachments.Count >= 10) throw new InvalidOperationException("Attach up to ten files.");
+        if (!Current()) throw new InvalidOperationException(Loc.Get("ChatActions.LocalChatOnly"));
+        if (selected.TextOnlyTransport) throw new InvalidOperationException(Loc.Get("ChatActions.ImageModel"));
+        if (Attachments.Count >= 10) throw new InvalidOperationException(Loc.Get("ChatActions.AttachmentLimit"));
         var attachment = await Actions.CaptureScreenAsync(ModelLabel, Current, Lifetime);
         if (attachment == null || !Current()) return;
-        if (Attachments.Count >= 10) throw new InvalidOperationException("Attach up to ten files.");
+        if (Attachments.Count >= 10) throw new InvalidOperationException(Loc.Get("ChatActions.AttachmentLimit"));
         Attachments.Add(attachment);
     });
 
@@ -140,7 +140,7 @@ public sealed partial class ShellModel
         var key = DraftKey;
         var picked = await Actions.PickFilesAsync();
         if (key != DraftKey) return;
-        if (picked.Count + Attachments.Count > 10) throw new ArgumentException("Attach up to ten files.");
+        if (picked.Count + Attachments.Count > 10) throw new ArgumentException(Loc.Get("ChatActions.AttachmentLimit"));
         foreach (var file in picked) Attachments.Add(file);
     });
 
@@ -150,8 +150,8 @@ public sealed partial class ShellModel
         var key = DraftKey;
         var voice = Host.Voice(Agent.Id);
         if (voice == null || await Actions.PickAudioAsync() is not { } path || key != DraftKey) return;
-        if (voice.Remote is { } remote && !await Actions.ConfirmAsync("Send audio for transcription?",
-            $"Send {Path.GetFileName(path)} to {remote.BaseUrl} using {remote.Model}?", "Transcribe")) return;
+        if (voice.Remote is { } remote && !await Actions.ConfirmAsync(Loc.Get("ChatActions.TranscribeTitle"),
+            Loc.Format("ChatActions.TranscribeDetails", Path.GetFileName(path), remote.BaseUrl, remote.Model), Loc.Get("ChatActions.Transcribe"))) return;
         if (key != DraftKey || voice != Host.Voice(Agent.Id)) return;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, Lifetime);
         var text = await voice.CreateClient().TranscribeFileAsync(path, stop.Token);
@@ -166,7 +166,7 @@ public sealed partial class ShellModel
         {
             var old = _drafts.GetValueOrDefault(key);
             _drafts[key] = (Append(old.Draft ?? "", text), old.Files ?? [], old.SkillOnly, old.Tools);
-            Report("The transcript is in the original conversation’s draft.", false);
+            Report(Loc.Get("ChatActions.TranscriptInDraft"), false);
         }
     });
 
@@ -219,13 +219,13 @@ public sealed partial class ShellModel
             var input = Draft.Trim();
             Report(null);
             if (_pairingSecret != null && input.Contains(_pairingSecret, StringComparison.Ordinal))
-                throw new InvalidOperationException("Keep the pairing code out of chat. Enter it in the extension popup.");
+                throw new InvalidOperationException(Loc.Get("ChatActions.ProtectPairingCode"));
             if (SharingChrome && (input.StartsWith('/') || PlainChat || ScrollOnly || SkillOnly || HasAdvisor))
-                throw new InvalidOperationException("End Chrome sharing before using commands, Advisor or restricted tool modes.");
+                throw new InvalidOperationException(Loc.Get("ChatActions.EndChromeSharing"));
             if (SkillOnly && (PlainChat || ScrollOnly || HasAdvisor))
-                throw new InvalidOperationException("Uncheck Skill only and restore Tools on before running this skill.");
+                throw new InvalidOperationException(Loc.Format("ChatActions.RestoreTools", Loc.Get("Chat.SkillOnly"), Loc.Get("Shell.ToolsOn")));
             if (HasToolSelection && input.StartsWith('/') && !input.StartsWith("//", StringComparison.Ordinal))
-                throw new InvalidOperationException("Clear selected tools before using a command. Start with // for literal text.");
+                throw new InvalidOperationException(Loc.Get("ChatActions.ClearToolSelection"));
             if (!HasToolSelection && !HasFiles && input.StartsWith('/'))
             {
                 if (input == "/new")
@@ -239,8 +239,8 @@ public sealed partial class ShellModel
                 }
                 if (input == "/clear" && Chat is { } target)
                 {
-                    if (!await Actions.ConfirmAsync("Clear this chat?",
-                        "Remove all messages and Scroll state without saving memory. This cannot be undone.", "Clear chat") ||
+                    if (!await Actions.ConfirmAsync(Loc.Get("ChatActions.ClearTitle"),
+                        Loc.Get("ChatActions.ClearWarning"), Loc.Get("ChatActions.ClearChat")) ||
                         Chat?.Id != target.Id) return;
                     input = "/clear --confirm";
                 }
@@ -249,7 +249,7 @@ public sealed partial class ShellModel
                     Chat = Host.CreateChat(Agent.Id);
                 if (input == "/advisor on" && Chat == null && Host.Advice(Agent.Id).Enabled)
                 {
-                    if (PlainChat || ScrollOnly) throw new InvalidOperationException("Choose Tools on before starting Advisor.");
+                    if (PlainChat || ScrollOnly) throw new InvalidOperationException(Loc.Format("ChatActions.AdvisorNeedsTools", Loc.Get("Shell.ToolsOn")));
                     _drafts.Remove(DraftKey);
                     Chat = Host.CreateChat(Agent.Id);
                     Host.Store.SetSetting("last-chat:" + Agent.Id, Chat.Id);
@@ -300,7 +300,7 @@ public sealed partial class ShellModel
         Attachments.Clear();
         _run = run;
         Busy = true;
-        Status = "Preparing context…";
+        Status = Loc.Get("ChatActions.PreparingContext");
         Host.Store.SetSetting("last-chat:" + Agent.Id, run.Snapshot.Info.ChatId);
         ShowArchived = false;
         Refresh();
@@ -342,8 +342,8 @@ public sealed partial class ShellModel
                     Busy = false;
                     LoadMessages();
                     Refresh();
-                    if (frame.Info.State == RunState.Failed) Report(frame.Info.Error ?? "The model request failed.");
-                    else if (frame.Info.State == RunState.Cancelled) Report("Stopped", false);
+                    if (frame.Info.State == RunState.Failed) Report(frame.Info.Error ?? Loc.Get("ChatActions.ModelFailed"));
+                    else if (frame.Info.State == RunState.Cancelled) Report(Loc.Get("ChatActions.Stopped"), false);
                     ScrollRequested?.Invoke(false);
                     break;
                 }
@@ -382,7 +382,7 @@ public sealed partial class ShellModel
     {
         if (PendingTool is not { } pending) return;
         if (!Host.Offloads.Decide(pending.RunId, pending.Id, action == "move"))
-            Report("The tool is no longer waiting for that change.");
+            Report(Loc.Get("ChatActions.OffloadExpired"));
     }
 
     [RelayCommand]
@@ -390,7 +390,7 @@ public sealed partial class ShellModel
     {
         if (Approval is not { } approval) return;
         if (!Host.Tasks.Decide(approval, action == "allow"))
-            Report("This request is no longer waiting for approval.");
+            Report(Loc.Get("ChatActions.ApprovalExpired"));
         Approval = null;
     }
 
@@ -398,7 +398,7 @@ public sealed partial class ShellModel
     private Task RenameAsync() => GuardAsync(async () =>
     {
         if (Chat is not { } target) return;
-        string? value = await Actions.AskAsync("Rename chat", "Title", target.Name);
+        string? value = await Actions.AskAsync(Loc.Get("Navigation.RenameChat"), Loc.Get("ChatActions.ChatTitle"), target.Name);
         if (string.IsNullOrWhiteSpace(value)) return;
         Host.Store.UpdateChatDetails(target, name: value.Trim());
         Refresh();
@@ -425,8 +425,8 @@ public sealed partial class ShellModel
     [RelayCommand]
     private Task DeleteChatAsync() => GuardAsync(async () =>
     {
-        if (Chat is not { } target || !await Actions.ConfirmAsync("Delete chat?",
-                $"This permanently removes “{target.Name}”, its Scroll history and received files.", "Delete")) return;
+        if (Chat is not { } target || !await Actions.ConfirmAsync(Loc.Get("ChatActions.DeleteTitle"),
+                Loc.Format("ChatActions.DeleteWarning", target.Name), Loc.Get("ChatActions.Delete"))) return;
         await Host.DeleteConversationAsync(target.Id);
         _drafts.Remove(target.Id);
         if (Chat?.Id == target.Id) SelectChat(null, save: false);
@@ -447,7 +447,7 @@ public sealed partial class ShellModel
     private Task ExportAsync() => GuardAsync(async () =>
     {
         if (Chat is { } chat && await Actions.SaveAsync("conversation.md", Host.ExportChat(chat.Id)))
-            Report("Conversation exported.", false);
+            Report(Loc.Get("ChatActions.Exported"), false);
     });
 
     [RelayCommand]
@@ -462,7 +462,7 @@ public sealed partial class ShellModel
     private Task CopyAsync(MessageModel item) => GuardAsync(async () =>
     {
         await Actions.CopyAsync(item.Content);
-        Report("Copied to clipboard.", false);
+        Report(Loc.Get("ChatActions.Copied"), false);
     });
 
     [RelayCommand]

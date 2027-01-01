@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>スキルのみ</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>このスキルを読み込み、チャットと添付ファイルに基づいて回答します。他のツール、Scroll、自動で追加されるワークスペースのコンテキストは使用しません。</value></data>
   <data name="TurnOff" xml:space="preserve"><value>オフにする</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>ツールへのアクセスを変更する前に、アドバイザーをオフにしてください。</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>アドバイザーをオフにする</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>添付ファイルを削除</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>エージェントにメッセージを送る…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>音声を文字に起こす</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>文字起こしをキャンセル</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>モデルを選択</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>このチャットのモデル</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>エージェントの既定モデル</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>エージェントのデフォルトを使用</value></data>
   <data name="ManageModels" xml:space="preserve"><value>モデルを管理</value></data>
   <data name="Send" xml:space="preserve"><value>送信</value></data>
   <data name="SendTip" xml:space="preserve"><value>メッセージを送信 (Enter)</value></data>

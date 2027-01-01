@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>Chỉ dùng kỹ năng này</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>Tải kỹ năng này và trả lời dựa trên cuộc trò chuyện và tệp đính kèm. Bỏ qua các công cụ khác, Scroll và ngữ cảnh được thêm tự động từ không gian làm việc.</value></data>
   <data name="TurnOff" xml:space="preserve"><value>Tắt</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>Tắt Cố vấn trước khi thay đổi quyền truy cập công cụ.</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>Tắt Cố vấn</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>Gỡ tệp đính kèm</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>Nhắn tin cho tác tử…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>Chép lời từ âm thanh</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>Hủy chép lời</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>Chọn mô hình</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>Mô hình cho cuộc trò chuyện này</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>Mô hình mặc định của tác tử</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>Dùng mặc định của tác tử</value></data>
   <data name="ManageModels" xml:space="preserve"><value>Quản lý mô hình</value></data>
   <data name="Send" xml:space="preserve"><value>Gửi</value></data>
   <data name="SendTip" xml:space="preserve"><value>Gửi tin nhắn (Enter)</value></data>

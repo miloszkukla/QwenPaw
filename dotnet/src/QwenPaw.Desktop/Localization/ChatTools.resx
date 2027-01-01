@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ToolsUnavailable" xml:space="preserve"><value>Choose an idle local chat with agent tools enabled and no other task mode.</value></data>
+  <data name="NoSelectableTools" xml:space="preserve"><value>This agent has no selectable tools.</value></data>
+  <data name="MessageChanged" xml:space="preserve"><value>The selected message has changed. Search again.</value></data>
+  <data name="MessageUnavailable" xml:space="preserve"><value>This message is no longer available.</value></data>
+  <data name="ResumeChat" xml:space="preserve"><value>Choose the original chat with Tools on and an empty draft.</value></data>
+  <data name="ChromeUnavailable" xml:space="preserve"><value>Use an idle local chat with Tools on and Advisor off.</value></data>
+  <data name="AgentChat" xml:space="preserve"><value>Select a chat belonging to this agent.</value></data>
+  <data name="ChromeEnded" xml:space="preserve"><value>Chrome sharing ended.</value></data>
+  <data name="ChromePairing" xml:space="preserve"><value>Chrome · {0} · paste this code only into QwenPaw Visible Tab. Pair by {1:T}.</value></data>
+  <data name="ChromeReview" xml:space="preserve"><value>Review {0} in Chrome · {1} · tab {2}</value></data>
+  <data name="ChromeActive" xml:space="preserve"><value>Chrome · {0} · tab {1} · keep the popup open for this turn.</value></data>
+  <data name="ChromePairAgain" xml:space="preserve"><value>Chrome sharing ended. Pair the tab again to continue.</value></data>
+  <data name="DisableHelper" xml:space="preserve"><value>Disable the current helper first.</value></data>
+  <data name="ComputerUnavailable" xml:space="preserve"><value>Choose an idle local chat with Tools on and no staged files or Advisor.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Choose an image-capable model for this task.</value></data>
+  <data name="DescribeTask" xml:space="preserve"><value>Describe the task for {0}</value></data>
+  <data name="StartComputerTask" xml:space="preserve"><value>Start this computer task?</value></data>
+  <data name="ComputerWarning" xml:space="preserve"><value>Only this task will go to {0} / {1}. You will review each action. The model can receive application names, window content and screenshots. The task and final answer are saved. Switching chats or leaving Chat stops the task.</value></data>
+  <data name="StartTask" xml:space="preserve"><value>Start task</value></data>
+</root>

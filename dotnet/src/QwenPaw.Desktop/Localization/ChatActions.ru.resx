@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>Советник · {0}    Исполнитель · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>Выберите чат вне архива без текущих задач и прикреплённых к черновику файлов.</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>Перед запуском цели, миссии или Советника выберите «{0}».</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>Прежде чем использовать Советника в чате, включите его в настройках Советника.</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>Выберите свободный чат с режимом «{0}» и включённым инструментом read_skill.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Завершите или сохраните текущий черновик, прежде чем продолжить задачу.</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>Проверьте черновик перед отправкой.</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>Выберите свободный локальный чат без Советника.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Выберите модель, которая принимает изображения.</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>Можно прикрепить не более десяти файлов.</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>Отправить аудио для расшифровки?</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>Отправить файл «{0}» на адрес {1} для обработки моделью {2}?</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Расшифровать</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>Расшифровка добавлена в черновик исходного чата.</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>Не отправляйте код сопряжения в чат. Введите его во всплывающем окне расширения.</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>Завершите сеанс общего доступа к Chrome, прежде чем использовать команды, Советника или режимы с ограниченным доступом к инструментам.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Снимите флажок «{0}» и верните режим «{1}» перед запуском этого навыка.</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>Перед использованием команды сбросьте выбор инструментов. Чтобы отправить обычный текст, начните его с //.</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>Очистить этот чат?</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>Все сообщения и состояние Scroll будут удалены без сохранения в памяти. Это действие нельзя отменить.</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>Очистить чат</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>Перед запуском Советника выберите «{0}».</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>Подготовка контекста…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>Не удалось выполнить запрос к модели.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Остановлено</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>Инструмент больше не ожидает этого изменения.</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>Этот запрос больше не ожидает подтверждения.</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>Название</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Удалить чат?</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>Чат «{0}», его история Scroll и полученные файлы будут удалены навсегда.</value></data>
+  <data name="Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Exported" xml:space="preserve"><value>Чат экспортирован.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Скопировано в буфер обмена.</value></data>
+</root>

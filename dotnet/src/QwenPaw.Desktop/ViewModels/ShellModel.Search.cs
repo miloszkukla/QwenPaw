@@ -29,7 +29,7 @@ public sealed partial class ShellModel
             cancellationToken: token);
         if (token.IsCancellationRequested || owner != Agent.Id || target != (Page, Chat?.Id, _history)) return;
         if (history == null || history.Messages[history.AnchorIndex].Seq != hit.Seq)
-            throw new InvalidOperationException("The selected message has changed. Search again.");
+            throw new InvalidOperationException(Loc.Get("ChatTools.MessageChanged"));
         ShowArchived = history.Chat.Archived;
         SelectChat(history.Chat);
         _match = hit.MessageId;
@@ -65,7 +65,7 @@ public sealed partial class ShellModel
             page.Messages[page.AnchorIndex].Message.Id != edge.MessageId)
         {
             Latest();
-            throw new InvalidOperationException("This message is no longer available.");
+            throw new InvalidOperationException(Loc.Get("ChatTools.MessageUnavailable"));
         }
         ShowHistory(page);
     });

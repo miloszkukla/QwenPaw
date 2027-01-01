@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>Conselheiro · {0}    Trabalhador · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>Escolha um chat fora do arquivo, sem tarefas em andamento nem anexos no rascunho.</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>Escolha “{0}” antes de iniciar um objetivo, uma missão ou o Conselheiro.</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>Ative o Conselheiro nas configurações dele antes de usá-lo em um chat.</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>Escolha um chat sem tarefas em andamento com “{0}” e read_skill ativado.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Conclua ou salve o rascunho atual antes de continuar a tarefa.</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>Revise o rascunho antes de enviar.</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>Escolha um chat local sem tarefas em andamento e sem o Conselheiro.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Escolha um modelo que aceite imagens.</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>Anexe no máximo dez arquivos.</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>Enviar áudio para transcrição?</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>Enviar “{0}” para {1} usando o modelo {2}?</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Transcrever</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>A transcrição está no rascunho do chat original.</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>Não envie o código de pareamento no chat. Digite-o na janela pop-up da extensão.</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>Encerre o compartilhamento do Chrome antes de usar comandos, o Conselheiro ou modos com acesso restrito a ferramentas.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Desmarque “{0}” e volte para “{1}” antes de executar esta habilidade.</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>Limpe a seleção de ferramentas antes de usar um comando. Comece com // para enviar o texto literalmente.</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>Limpar este chat?</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>Todas as mensagens e o estado do Scroll serão removidos sem salvar na memória. Essa ação não pode ser desfeita.</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>Limpar chat</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>Escolha “{0}” antes de iniciar o Conselheiro.</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>Preparando o contexto…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>A solicitação ao modelo falhou.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Interrompido</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>A ferramenta não está mais aguardando essa alteração.</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>Esta solicitação não está mais aguardando aprovação.</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>Título</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Excluir chat?</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>Isso exclui permanentemente o chat “{0}”, o histórico do Scroll e os arquivos recebidos nesse chat.</value></data>
+  <data name="Delete" xml:space="preserve"><value>Excluir</value></data>
+  <data name="Exported" xml:space="preserve"><value>Chat exportado.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Copiado para a área de transferência.</value></data>
+</root>

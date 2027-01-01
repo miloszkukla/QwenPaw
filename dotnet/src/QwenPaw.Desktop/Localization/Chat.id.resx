@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>Hanya keterampilan ini</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>Muat keterampilan ini dan jawab berdasarkan chat dan lampiran. Lewati alat lain, Scroll, dan konteks ruang kerja yang ditambahkan otomatis.</value></data>
   <data name="TurnOff" xml:space="preserve"><value>Nonaktifkan</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>Nonaktifkan Penasihat sebelum mengubah akses alat.</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>Nonaktifkan Penasihat</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>Hapus lampiran</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>Kirim pesan ke agen…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>Transkripsikan audio</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>Batalkan transkripsi</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>Pilih model</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>Model untuk chat ini</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>Model default agen</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>Gunakan default agen</value></data>
   <data name="ManageModels" xml:space="preserve"><value>Kelola model</value></data>
   <data name="Send" xml:space="preserve"><value>Kirim</value></data>
   <data name="SendTip" xml:space="preserve"><value>Kirim pesan (Enter)</value></data>

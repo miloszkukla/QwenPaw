@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>Penasihat · {0}    Pekerja · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>Pilih chat yang tidak diarsipkan, tanpa tugas yang berjalan atau lampiran di draf.</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>Pilih “{0}” sebelum memulai tujuan, misi, atau Penasihat.</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>Aktifkan Penasihat di pengaturan Penasihat sebelum menggunakannya dalam chat.</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>Pilih chat tanpa tugas yang berjalan dengan “{0}” dan read_skill aktif.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Selesaikan atau simpan draf saat ini sebelum melanjutkan tugas.</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>Periksa draf sebelum mengirim.</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>Pilih chat lokal tanpa tugas yang berjalan dan tanpa Penasihat.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Pilih model yang dapat menerima gambar.</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>Lampirkan maksimal sepuluh file.</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>Kirim audio untuk ditranskripsikan?</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>Kirim “{0}” ke {1} menggunakan model {2}?</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Transkripsikan</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>Hasil transkripsi ada di draf chat asal.</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>Jangan masukkan kode penyandingan ke chat. Masukkan kode di jendela pop-up ekstensi.</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>Akhiri berbagi Chrome sebelum menggunakan perintah, Penasihat, atau mode alat terbatas.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Hapus centang “{0}” dan pilih kembali “{1}” sebelum menjalankan keterampilan ini.</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>Hapus pilihan alat sebelum menggunakan perintah. Awali dengan // untuk mengirim teks apa adanya.</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>Bersihkan chat ini?</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>Semua pesan dan status Scroll akan dihapus tanpa menyimpan ke memori. Tindakan ini tidak dapat dibatalkan.</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>Bersihkan chat</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>Pilih “{0}” sebelum memulai Penasihat.</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>Menyiapkan konteks…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>Permintaan ke model gagal.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Dihentikan</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>Alat tidak lagi menunggu perubahan ini.</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>Permintaan ini tidak lagi menunggu persetujuan.</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>Judul</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Hapus chat?</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>Chat “{0}”, riwayat Scroll, dan file yang diterima di chat ini akan dihapus secara permanen.</value></data>
+  <data name="Delete" xml:space="preserve"><value>Hapus</value></data>
+  <data name="Exported" xml:space="preserve"><value>Chat diekspor.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Disalin ke papan klip.</value></data>
+</root>

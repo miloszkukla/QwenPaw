@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ToolsUnavailable" xml:space="preserve"><value>Escolha um chat local sem tarefas em andamento, com as ferramentas do agente ativadas e os outros modos de tarefa desativados.</value></data>
+  <data name="NoSelectableTools" xml:space="preserve"><value>Este agente não tem ferramentas disponíveis para seleção.</value></data>
+  <data name="MessageChanged" xml:space="preserve"><value>A mensagem selecionada foi alterada. Pesquise novamente.</value></data>
+  <data name="MessageUnavailable" xml:space="preserve"><value>Esta mensagem não está mais disponível.</value></data>
+  <data name="ResumeChat" xml:space="preserve"><value>Escolha o chat original com as ferramentas ativadas e o rascunho vazio.</value></data>
+  <data name="ChromeUnavailable" xml:space="preserve"><value>Use um chat local sem tarefas em andamento, com as ferramentas ativadas e o Conselheiro desativado.</value></data>
+  <data name="AgentChat" xml:space="preserve"><value>Selecione um chat deste agente.</value></data>
+  <data name="ChromeEnded" xml:space="preserve"><value>O compartilhamento da aba do Chrome terminou.</value></data>
+  <data name="ChromePairing" xml:space="preserve"><value>Chrome · {0} · Cole este código somente em QwenPaw Visible Tab. Conclua o pareamento até {1:T}.</value></data>
+  <data name="ChromeReview" xml:space="preserve"><value>Revise {0} no Chrome · {1} · aba {2}</value></data>
+  <data name="ChromeActive" xml:space="preserve"><value>Chrome · {0} · aba {1} · Mantenha a janela pop-up aberta até o fim deste turno.</value></data>
+  <data name="ChromePairAgain" xml:space="preserve"><value>O compartilhamento no Chrome terminou. Pareie a aba novamente para continuar.</value></data>
+  <data name="DisableHelper" xml:space="preserve"><value>Desative primeiro o auxiliar atual.</value></data>
+  <data name="ComputerUnavailable" xml:space="preserve"><value>Escolha um chat local sem tarefas em andamento nem arquivos prontos para envio, com as ferramentas ativadas e o Conselheiro desativado.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Escolha um modelo capaz de processar imagens para esta tarefa.</value></data>
+  <data name="DescribeTask" xml:space="preserve"><value>Descreva a tarefa para {0}</value></data>
+  <data name="StartComputerTask" xml:space="preserve"><value>Iniciar esta tarefa no computador?</value></data>
+  <data name="ComputerWarning" xml:space="preserve"><value>Apenas esta tarefa será enviada para {0} / {1}. Você revisará cada ação. O modelo poderá receber nomes de aplicativos, conteúdo de janelas e capturas de tela. A tarefa e a resposta final serão salvas. Trocar de chat ou sair da área de chat interrompe a tarefa.</value></data>
+  <data name="StartTask" xml:space="preserve"><value>Iniciar tarefa</value></data>
+</root>

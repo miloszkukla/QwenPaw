@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>アドバイザー · {0}    ワーカー · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>アーカイブされておらず、処理中のタスクや下書きの添付ファイルがないチャットを選んでください。</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>目標、ミッション、アドバイザーを開始する前に「{0}」を選んでください。</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>チャットでアドバイザーを使うには、先にアドバイザー設定で有効にしてください。</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>処理中ではないチャットで「{0}」を選び、read_skill を有効にしてください。</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>タスクを続ける前に、現在の下書きを完成させるか保存してください。</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>送信前に下書きを確認してください。</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>処理中ではなく、アドバイザーを使っていないローカルチャットを選んでください。</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>画像を受け取れるモデルを選んでください。</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>添付できるファイルは 10 件までです。</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>文字起こしのために音声を送信しますか？</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>「{0}」を {1} に送信して、モデル {2} で文字起こししますか？</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>文字起こし</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>文字起こしの結果を元のチャットの下書きに追加しました。</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>ペアリングコードはチャットに入力せず、拡張機能のポップアップに入力してください。</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>コマンド、アドバイザー、ツール制限モードを使う前に Chrome の共有を終了してください。</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>このスキルを実行する前に「{0}」のチェックを外して「{1}」に戻してください。</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>コマンドを使う前にツールの選択を解除してください。文字どおりに送信するには先頭に // を付けてください。</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>このチャットを消去しますか？</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>メモリに保存せず、すべてのメッセージと Scroll の状態を削除します。この操作は取り消せません。</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>チャットを消去</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>アドバイザーを開始する前に「{0}」を選んでください。</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>コンテキストを準備中…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>モデルへのリクエストに失敗しました。</value></data>
+  <data name="Stopped" xml:space="preserve"><value>停止しました</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>ツールはすでにこの変更の待機を終了しています。</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>このリクエストはすでに承認待ちではありません。</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>タイトル</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>チャットを削除しますか？</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>「{0}」とその Scroll 履歴、受信したファイルを完全に削除します。</value></data>
+  <data name="Delete" xml:space="preserve"><value>削除</value></data>
+  <data name="Exported" xml:space="preserve"><value>チャットをエクスポートしました。</value></data>
+  <data name="Copied" xml:space="preserve"><value>クリップボードにコピーしました。</value></data>
+</root>

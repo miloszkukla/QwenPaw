@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AdvisorModels" xml:space="preserve"><value>Advisor · {0}    Worker · {1}</value></data>
+  <data name="ChooseIdleChat" xml:space="preserve"><value>Choose an idle, active chat without staged files.</value></data>
+  <data name="ModeNeedsTools" xml:space="preserve"><value>Choose {0} before starting a goal, mission or advisor.</value></data>
+  <data name="EnableAdvisor" xml:space="preserve"><value>Enable Advisor in Advisor settings before using it in a chat.</value></data>
+  <data name="SkillNeedsTools" xml:space="preserve"><value>Choose an idle chat with {0} and read_skill enabled.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Finish or save your current draft before continuing the task.</value></data>
+  <data name="ReviewDraft" xml:space="preserve"><value>Review your draft before sending.</value></data>
+  <data name="LocalChatOnly" xml:space="preserve"><value>Choose an idle local chat without Advisor.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Choose a model that can receive an image.</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>Attach up to ten files.</value></data>
+  <data name="TranscribeTitle" xml:space="preserve"><value>Send audio for transcription?</value></data>
+  <data name="TranscribeDetails" xml:space="preserve"><value>Send {0} to {1} using {2}?</value></data>
+  <data name="Transcribe" xml:space="preserve"><value>Transcribe</value></data>
+  <data name="TranscriptInDraft" xml:space="preserve"><value>The transcript is in the original conversation’s draft.</value></data>
+  <data name="ProtectPairingCode" xml:space="preserve"><value>Keep the pairing code out of chat. Enter it in the extension popup.</value></data>
+  <data name="EndChromeSharing" xml:space="preserve"><value>End Chrome sharing before using commands, Advisor or restricted tool modes.</value></data>
+  <data name="RestoreTools" xml:space="preserve"><value>Uncheck {0} and restore {1} before running this skill.</value></data>
+  <data name="ClearToolSelection" xml:space="preserve"><value>Clear selected tools before using a command. Start with // for literal text.</value></data>
+  <data name="ClearTitle" xml:space="preserve"><value>Clear this chat?</value></data>
+  <data name="ClearWarning" xml:space="preserve"><value>Remove all messages and Scroll state without saving memory. This cannot be undone.</value></data>
+  <data name="ClearChat" xml:space="preserve"><value>Clear chat</value></data>
+  <data name="AdvisorNeedsTools" xml:space="preserve"><value>Choose {0} before starting Advisor.</value></data>
+  <data name="PreparingContext" xml:space="preserve"><value>Preparing context…</value></data>
+  <data name="ModelFailed" xml:space="preserve"><value>The model request failed.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="OffloadExpired" xml:space="preserve"><value>The tool is no longer waiting for that change.</value></data>
+  <data name="ApprovalExpired" xml:space="preserve"><value>This request is no longer waiting for approval.</value></data>
+  <data name="ChatTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Delete chat?</value></data>
+  <data name="DeleteWarning" xml:space="preserve"><value>This permanently removes “{0}”, its Scroll history and received files.</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Exported" xml:space="preserve"><value>Conversation exported.</value></data>
+  <data name="Copied" xml:space="preserve"><value>Copied to clipboard.</value></data>
+</root>

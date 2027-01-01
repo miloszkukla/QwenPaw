@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>Только навык</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>Загрузить этот навык и ответить на основе чата и вложений. Не использовать другие инструменты, Scroll и автоматически добавляемый контекст рабочей области.</value></data>
   <data name="TurnOff" xml:space="preserve"><value>Отключить</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>Прежде чем изменить доступ к инструментам, отключите Советника.</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>Отключить Советника</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>Убрать вложение</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>Напишите агенту…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>Расшифровать аудио</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>Отменить расшифровку</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>Выбрать модель</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>Модель для этого чата</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>Модель агента по умолчанию</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>Использовать модель агента по умолчанию</value></data>
   <data name="ManageModels" xml:space="preserve"><value>Управление моделями</value></data>
   <data name="Send" xml:space="preserve"><value>Отправить</value></data>
   <data name="SendTip" xml:space="preserve"><value>Отправить сообщение (Enter)</value></data>

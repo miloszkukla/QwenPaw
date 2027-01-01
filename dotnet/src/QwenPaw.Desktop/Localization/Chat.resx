@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>Skill only</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>Load this skill and answer from the chat and attachments. Skip other tools, Scroll and automatic workspace context.</value></data>
   <data name="TurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>Turn off Advisor before changing tool access.</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>Turn off Advisor</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>Remove attachment</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>Message your agent…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>Transcribe audio</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>Cancel transcription</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>Choose a model</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>Model for this chat</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>Agent default model</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>Use agent default</value></data>
   <data name="ManageModels" xml:space="preserve"><value>Manage models</value></data>
   <data name="Send" xml:space="preserve"><value>Send</value></data>
   <data name="SendTip" xml:space="preserve"><value>Send message (Enter)</value></data>

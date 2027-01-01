@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ToolsUnavailable" xml:space="preserve"><value>Выберите локальный чат без активных задач. Включите инструменты агента и отключите другие режимы задач.</value></data>
+  <data name="NoSelectableTools" xml:space="preserve"><value>У этого агента нет инструментов для выбора.</value></data>
+  <data name="MessageChanged" xml:space="preserve"><value>Выбранное сообщение изменилось. Повторите поиск.</value></data>
+  <data name="MessageUnavailable" xml:space="preserve"><value>Это сообщение больше недоступно.</value></data>
+  <data name="ResumeChat" xml:space="preserve"><value>Выберите исходный чат с включёнными инструментами и пустым черновиком.</value></data>
+  <data name="ChromeUnavailable" xml:space="preserve"><value>Выберите локальный чат без активных задач. Включите инструменты и отключите Советника.</value></data>
+  <data name="AgentChat" xml:space="preserve"><value>Выберите чат этого агента.</value></data>
+  <data name="ChromeEnded" xml:space="preserve"><value>Совместный доступ к вкладке Chrome завершён.</value></data>
+  <data name="ChromePairing" xml:space="preserve"><value>Chrome · {0} · Вставляйте этот код только в QwenPaw Visible Tab. Завершите сопряжение до {1:T}.</value></data>
+  <data name="ChromeReview" xml:space="preserve"><value>Проверьте действие «{0}» в Chrome · {1} · вкладка {2}</value></data>
+  <data name="ChromeActive" xml:space="preserve"><value>Chrome · {0} · вкладка {1} · Не закрывайте всплывающее окно до конца этого хода.</value></data>
+  <data name="ChromePairAgain" xml:space="preserve"><value>Совместный доступ к вкладке Chrome завершён. Чтобы продолжить, выполните сопряжение вкладки ещё раз.</value></data>
+  <data name="DisableHelper" xml:space="preserve"><value>Сначала отключите текущую вспомогательную программу.</value></data>
+  <data name="ComputerUnavailable" xml:space="preserve"><value>Выберите локальный чат без активных задач и файлов, подготовленных к отправке. Включите инструменты и отключите Советника.</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>Выберите для этой задачи модель, которая может обрабатывать изображения.</value></data>
+  <data name="DescribeTask" xml:space="preserve"><value>Опишите задачу для {0}</value></data>
+  <data name="StartComputerTask" xml:space="preserve"><value>Начать эту задачу на компьютере?</value></data>
+  <data name="ComputerWarning" xml:space="preserve"><value>В {0} / {1} будет отправлена только эта задача. Вы будете проверять каждое действие. Модель может получать названия приложений, содержимое окон и снимки экрана. Задача и итоговый ответ сохраняются. При переходе в другой чат или выходе из раздела «Чат» задача остановится.</value></data>
+  <data name="StartTask" xml:space="preserve"><value>Начать задачу</value></data>
+</root>

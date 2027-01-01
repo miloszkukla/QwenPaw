@@ -214,7 +214,7 @@
                             <Button.Flyout>
                                 <Flyout Placement="TopEdgeAlignedLeft">
                                     <StackPanel Width="260" Spacing="6">
-                                        <TextBlock Text="{DynamicResource Loc.Chat.ChooseModel}" Classes="label" Margin="12,4" />
+                                        <TextBlock Text="{Binding ModelPickerHeading}" Classes="label" Margin="12,4" TextWrapping="Wrap" />
                                         <ScrollViewer MaxHeight="260">
                                             <ItemsControl ItemsSource="{Binding Providers}">
                                                 <ItemsControl.ItemTemplate>
@@ -230,6 +230,11 @@
                                             </ItemsControl>
                                         </ScrollViewer>
                                         <Border Classes="rule" />
+                                        <Button Classes="nav" Click="UseAgentDefault" IsVisible="{Binding HasProviderOverride}"
+                                                IsEnabled="{Binding !Busy}" AutomationProperties.AutomationId="UseAgentDefault"
+                                                AutomationProperties.Name="{DynamicResource Loc.Chat.UseAgentDefault}">
+                                            <TextBlock Text="{DynamicResource Loc.Chat.UseAgentDefault}" TextWrapping="Wrap" />
+                                        </Button>
                                         <Button Classes="nav" Click="ManageModels" Content="{DynamicResource Loc.Chat.ManageModels}" />
                                     </StackPanel>
                                 </Flyout>

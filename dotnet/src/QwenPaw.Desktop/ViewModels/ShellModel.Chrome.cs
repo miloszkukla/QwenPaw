@@ -19,7 +19,7 @@ public sealed partial class ShellModel
     {
         if (SharingChrome || Busy || PlainChat || ScrollOnly || SkillOnly || HasToolSelection || HasAdvisor || Archived ||
             Chat != null && !LocalConversation || !Agent.ToolsEnabled || Agent.DisabledTools?.Contains("chrome_tab") == true)
-            throw new InvalidOperationException("Use an idle local chat with Tools on and Advisor off.");
+            throw new InvalidOperationException(Loc.Get("ChatTools.ChromeUnavailable"));
         var options = new ChromeOptions(origin).Validate();
         if (Chat == null)
         {
@@ -28,7 +28,7 @@ public sealed partial class ShellModel
             Host.Store.SetSetting("last-chat:" + Agent.Id, Chat.Id);
         }
         var chat = Host.Chat(Chat.Id);
-        if (chat.AgentId != Agent.Id) throw new InvalidOperationException("Select a chat belonging to this agent.");
+        if (chat.AgentId != Agent.Id) throw new InvalidOperationException(Loc.Get("ChatTools.AgentChat"));
         var bridge = new ChromeBridge();
         var pairing = bridge.Enable(chat, options);
         _tab = bridge;
@@ -50,15 +50,15 @@ public sealed partial class ShellModel
                 if (status.State is ChromeState.Disconnected or ChromeState.Disabled or ChromeState.Expired)
                 {
                     StopChrome();
-                    Report("Chrome sharing ended.", false);
+                    Report(Loc.Get("ChatTools.ChromeEnded"), false);
                     return;
                 }
                 ChromeStatusText = status.State switch
                 {
-                    ChromeState.Pairing => $"Chrome · {status.Origin} · paste this code only into QwenPaw Visible Tab. " +
-                        $"Pair by {status.ExpiresAt?.ToLocalTime():T}.",
-                    ChromeState.Pending => $"Review {status.PendingAction} in Chrome · {status.Origin} · tab {status.TabId}",
-                    _ => $"Chrome · {status.Origin} · tab {status.TabId} · keep the popup open for this turn."
+                    ChromeState.Pairing => Loc.Format("ChatTools.ChromePairing", status.Origin,
+                        status.ExpiresAt?.ToLocalTime()),
+                    ChromeState.Pending => Loc.Format("ChatTools.ChromeReview", status.PendingAction, status.Origin, status.TabId),
+                    _ => Loc.Format("ChatTools.ChromeActive", status.Origin, status.TabId)
                 };
                 await Task.Delay(300, token);
             }
@@ -72,7 +72,7 @@ public sealed partial class ShellModel
         if (Chat == null || _tab.BindTools(Host.Chat(Chat.Id)) is not { Count: 1 } tools)
         {
             StopChrome();
-            throw new InvalidOperationException("Chrome sharing ended. Pair the tab again to continue.");
+            throw new InvalidOperationException(Loc.Get("ChatTools.ChromePairAgain"));
         }
         return options with { ScopedTools = [.. options.ScopedTools, .. tools] };
     }

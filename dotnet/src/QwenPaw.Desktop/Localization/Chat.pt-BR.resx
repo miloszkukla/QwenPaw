@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>Apenas esta habilidade</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>Carregue esta habilidade e responda com base no chat e nos anexos. Ignore as outras ferramentas, o Scroll e o contexto automático do espaço de trabalho.</value></data>
   <data name="TurnOff" xml:space="preserve"><value>Desativar</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>Desative o Conselheiro antes de alterar o acesso às ferramentas.</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>Desativar o Conselheiro</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>Remover anexo</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>Envie uma mensagem ao agente…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>Transcrever áudio</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>Cancelar transcrição</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>Escolher um modelo</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>Modelo deste chat</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>Modelo padrão do agente</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>Usar o padrão do agente</value></data>
   <data name="ManageModels" xml:space="preserve"><value>Gerenciar modelos</value></data>
   <data name="Send" xml:space="preserve"><value>Enviar</value></data>
   <data name="SendTip" xml:space="preserve"><value>Enviar mensagem (Enter)</value></data>

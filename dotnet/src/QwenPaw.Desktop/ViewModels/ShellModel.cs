@@ -79,15 +79,13 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ObservableCollection<MessageModel> Messages { get; } = [];
     public ObservableCollection<Attachment> Attachments { get; } = [];
     public bool HasFiles => Attachments.Count > 0;
-    public string ToolLabel => ImportedDialogue ? (PlainChat ? "Chat only" : "Imported chat") : SkillOnly ? "Skill only" :
-        HasToolSelection ? "Edit tools" :
-        PlainChat ? "Chat only" : ScrollOnly ? "Scroll only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
-    public string ToolHint => ImportedDialogue ? "Imported history has no workspace access. Toggle Scroll recall for this chat only." :
-        SkillOnly ? "Uncheck Skill only to change tool access." :
+    public string ToolLabel => Loc.Get(ImportedDialogue ? (PlainChat ? "Shell.ChatOnly" : "Shell.ImportedChat") :
+        SkillOnly ? "Chat.SkillOnly" : HasToolSelection ? "Shell.EditTools" :
+        PlainChat ? "Shell.ChatOnly" : ScrollOnly ? "Shell.ScrollOnly" : Agent.ToolsEnabled ? "Shell.ToolsOn" : "Shell.ContextOnly");
+    public string ToolHint => ImportedDialogue ? Loc.Get("Shell.ImportedHint") :
+        SkillOnly ? Loc.Get("Shell.SkillHint") :
         HasToolSelection ? SelectionLabel :
-        ScrollOnly ? "Restore this agent’s tools and workspace context" :
-        PlainChat ? "Use Scroll recall without other tools or automatic workspace context" :
-        "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
+        Loc.Get(ScrollOnly ? "Shell.RestoreTools" : PlainChat ? "Shell.UseScroll" : "Shell.UseChat");
     partial void OnPlainChatChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
     partial void OnScrollOnlyChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
     partial void OnSkillOnlyChanged(bool value)
@@ -111,12 +109,12 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         }
         if (SkillOnly)
         {
-            Report("Uncheck Skill only to change tool access.", false);
+            Report(Loc.Get("Shell.SkillHint"), false);
             return;
         }
         if (HasAdvisor)
         {
-            Report("Turn off Advisor before changing tool access.");
+            Report(Loc.Get("Chat.DisableAdvisorToChangeTools"));
             return;
         }
         StopChrome();
@@ -130,11 +128,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool ShowSetup => Provider.ManagedLocal && !Host.Models.IsReadyFor(Provider);
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
     public bool HasApproval => Approval != null;
-    public string? MoveTime => PendingTool?.MoveAt is { } time ? $"Moves to Inbox at {time.LocalDateTime:T}" : null;
+    public string? MoveTime => PendingTool?.MoveAt is { } time ? Loc.Format("Shell.MoveTime", time.LocalDateTime) : null;
     public bool HasStatus => Busy && !HasApproval && !string.IsNullOrWhiteSpace(Status);
     public bool HasHistory => Recent.Count > 0;
-    public string HistoryHeading => ShowArchived ? "Archived" : "Recent";
-    public string EmptyHistory => Search.Length > 0 ? "No matching chats" : ShowArchived ? "Nothing archived" : "Your chats will appear here";
+    public string HistoryHeading => Loc.Get(ShowArchived ? "Shell.Archived" : "Shell.Recent");
+    public string EmptyHistory => Loc.Get(Search.Length > 0 ? "Shell.NoMatches" : ShowArchived ? "Shell.EmptyArchive" : "Shell.EmptyHistory");
     public bool InChat => Page == "Chat";
     public bool Welcome => Messages.Count == 0 && !BrowsingHistory && !Busy && HasComposer;
     public bool MobileChat => Chat?.Source == "mobile";
@@ -145,13 +143,16 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool HasReceived => LocalConversation && Host.Store.Setting("delivery:" + Chat!.Id) != null;
     public bool VoiceReady => Host.Store.Setting("voice:" + Agent.Id) != null;
     public bool Archived => Chat?.Archived == true;
-    public string Header => InChat ? Chat?.Name ?? "New chat" : Page;
+    public string Header => InChat ? Chat?.Name ?? Loc.Get("Navigation.NewChat") : Loc.PageTitle(Page);
+    public bool HasProviderOverride => Chat?.ProviderId != null;
+    public string ModelPickerHeading => Loc.Get(HasChat ? "Chat.ModelForChat" : "Chat.AgentDefaultModel");
     public string ModelLabel => Provider.Id == ModelRouter.Local.Id ? "QwenPaw-Flash 2B" :
         Provider.Kind == ProviderKind.Codex ? "Codex · " + Provider.Model : Provider.Model;
-    public string Greeting => "Hi, I’m " + Agent.Name;
-    public string ContextLabel => Chat == null || Context.Budget == 0 ? "Context" : $"Context · {Context.Percent:0}%";
-    public string PinLabel => Chat?.Pinned == true ? "Unpin chat" : "Pin chat";
-    public string ArchiveLabel => Archived ? "Restore chat" : "Archive chat";
+    public string Greeting => Loc.Format("Shell.Greeting", Agent.Name);
+    public string ContextLabel => Chat == null || Context.Budget == 0 ?
+        Loc.Get("Shell.Context") : Loc.Format("Shell.ContextPercent", Context.Percent);
+    public string PinLabel => Loc.Get(Chat?.Pinned == true ? "Shell.Unpin" : "Shell.Pin");
+    public string ArchiveLabel => Loc.Get(Archived ? "Shell.Restore" : "Shell.Archive");
 
     public ShellModel(PawHost host, IWindowActions actions)
     {
@@ -233,7 +234,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     {
         if (BrowsingHistory && (newValue?.Id != oldValue?.Id || newValue?.Archived != oldValue?.Archived))
             ShowHistory(null);
-        Changed(nameof(ImportedDialogue), nameof(ToolLabel), nameof(ToolHint));
+        Changed(nameof(ImportedDialogue), nameof(ToolLabel), nameof(ToolHint), nameof(HasProviderOverride), nameof(ModelPickerHeading));
         if (oldValue?.Id != newValue?.Id || newValue?.Archived == true) Computer?.Stop();
         if (newValue == null || _tab?.BindTools(newValue).Count == 0) StopChrome();
     }
@@ -267,7 +268,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         UpdateSidebar();
         Context.Reload();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(LocalConversation), nameof(HasReceived),
-            nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer), nameof(CanRenderAnswers),
+            nameof(HistoryHeading), nameof(EmptyHistory), nameof(SelectionLabel), nameof(ToolHint), nameof(MoveTime),
+            nameof(ModelPickerHeading), nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer), nameof(CanRenderAnswers),
             nameof(MobileChat), nameof(HasComposer), nameof(Welcome),
             nameof(Archived), nameof(CanSend), nameof(ModelLabel), nameof(ShowSetup), nameof(ContextLabel), nameof(ToolLabel),
             nameof(VoiceReady), nameof(HasAdvisor), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(AdvisorLabel));
@@ -333,6 +335,15 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     {
         if (Chat != null) Host.Runtime.SetChatProvider(Chat, profile);
         else Host.SaveAgent(Host.Agent(Agent.Id) with { ProviderId = profile.Id, FallbackProviderId = null });
+        Refresh();
+        FocusRequested?.Invoke();
+    });
+
+    [RelayCommand]
+    private void UseAgentDefault() => Guard(() =>
+    {
+        if (Chat is not { ProviderId: not null } chat) return;
+        Host.Runtime.SetChatProvider(chat, null);
         Refresh();
         FocusRequested?.Invoke();
     });

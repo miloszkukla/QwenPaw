@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ToolsUnavailable" xml:space="preserve"><value>処理を実行していないローカルチャットを選び、エージェントのツールを有効にして、ほかのタスクモードをオフにしてください。</value></data>
+  <data name="NoSelectableTools" xml:space="preserve"><value>このエージェントには選択できるツールがありません。</value></data>
+  <data name="MessageChanged" xml:space="preserve"><value>選択したメッセージが変更されました。もう一度検索してください。</value></data>
+  <data name="MessageUnavailable" xml:space="preserve"><value>このメッセージはもう表示できません。</value></data>
+  <data name="ResumeChat" xml:space="preserve"><value>元のチャットを選び、ツールを有効にして下書きを空にしてください。</value></data>
+  <data name="ChromeUnavailable" xml:space="preserve"><value>処理を実行していないローカルチャットで、ツールを有効にし、アドバイザーをオフにしてください。</value></data>
+  <data name="AgentChat" xml:space="preserve"><value>このエージェントのチャットを選択してください。</value></data>
+  <data name="ChromeEnded" xml:space="preserve"><value>Chrome タブの共有が終了しました。</value></data>
+  <data name="ChromePairing" xml:space="preserve"><value>Chrome · {0} · このコードは QwenPaw Visible Tab にのみ貼り付けてください。{1:T} までにペアリングしてください。</value></data>
+  <data name="ChromeReview" xml:space="preserve"><value>Chrome で {0} を確認してください · {1} · タブ {2}</value></data>
+  <data name="ChromeActive" xml:space="preserve"><value>Chrome · {0} · タブ {1} · このターンが終わるまでポップアップを開いたままにしてください。</value></data>
+  <data name="ChromePairAgain" xml:space="preserve"><value>Chrome タブの共有が終了しました。続行するにはタブを再度ペアリングしてください。</value></data>
+  <data name="DisableHelper" xml:space="preserve"><value>先に現在のヘルパーを無効にしてください。</value></data>
+  <data name="ComputerUnavailable" xml:space="preserve"><value>処理中のタスクや送信待ちのファイルがないローカルチャットを選び、ツールを有効にし、アドバイザーをオフにしてください。</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>このタスクには画像を扱えるモデルを選択してください。</value></data>
+  <data name="DescribeTask" xml:space="preserve"><value>{0} に依頼するタスクを説明してください</value></data>
+  <data name="StartComputerTask" xml:space="preserve"><value>このコンピューター操作タスクを開始しますか？</value></data>
+  <data name="ComputerWarning" xml:space="preserve"><value>{0} / {1} に送信されるのはこのタスクだけです。各操作を一つずつ確認していただきます。モデルはアプリ名、ウィンドウの内容、スクリーンショットを受け取ることがあります。タスクと最終回答は保存されます。チャットを切り替えるか、チャット画面を離れるとタスクは停止します。</value></data>
+  <data name="StartTask" xml:space="preserve"><value>タスクを開始</value></data>
+</root>

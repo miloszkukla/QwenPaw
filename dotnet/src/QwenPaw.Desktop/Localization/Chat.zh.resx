@@ -23,6 +23,7 @@
   <data name="SkillOnly" xml:space="preserve"><value>仅使用此技能</value></data>
   <data name="SkillOnlyTip" xml:space="preserve"><value>加载此技能，依据对话和附件回答。跳过其他工具、Scroll 和自动添加的工作区上下文。</value></data>
   <data name="TurnOff" xml:space="preserve"><value>关闭</value></data>
+  <data name="DisableAdvisorToChangeTools" xml:space="preserve"><value>更改工具访问权限前，请先关闭顾问。</value></data>
   <data name="TurnOffAdvisor" xml:space="preserve"><value>关闭顾问</value></data>
   <data name="RemoveAttachment" xml:space="preserve"><value>移除附件</value></data>
   <data name="ComposerPlaceholder" xml:space="preserve"><value>给智能体发消息…</value></data>
@@ -42,6 +43,9 @@
   <data name="TranscribeAudio" xml:space="preserve"><value>转写音频</value></data>
   <data name="CancelTranscription" xml:space="preserve"><value>取消转写</value></data>
   <data name="ChooseModel" xml:space="preserve"><value>选择模型</value></data>
+  <data name="ModelForChat" xml:space="preserve"><value>当前对话的模型</value></data>
+  <data name="AgentDefaultModel" xml:space="preserve"><value>智能体默认模型</value></data>
+  <data name="UseAgentDefault" xml:space="preserve"><value>使用智能体默认模型</value></data>
   <data name="ManageModels" xml:space="preserve"><value>管理模型</value></data>
   <data name="Send" xml:space="preserve"><value>发送</value></data>
   <data name="SendTip" xml:space="preserve"><value>发送消息 (Enter)</value></data>

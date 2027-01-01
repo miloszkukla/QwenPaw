@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="ToolsUnavailable" xml:space="preserve"><value>请选择空闲的本地对话，开启智能体工具并关闭其他任务模式。</value></data>
+  <data name="NoSelectableTools" xml:space="preserve"><value>此智能体没有可选工具。</value></data>
+  <data name="MessageChanged" xml:space="preserve"><value>所选消息已更改。请重新搜索。</value></data>
+  <data name="MessageUnavailable" xml:space="preserve"><value>此消息已不可用。</value></data>
+  <data name="ResumeChat" xml:space="preserve"><value>请选择原对话，开启工具并清空草稿。</value></data>
+  <data name="ChromeUnavailable" xml:space="preserve"><value>请使用空闲的本地对话，开启工具并关闭顾问。</value></data>
+  <data name="AgentChat" xml:space="preserve"><value>请选择属于此智能体的对话。</value></data>
+  <data name="ChromeEnded" xml:space="preserve"><value>Chrome 标签页共享已结束。</value></data>
+  <data name="ChromePairing" xml:space="preserve"><value>Chrome · {0} · 此代码只能粘贴到 QwenPaw Visible Tab。请在 {1:T} 前完成配对。</value></data>
+  <data name="ChromeReview" xml:space="preserve"><value>在 Chrome 中审核 {0} · {1} · 标签页 {2}</value></data>
+  <data name="ChromeActive" xml:space="preserve"><value>Chrome · {0} · 标签页 {1} · 本轮对话期间请保持弹出窗口打开。</value></data>
+  <data name="ChromePairAgain" xml:space="preserve"><value>Chrome 标签页共享已结束。请重新配对标签页以继续。</value></data>
+  <data name="DisableHelper" xml:space="preserve"><value>请先停用当前辅助程序。</value></data>
+  <data name="ComputerUnavailable" xml:space="preserve"><value>请选择空闲且没有待发送文件的本地对话，开启工具并关闭顾问。</value></data>
+  <data name="ImageModel" xml:space="preserve"><value>请为此任务选择能处理图像的模型。</value></data>
+  <data name="DescribeTask" xml:space="preserve"><value>请描述要交给 {0} 的任务</value></data>
+  <data name="StartComputerTask" xml:space="preserve"><value>开始此电脑操作任务吗？</value></data>
+  <data name="ComputerWarning" xml:space="preserve"><value>只有此任务会发送至 {0} / {1}。您将逐一审核每项操作。模型可能会收到应用名称、窗口内容和屏幕截图。任务和最终回答会被保存。切换对话或离开对话页面会停止此任务。</value></data>
+  <data name="StartTask" xml:space="preserve"><value>开始任务</value></data>
+</root>
