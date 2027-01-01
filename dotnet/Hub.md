@@ -20,6 +20,12 @@ dotnet dotnet/src/QwenPaw.Cli/bin/Release/net11.0/qwenpaw.dll hub serve --root .
 - By default the built-in launcher creates one native API and SQLite store per member on demand. Members can manage their own workspaces, chats and files. Chat streams a fixed status message explaining that model inference and external tools are disabled. The `hub-status` entry in the model list is a local placeholder. It performs no inference, has no credential variable and produces no billable model requests. Existing external provider or shell configuration causes launch to fail.
 - The launcher has no external model, Codex session, shell, plugins, MCP servers or messaging adapters. Enabling tools in a member's agent settings does not give the status loop a tool executor. Separate authenticated API routes still support guarded file management.
 
+## Open the desktop client
+
+In the desktop app, open **Connections → Team Hub → Open Team Hub**. Enter the port printed by the operator's process. Verify that the service is trusted before typing your password. Sign in with an existing account or use an invitation to register. The [member window](src/QwenPaw.HubClient/README.md) holds a separate session in memory. It does not start the service or share the desktop owner's credentials.
+
+Use **Account** to see usage and manage your runtime. Administrators can issue invitations and manage runtimes without switching their chat identity. **Chat** opens the signed-in member's conversations. Closing the window clears the client session. A running Hub and its stored conversations remain available.
+
 ## Opt in to a local model
 
 Start an operator-controlled OpenAI-compatible chat completions server on a separate IPv4 loopback port. Replace the sample port and model name with the ones it serves. Confirm that the server enforces the declared maximum input and output token counts before setting finite budgets.

@@ -11,5 +11,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/QwenPaw.Desktop/QwenPaw.Desktop.csproj" />
+    <ProjectReference Include="../../src/QwenPaw.Hub/QwenPaw.Hub.csproj" />
   </ItemGroup>
 </Project>

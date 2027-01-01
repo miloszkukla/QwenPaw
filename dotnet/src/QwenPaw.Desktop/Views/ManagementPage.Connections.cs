@@ -14,7 +14,7 @@ public sealed partial class ManagementPage
     private void Connections()
     {
         Add(Text("Connections for " + Agent.Name, "title"));
-        switch (Tabs("MCP servers", "Web tools", "Browser", "Chrome", "Channels", "Mailbox", "Plugins", "Mobile", "ACP", "Computer", "Cloud agents"))
+        switch (Tabs("MCP servers", "Web tools", "Browser", "Chrome", "Channels", "Mailbox", "Plugins", "Mobile", "ACP", "Computer", "Cloud agents", "Team Hub"))
         {
             case "Web tools": WebSettings(); break;
             case "Browser": BrowserSettings(); break;
@@ -26,8 +26,17 @@ public sealed partial class ManagementPage
             case "ACP": AcpRunners(); break;
             case "Computer": ComputerSettings(); break;
             case "Cloud agents": CloudAgents(); break;
+            case "Team Hub": TeamHub(); break;
             default: McpServers(); break;
         }
+    }
+
+    private void TeamHub()
+    {
+        Add(Card(Text("Join a local team", "section"),
+            Text("Sign in to a trusted Hub on this computer, or use an invitation to join. Ask your operator for the port number."),
+            Text("Team chats, usage and runtime controls open in a separate window. Closing it clears your session here. Your desktop profile stays separate.", "muted"),
+            ActionButton("Open Team Hub", () => new HubClient.HubWindow().ShowDialog(Owner), "primary")));
     }
 
     private void WebSettings()
