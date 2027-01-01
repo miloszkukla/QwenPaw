@@ -83,7 +83,7 @@ public sealed partial class WorkspaceService
         return GlobPattern(string.Join('/', parts).Normalize(), ignoreCase: true);
     }
 
-    internal bool IsProtected(string relative)
+    public bool IsProtected(string relative)
     {
         if (protectedPaths.Length == 0 || relative == ".") return false;
         string path = relative.Normalize();

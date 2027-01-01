@@ -51,7 +51,7 @@ internal static class ProjectPaths
             !(upper.Length == 4 && (upper.StartsWith("LPT") || upper.StartsWith("COM")) && char.IsAsciiDigit(upper[3]));
     }
 
-    internal static string FilePath(string root, string path)
+    internal static string FilePath(string root, string path, bool directory = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (Path.IsPathRooted(path) || path.Length > 4096 || path.IndexOfAny(['\\', ':', '\0']) >= 0)
@@ -66,10 +66,12 @@ internal static class ProjectPaths
                 OperatingSystem.IsWindows() && (part.EndsWith(' ') || part.EndsWith('.') || part.Contains('~')))
                 throw new UnauthorizedAccessException("This path is reserved or leaves the project.");
             current = Path.Combine(current, part);
-            if (i < parts.Length - 1)
+            if (i < parts.Length - 1 || directory)
             {
                 NoLink(new DirectoryInfo(current));
-                if (Directory.Exists(Path.Combine(current, ".git")) || File.Exists(Path.Combine(current, ".git")))
+                string marker = Path.Combine(current, ".git");
+                NoLink(new FileInfo(marker));
+                if (Directory.Exists(marker) || File.Exists(marker))
                     throw new UnauthorizedAccessException("Select the nested project directly.");
             }
             else
@@ -99,13 +101,15 @@ internal static class ProjectPaths
         if (!pointer.StartsWith("gitdir: ", StringComparison.Ordinal))
             throw new InvalidDataException("This project has an invalid .git file.");
         var admin = new DirectoryInfo(Path.GetFullPath(pointer[8..], root));
-        if (!admin.Exists || admin.Parent?.Name != "worktrees" || admin.Parent.Parent?.Name != ".git" ||
+        if (admin.Parent?.Name != "worktrees" || admin.Parent.Parent?.Name != ".git" ||
             admin.Parent.Parent.Parent is not { } owner)
             throw new UnauthorizedAccessException("This is not a supported local worktree.");
         DirectoryPath(owner.FullName);
-        NoLink(admin);
-        NoLink(admin.Parent);
         NoLink(admin.Parent.Parent);
+        NoLink(admin.Parent);
+        NoLink(admin);
+        if (!admin.Exists)
+            throw new UnauthorizedAccessException("This is not a supported local worktree.");
         string reverse = Pointer(new FileInfo(Path.Combine(admin.FullName, "gitdir")));
         string common = Pointer(new FileInfo(Path.Combine(admin.FullName, "commondir")));
         if (!Comparer.Equals(Path.GetFullPath(reverse, admin.FullName), marker) ||

@@ -1,6 +1,6 @@
 # QwenPaw.Coding
 
-Use this library for explicit actions in a trusted local desktop. The host needs a modern Git executable on its PATH. The library never contacts a remote, clones a project, pushes changes or runs a shell command string. The implementation uses the local Git CLI and does not embed a compiler or script worker.
+Use this library for explicit actions in a trusted local desktop. Git operations need a modern Git executable on the host's PATH. File browsing and editing also work in ordinary directories without Git. The library never contacts a remote, clones a project, pushes changes or runs a shell command string. The implementation uses the local Git CLI and does not embed a compiler or script worker.
 
 ## Project selection
 
@@ -11,6 +11,25 @@ Construct `ProjectSelection(workspaceRoot)` for the agent's existing, private wo
 - `Get(chatId)` returns a snapshot with `Enabled`, `Source`, `Primary` and `Projects`. Its source distinguishes the workspace fallback, agent defaults, inherited defaults, a session override and a fork. A missing primary remains visible with `Exists == false`. Opening it fails until the user resolves the missing directory. Each nested root identifies its nearest selected parent in `NestedWith`.
 - `Clear(chatId)` restores inheritance. `Clear()` removes only the agent defaults. Settings are written atomically to the workspace's hidden `.qwenpaw/projects.json`. Use a single writable desktop host per agent.
 - `Open(chatId, fork)` returns a `GitProject` for the effective primary. Capture a project once when starting a task so changes to the UI selection only affect subsequent tasks. A fork temporarily replaces the primary and preserves the remaining directories. Leaving the fork restores the original selection.
+
+## Local file editor
+
+Open the effective project with `selection.Open(chatId, fork, workspace.IsProtected)`. The optional last argument is a synchronous predicate on forward-slash paths relative to the agent workspace. Return `true` for protected paths. The editor applies it to workspace projects, nested selections and their worktrees. It checks private names and project boundaries independently. Reopen with the current selection and protection rules after changing chats, forks or projects. Keep drafts and snapshots local to the current editor.
+
+| Method | Behavior |
+| --- | --- |
+| `BrowseAsync(directory)` | Lists one level. The root is `""`. A `ProjectListing` has `Directory`, `Parent` (null at the root), `Entries` and `Truncated`. Each entry has `Name`, relative `Path`, `IsDirectory` and byte `Size`. The editor checks at most 2,048 entries, sorts directories first and returns at most 512. Display a warning when truncated. |
+| `OpenTextAsync(path)` | Returns an immutable `ProjectTextFile` with `Path`, LF-normalized `Text`, `ByteCount`, `EncodingName` and `LineEnding`. Retain the snapshot as the base for the next save. |
+| `SaveTextAsync(snapshot, text)` | Checks the project, chat, repository metadata and original bytes. Saves to the snapshot's path and returns the new base snapshot. If a `ProjectFileConflictException` occurs, retain the draft and let the user review a newly opened copy before retrying. |
+| `CreateTextAsync(path, text)` | Creates an individual UTF-8 file in an existing folder and returns its snapshot. Existing entries are never overwritten. |
+
+Use explicit user actions for opening, creating and saving. Each method accepts a cancellation token. None of these methods runs Git, stages changes or initializes a repository. A worktree's reciprocal Git pointers must still validate. Paths are literal, relative and forward-slash separated. The limits are 64 components, 255 UTF-16 units per name and 4,096 for the whole path. Select nested repositories separately. The listing omits links, protected metadata and inaccessible entries.
+
+The editor accepts up to 1 MiB per file including any byte order mark. It reads strict UTF-8 and BOM-marked UTF-16 or UTF-32 in either byte order. It rejects malformed text, NUL and most control characters. Saves preserve the encoding and byte order mark. Existing LF, CRLF or CR endings are restored. With mixed endings, the editor preserves matching leading and trailing sections, reuses available line endings in the changed section and uses the predominant style for additional lines. Unchanged drafts leave the original bytes intact.
+
+Cooperating editors use a per-file mutex and compare the original bytes before writing and again before publishing a flushed sibling file. A different program can still change a file between the final check and rename. New Unix files start with owner-only permissions. Replacement copies ordinary Unix mode bits, including executable bits. Extended attributes, ACLs and other filesystem-specific metadata may change. Use a dedicated editor for files that depend on those attributes.
+
+Linux additionally pins parent directories through `/proc/self/fd` and uses `statx`. Linux and macOS open files without following links and check for single-link regular files. Windows checks reparse points and handle link counts. Use trusted local directories on these platforms. These safeguards cannot isolate a hostile process that repeatedly swaps paths beneath the editor.
 
 ## Git operations
 

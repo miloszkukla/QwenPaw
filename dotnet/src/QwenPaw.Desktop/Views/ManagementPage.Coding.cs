@@ -26,6 +26,13 @@ public sealed partial class ManagementPage
             _fork = null;
             await ReloadAsync();
         }, "primary"));
+        if (projects.Primary.Exists) controls.Children.Add(ActionButton("Project files", async () =>
+        {
+            var fork = _fork;
+            var editor = new ProjectEditor(Owner, () => selection.Open(scope, fork, Host.Workspace(_agentId).IsProtected));
+            await editor.ShowDialog(Owner);
+            await ReloadAsync();
+        }));
         if (_shell.Chat != null) controls.Children.Add(ActionButton(_chatProject ? "Use agent scope" : "Use chat scope", async () =>
         {
             _chatProject = !_chatProject;

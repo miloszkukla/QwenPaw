@@ -1,0 +1,88 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:coding="using:QwenPaw.Coding"
+        x:Class="QwenPaw.Desktop.Views.ProjectEditor"
+        Title="Project files" Width="1100" Height="740" MinWidth="620" MinHeight="460"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+    </Window.Styles>
+    <Grid RowDefinitions="*,Auto">
+        <Grid x:Name="Surface" ColumnDefinitions="235,*">
+            <Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource RuleBrush}" Background="{DynamicResource CanvasBrush}">
+                <Grid Margin="12,14,12,8" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Text="Project files" Classes="section" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="icon" Click="Refresh" AutomationProperties.Name="Refresh files" ToolTip.Tip="Refresh files">
+                            <LucideIcon Kind="RefreshCw" Classes="small" />
+                        </Button>
+                        <Button Grid.Column="2" Classes="icon" Click="NewFile" AutomationProperties.Name="New file"
+                                AutomationProperties.AutomationId="NewProjectFile" ToolTip.Tip="New file">
+                            <LucideIcon Kind="FilePlus" Classes="small" />
+                        </Button>
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                        <Button x:Name="UpButton" Classes="icon" Click="GoUp" AutomationProperties.Name="Parent folder" ToolTip.Tip="Parent folder">
+                            <LucideIcon Kind="ArrowUp" Classes="small" />
+                        </Button>
+                        <TextBlock x:Name="Folder" Grid.Column="1" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </Grid>
+                    <TextBox Grid.Row="2" x:Name="Filter" PlaceholderText="Filter this folder" AutomationProperties.Name="Filter this folder" />
+                    <ListBox Grid.Row="3" x:Name="Files" AutomationProperties.Name="Files and folders">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="coding:ProjectEntry">
+                                <Button Classes="flat" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        Click="OpenItem" ToolTip.Tip="{Binding Path}" AutomationProperties.Name="{Binding Name}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
+                                        <LucideIcon Kind="Folder" IsVisible="{Binding IsDirectory}" Classes="small accent" />
+                                        <LucideIcon Kind="FileText" IsVisible="{Binding !IsDirectory}" Classes="small" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="Count" Grid.Row="4" Classes="muted" Margin="6,0" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+            <Grid Grid.Column="1" Margin="16,14,16,10" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                <StackPanel x:Name="Empty" Grid.RowSpan="4" MaxWidth="310" HorizontalAlignment="Center"
+                            VerticalAlignment="Center" Spacing="12">
+                    <LucideIcon Kind="Files" Classes="accent" Width="36" Height="36" HorizontalAlignment="Center" />
+                    <TextBlock Text="Open a project file" Classes="section" TextAlignment="Center" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                               Text="Choose a text file up to 1 MiB. Edits stay on this computer and are saved only when you choose Save." />
+                    <Button HorizontalAlignment="Center" Click="NewFile" Content="New file" />
+                </StackPanel>
+                <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="Tabs" Orientation="Horizontal" Spacing="4" />
+                </ScrollViewer>
+                <Grid Grid.Row="1" x:Name="Toolbar" IsVisible="False" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                    <TextBlock x:Name="FileName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="flat" Click="Reload" Content="Reload" />
+                    <Button Grid.Column="2" Classes="icon" Click="CloseFile" AutomationProperties.Name="Close file"
+                            AutomationProperties.AutomationId="CloseProjectFile" ToolTip.Tip="Close file">
+                        <LucideIcon Kind="X" />
+                    </Button>
+                    <Button Grid.Column="3" x:Name="SaveButton" Classes="primary" Click="SaveFile" Content="Save"
+                            AutomationProperties.AutomationId="SaveProjectFile" />
+                </Grid>
+                <ContentControl Grid.Row="2" x:Name="Editor" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                <WrapPanel Grid.Row="3" x:Name="Options" IsVisible="False">
+                    <CheckBox x:Name="Wrap" Content="Wrap lines" Margin="0,0,16,0" />
+                    <TextBlock x:Name="Format" Classes="muted" VerticalAlignment="Center" />
+                </WrapPanel>
+            </Grid>
+        </Grid>
+        <Border Grid.Row="1" BorderBrush="{DynamicResource RuleBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" Classes="muted"
+                           AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ProjectFileStatus" />
+                <Button Grid.Column="1" Click="Done" Content="Done" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

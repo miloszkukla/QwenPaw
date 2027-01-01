@@ -46,10 +46,17 @@ public sealed class ProjectSelection(string workspaceRoot)
         }
     }
 
-    public GitProject Open(string? chatId = null, ProjectFork? fork = null)
+    public GitProject Open(string? chatId = null, ProjectFork? fork = null,
+        Func<string, bool>? isWorkspacePathProtected = null)
     {
         var primary = Get(chatId, fork).Primary;
-        return new GitProject(primary.Path, agentWorkspace: primary.IsWorkspace);
+        return new GitProject(primary.Path, agentWorkspace: primary.IsWorkspace)
+        {
+            EditorWorkspaceRoot = WorkspaceRoot,
+            EditorChatId = chatId,
+            EditorProtectedPath = isWorkspacePathProtected,
+            EditorStillSelected = () => ProjectPaths.Comparer.Equals(Get(chatId, fork).Primary.Path, primary.Path)
+        };
     }
 
     public void SetEnabled(bool enabled)
