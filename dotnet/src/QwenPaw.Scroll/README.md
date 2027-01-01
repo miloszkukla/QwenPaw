@@ -16,6 +16,10 @@ Each chat stores its continuation state in the SQLite profile under `scroll:<cha
 
 The model sees a bounded directory. When it exceeds its budget, Scroll shows the first and last milestone of each block, then a single recoverable sequence range if needed. Switching to a smaller model can also hide a large summary from the current request. The stored index and summary remain available for inspection.
 
+The summary model receives bounded, redacted excerpts in chronological order. Each long request, reply, tool call and result keeps both ends when space permits. Tool results carry a separate success or error flag. On small models, Scroll reserves up to a third of the evidence budget for replies and tool activity. Exact text remains in the archive. A reasoning omission is recorded only after a successful recount shows a smaller model input.
+
+An attachment-only turn contributes its file name and media type to the summary evidence and structured search. Neither operation reads binary content as text. Use an exact tool replay to recover available tool attachments.
+
 ## Recover the original evidence
 
 In the desktop context panel, use **Range** for an indexed sequence such as `12–18`, **Tool** for a call ID, **Sessions** for past conversations and **Search** for keywords. These reads run off the UI thread and can be cancelled. The CLI examples use a chat ID from `qwenpaw chats list`.
@@ -84,6 +88,7 @@ The following explicit smoke tests use a signed-in Codex CLI and its account all
 ```sh
 dotnet run --project tests/QwenPaw.Live -c Release -- codex
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary-outcome
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --sql
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
 ```

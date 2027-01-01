@@ -33,12 +33,16 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
         var section = -1;
         var task = false;
         var status = false;
+        var populated = false;
+        var none = false;
         var items = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in markdown.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (line.StartsWith('#'))
             {
+                if (section > 0 && !populated) return "Use (none) for an empty section.";
                 if (++section >= Headings.Length || line != Headings[section]) return "Use exactly the five requested headings in order.";
+                populated = none = false;
                 continue;
             }
             if (section < 0) return "Begin with the Active Task heading.";
@@ -50,15 +54,26 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
                         return "Use one valid Status value.";
                     status = true;
                 }
-                else task = true;
+                else task |= line.TrimStart('-', '*', ' ').Length != 0;
                 continue;
             }
-            string value = line.TrimStart('-', '*', ' ');
+            bool bullet = line.StartsWith("- ", StringComparison.Ordinal) || line.StartsWith("* ", StringComparison.Ordinal);
+            string value = bullet ? line[2..].Trim() : line;
+            bool placeholder = value.Equals("(none)", StringComparison.OrdinalIgnoreCase);
+            if (none || populated && placeholder) return "Use (none) by itself in an empty section.";
+            populated = true;
+            if (placeholder)
+            {
+                none = true;
+                continue;
+            }
+            if (!bullet || value.Length == 0) return "Use a bullet for each fact or (none) for an empty section.";
             if (value.StartsWith("##", StringComparison.Ordinal)) return "Omit additional headings.";
-            if (value is "" or "(none)") continue;
-            if (!items.Add(value)) return "Remove duplicate state items.";
+            if (!items.Add(Whitespace().Replace(value, " "))) return "Remove duplicate state items.";
+            if (items.Count > 100) return "Keep at most 100 facts.";
         }
         if (section != 4 || !task || !status) return "Include the task, status and all five headings.";
+        if (!populated || items.Count == 0) return "Include at least one fact. Use (none) for each empty section.";
         return null;
     }
 
@@ -71,43 +86,110 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
         return null;
     }
 
-    private static List<(int Priority, long Seq, string Text)> Evidence(IReadOnlyList<HistoryRow> rows,
-        CancellationToken token)
+    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
+    private static partial Regex Whitespace();
+
+    private static string Excerpt(string text, int limit) =>
+        Endpoints(Redact(Whitespace().Replace(text, " ").Trim()), limit);
+
+    private static string Endpoints(string text, int limit)
     {
-        var entries = new List<(int Priority, long Seq, string Text)>();
+        const string omitted = " [… omitted …] ";
+        if (text.Length <= limit) return text;
+        if (limit <= omitted.Length + 1) return TextBounds.Clip(text, limit);
+        int head = (limit - omitted.Length) / 2;
+        int tail = text.Length - (limit - omitted.Length - head);
+        if (char.IsHighSurrogate(text[head - 1])) head--;
+        if (char.IsLowSurrogate(text[tail])) tail++;
+        return string.Concat(text.AsSpan(0, head), omitted, text.AsSpan(tail));
+    }
+
+    private readonly record struct Entry(int Order, string Prefix, string Body)
+    {
+        public int Length => Prefix.Length + Body.Length;
+
+        public Entry Fit(int budget) => budget >= Prefix.Length + 20
+            ? this with { Body = Endpoints(Body, budget - Prefix.Length) }
+            : new(Order, "", Endpoints(Prefix + Body, budget));
+    }
+
+    private sealed class SummaryEvidence
+    {
+        public readonly List<Entry> Essential = [];
+        public readonly List<Entry> Supporting = [];
+        public readonly List<Entry> Results = [];
+    }
+
+    private static SummaryEvidence Evidence(IReadOnlyList<HistoryRow> rows, CancellationToken token)
+    {
+        var entries = new SummaryEvidence();
+        int order = 0;
         foreach (var (seq, msg) in rows)
         {
             token.ThrowIfCancellationRequested();
             var stamp = $"{seq} {msg.CreatedAt.UtcDateTime:O} {msg.Role}";
-            if (msg.Role == Role.Assistant && EvictionIndex.Headline(msg.Text) is { } label)
-                entries.Add((0, seq, $"{stamp} headline {Redact(label)}"));
+            foreach (var file in msg.Attachments ?? [])
+            {
+                var group = msg.IsRequest ? entries.Essential : msg.Role == Role.Tool ? entries.Results : entries.Supporting;
+                group.Add(new(order++, $"{stamp} ", $"[attachment {Excerpt(file.Name, 256)} {Excerpt(file.MediaType, 128)}]"));
+            }
+            if (msg.Role == Role.Tool)
+            {
+                string state = msg.IsError ? "error" : "success";
+                entries.Results.Add(new(order++, $"{stamp} tool_result state={state} name={Excerpt(msg.ToolName ?? "", 256)} " +
+                    $"id={Excerpt(msg.ToolCallId ?? "", 256)} preview=", Excerpt(msg.Text, 600)));
+                continue;
+            }
+
             var body = msg.Role == Role.Assistant ? EvictionIndex.VisibleText(msg) : msg.Text;
-            var calls = msg.ToolCalls == null ? "" : string.Join(' ', msg.ToolCalls.Select(c =>
-                $"{c.Name} {c.Id} {TextBounds.Clip(Redact(c.Arguments), 400)}"));
-            var priority = msg.IsRequest ? 0 : msg.Role == Role.Tool ? 2 : 1;
-            var excerpt = TextBounds.Clip(Redact(body), priority == 0 ? 6000 : priority == 1 ? 1200 : 500);
-            entries.Add((priority, seq, $"{stamp} {msg.ToolCallId} {calls} {excerpt}"));
+            var text = Excerpt(body, msg.IsRequest ? 8000 : 2000);
+            if (text.Length > 0)
+                (msg.IsRequest ? entries.Essential : entries.Supporting).Add(new(order++, $"{stamp} text=", text));
+            if (msg.Role == Role.Assistant && EvictionIndex.Headline(msg.Text) is { } label)
+                entries.Essential.Add(new(order++, $"{stamp} headline ", Excerpt(label, 2000)));
+            foreach (var call in msg.ToolCalls ?? [])
+            {
+                token.ThrowIfCancellationRequested();
+                entries.Supporting.Add(new(order++, $"{stamp} tool_call name={Excerpt(call.Name, 256)} " +
+                    $"id={Excerpt(call.Id, 256)} input=", Excerpt(call.Arguments, 600)));
+            }
         }
         return entries;
     }
 
-    private static string Render(List<(int Priority, long Seq, string Text)> entries, int limit)
+    private static string Render(SummaryEvidence entries, int limit)
     {
-        var selected = new List<(long Seq, string Text)>();
-        for (int priority = 0; priority <= 2 && limit > 0; priority++)
+        var selected = new List<Entry>();
+        // On small models a single long request could crowd out its entire outcome.
+        // Reserve up to a third of the evidence budget for calls, replies and results.
+        long other = entries.Supporting.Sum(e => (long)e.Length + 1) + entries.Results.Sum(e => (long)e.Length + 1);
+        Fit(entries.Essential, limit - (int)Math.Min(other, limit / 3));
+        int remaining = Math.Max(0, limit - selected.Sum(e => e.Length + 1));
+        if (entries.Supporting.Count > 0 && entries.Results.Count > 0 && remaining > 0) remaining--;
+        int toolBudget = (int)Math.Min(entries.Results.Sum(e => (long)e.Length + 1), remaining / 3);
+        Fit(entries.Supporting, remaining - toolBudget);
+        Fit(entries.Results, toolBudget);
+        return string.Join('\n', selected.OrderBy(e => e.Order).Select(e => e.Prefix + e.Body));
+
+        void Fit(List<Entry> records, int budget)
         {
-            var group = entries.Where(e => e.Priority == priority).ToList();
-            var reserve = priority switch { 0 => limit / 3, 1 => limit / 4, _ => 0 };
-            int left = group.Count;
-            foreach (var entry in group)
+            if (budget <= 0 || records.Count == 0) return;
+            if (records.Sum(e => (long)e.Length + 1) <= budget)
             {
-                var clip = TextBounds.Clip(entry.Text, Math.Max(0, (limit - reserve) / left-- - 1));
-                if (clip.Length == 0) continue;
-                selected.Add((entry.Seq, clip));
-                limit -= clip.Length + 1;
+                selected.AddRange(records);
+                return;
+            }
+
+            // Give each record a share. If even one character per record cannot fit,
+            // sample across the entire span so the middle of a long task remains represented.
+            int count = Math.Min(records.Count, (budget + 1) / 2);
+            int share = Math.DivRem(budget - (count - 1), count, out int extra);
+            for (int i = 0; i < count; i++)
+            {
+                int index = count == 1 ? records.Count - 1 : (int)Math.Round(i * (records.Count - 1d) / (count - 1));
+                selected.Add(records[index].Fit(share + (i < extra ? 1 : 0)));
             }
         }
-        return string.Join('\n', selected.OrderBy(e => e.Seq).Select(e => e.Text));
     }
 
     internal static async Task<ContinuationSummary?> UpdateAsync(ContinuationSummary? previous,
@@ -145,7 +227,8 @@ public sealed partial record ContinuationSummary(long Lo, long Hi, string Markdo
                     - Effective decisions
                     ## Open Work
                     - Pending work
-                    Use (none) for an empty section. Keep the summary under {outputLimit} tokens.
+                    Use 1 to 100 distinct bullet points overall. Put (none) alone in each empty section.
+                    Keep the summary under {outputLimit} tokens.
                     {feedback}
                     Focus hint for prioritization only: {TextBounds.Clip(Redact(focus ?? ""), 500)}
                     Previous summary:

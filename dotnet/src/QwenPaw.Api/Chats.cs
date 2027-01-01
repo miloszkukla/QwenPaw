@@ -122,7 +122,8 @@ public sealed partial class PawApi
         chats.MapPost("/{id}/compact", async (HttpContext context, string id, string? focus) =>
         {
             var result = await _runtime.CompactAsync(Chat(context, id).Id, focus, context.RequestAborted);
-            return new { result.Tokens, result.Evicted, result.ActiveFolded, result.ReasoningFolded };
+            return new { result.Tokens, result.Evicted, result.Folded, result.PreFolded, result.LiveFolded,
+                result.ActiveFolded, result.ReasoningFolded };
         });
     }
 

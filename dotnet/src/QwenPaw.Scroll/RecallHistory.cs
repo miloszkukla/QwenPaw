@@ -135,6 +135,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 token.ThrowIfCancellationRequested();
                 if (timer.Elapsed > TimeSpan.FromSeconds(8))
                     throw new InvalidDataException("History projection timed out. Narrow the session or sequence range.");
+                if (row.Message.IsPartial) continue;
                 if (skip)
                 {
                     if (row.Message.IsRequest) skip = false;
@@ -256,6 +257,8 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
             if (groups.Count == 0) return true;
             bool Contains(string term) => msg.Text.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                 msg.ToolName?.Contains(term, StringComparison.OrdinalIgnoreCase) == true ||
+                msg.Attachments?.Any(a => a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    a.MediaType.Contains(term, StringComparison.OrdinalIgnoreCase)) == true ||
                 msg.ToolCalls?.Any(c => c.Arguments.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                     c.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) == true;
             return groups.Any(terms => terms.All(t => Contains(t.Term) != t.Negative));
@@ -304,6 +307,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
                 if (elapsed.Elapsed > TimeSpan.FromSeconds(5))
                     throw new InvalidDataException("History search timed out. Narrow the session or date range.");
                 var msg = row.Message;
+                if (msg.IsPartial) continue;
                 if (skip)
                 {
                     if (msg.IsRequest) skip = false;

@@ -17,14 +17,15 @@ if (args is ["decision", var endpoint, var alias])
     return await DecisionSmoke.RunAsync(endpoint, alias);
 
 bool lean = args.Contains("--lean");
-bool summary = args.Contains("--summary");
+bool outcomeSummary = args.Contains("--summary-outcome");
+bool summary = outcomeSummary || args.Contains("--summary");
 bool visual = args.Contains("--visual");
 bool sql = args.Contains("--sql");
 if (sql && (visual || summary || lean)) throw new ArgumentException("Use --sql on its own.");
-args = args.Where(option => option is not ("--lean" or "--summary" or "--visual" or "--sql")).ToArray();
+args = args.Where(option => option is not ("--lean" or "--summary" or "--summary-outcome" or "--visual" or "--sql")).ToArray();
 if (args is not (["codex" or "managed"] or ["local", _, _]))
 {
-    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --visual or --sql.");
+    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --summary-outcome, --visual or --sql.");
     return 2;
 }
 
@@ -54,9 +55,20 @@ try
         seed.SaveAgent(new("main", "QwenPaw", "You are a helpful QwenPaw assistant.", profile.Id, MaxSteps: 4));
         new ScrollOptions(GenerateSummaries: summary, EnableHistoryQueries: sql).Save(seed, "main");
         seed.SaveChat(chat);
-        seed.Append(chat.Id, new(Role.User, "Remember the exact project verification code " + phrase + "."));
         var padding = summary ? string.Concat(Enumerable.Repeat(" Routine progress.", 3500)) : "";
-        seed.Append(chat.Id, new(Role.Assistant, "Saved." + padding + "\n⟦ project verification code | recorded ⟧"));
+        if (outcomeSummary)
+        {
+            seed.Append(chat.Id, new(Role.User, "Inspect the log and remember the exact project verification code and outcome."));
+            seed.Append(chat.Id, new(Role.Assistant, "", [new("inspect-log", "read_file", """{"file_path":"verification.log"}""")]));
+            seed.Append(chat.Id, new(Role.Tool, "Log start." + padding + "\nVerification failed. Project verification code " + phrase,
+                ToolCallId: "inspect-log", ToolName: "read_file", IsError: true));
+            seed.Append(chat.Id, new(Role.Assistant, "I recorded the result.\n⟦ verification log | inspected ⟧"));
+        }
+        else
+        {
+            seed.Append(chat.Id, new(Role.User, "Remember the exact project verification code " + phrase + "."));
+            seed.Append(chat.Id, new(Role.Assistant, "Saved." + padding + "\n⟦ project verification code | recorded ⟧"));
+        }
         seed.Append(chat.Id, new(Role.User, "What color is the sky?"));
         seed.Append(chat.Id, new(Role.Assistant, "Usually blue."));
         if (!summary)
@@ -110,6 +122,25 @@ try
     var state = new ScrollContextManager(store, chat).State;
     bool summarized = state.Summary is { Stale: false, Lo: 1, Hi: >= 2 } savedSummary &&
         savedSummary.Markdown.Contains(phrase, StringComparison.Ordinal) && state.EvictedRows >= 2;
+    if (outcomeSummary)
+    {
+        var archive = new ScrollContextManager(store, chat);
+        var query = new RecallQuery("recall_tool", ToolCallId: "inspect-log");
+        var text = new System.Text.StringBuilder();
+        int pages = 0;
+        do
+        {
+            var page = archive.Recall.Read(query, timeout.Token);
+            text.Append(page.Text);
+            pages++;
+            query = query with { Cursor = page.NextCursor };
+        } while (query.Cursor != null && pages < 100);
+        bool recovered = text.ToString().Contains("Verification failed. Project verification code " + phrase, StringComparison.Ordinal);
+        summarized &= recovered && state.EvictedRows >= 4 &&
+            state.Summary?.Markdown.Contains("fail", StringComparison.OrdinalIgnoreCase) == true &&
+            messages.Count(m => m.Role == Role.Tool) == 1;
+        Console.WriteLine($"Archived log recovered in {pages} pages. Exact error at the end: {recovered}.");
+    }
     if (summary) Console.WriteLine($"Automatically archived {state.EvictedRows} rows. Summary preserved exact decision: {summarized}.");
     Console.WriteLine($"{profile.Name} {outcome.State} in {watch.Elapsed.TotalSeconds:F2}s. " +
         $"Retrieved original evidence: {called}. Exact answer: {exact}. Usage: {outcome.Usage}.");

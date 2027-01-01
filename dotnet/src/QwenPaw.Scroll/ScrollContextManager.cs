@@ -63,7 +63,7 @@ public sealed class ScrollState
 public sealed record ScrollWindow(IReadOnlyList<ChatMessage> Messages, int Tokens, int Evicted,
     int PreFolded, int LiveFolded, int ActiveFolded, int ReasoningFolded)
 {
-    public int Folded => PreFolded + LiveFolded + ActiveFolded;
+    public int Folded => PreFolded + LiveFolded + ActiveFolded + ReasoningFolded;
 }
 
 /// <summary>One manager per live chat. Build only from committed, stable sequence rows.
@@ -154,7 +154,8 @@ public sealed partial class ScrollContextManager
 
     public string Describe() =>
         $"{State.InputTokens:N0} / {State.ContextSize:N0} estimated input tokens · {State.EvictedRows} archived rows · " +
-        $"{State.Folded.Count} folded results · {State.DecisionLimits.Count} decision previews\n\n" +
+        $"{State.Folded.Count} folded results · {State.FoldedReasoning.Count} reasoning omissions · " +
+        $"{State.DecisionLimits.Count} decision previews\n\n" +
         $"{State.Summary?.Describe()}\n\n{State.Index.FullDirectory()}".TrimEnd();
 
     public async Task<ScrollWindow> PrepareAsync(ProviderProfile provider, string instructions,
@@ -180,13 +181,16 @@ public sealed partial class ScrollContextManager
         int active = Math.Max(0, rows.FindLastIndex(r => r.Message.IsRequest));
         var protectedResults = rows.Where(r => r.Message.Role == Role.Tool).TakeLast(5)
             .Select(r => r.Seq).ToHashSet();
+        bool CanFold(HistoryRow row) => row.Message is { Role: Role.Tool } msg &&
+            !protectedResults.Contains(row.Seq) && !string.IsNullOrWhiteSpace(msg.ToolCallId) &&
+            (msg.Attachments is { Length: > 0 } ? State.Seen(row.Seq) : msg.Text.EnumerateRunes().Skip(200).Any());
         // Restored previews are subject to the same protection as newly chosen ones.
         if (State.Folded.Count != 0 || State.DecisionLimits.Count != 0)
         {
             var results = rows.Where((r, i) => r.Message.Role == Role.Tool && !protectedResults.Contains(r.Seq) &&
                 (State.Seen(r.Seq) || i < active && r.Message.Attachments is not { Length: > 0 }))
                 .Select(r => r.Seq).ToHashSet();
-            State.Folded.IntersectWith(results);
+            State.Folded.IntersectWith(rows.Where(r => results.Contains(r.Seq) && CanFold(r)).Select(r => r.Seq));
             foreach (long seq in State.DecisionLimits.Keys.Where(seq => !results.Contains(seq)).ToArray())
                 State.DecisionLimits.Remove(seq);
         }
@@ -213,23 +217,26 @@ public sealed partial class ScrollContextManager
 
         int retryLimit = Math.Min(tokens - 1, (int)trigger);
 
-        bool Fold(int i)
+        IEnumerable<(int Index, ChatMessage Stub, int Saved)> Candidates(int start, int end)
         {
-            token.ThrowIfCancellationRequested();
-            var (seq, raw) = rows[i];
-            if (raw.Role != Role.Tool || protectedResults.Contains(seq) || State.Folded.Contains(seq) ||
-                string.IsNullOrWhiteSpace(raw.ToolCallId)) return false;
-            bool media = raw.Attachments?.Length > 0 && State.Seen(seq);
-            if (raw.Attachments?.Length > 0 && !media) return false;
-            if (!media && !raw.Text.EnumerateRunes().Skip(200).Any()) return false;
-            var stub = Stub(raw, seq);
-            var saved = Count(tail[i]) - Count(stub);
-            if (saved <= 0) return false;
-            tokens -= saved;
+            for (int i = start; i < end; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var (seq, raw) = rows[i];
+                if (State.Folded.Contains(seq) || i >= active && !State.Seen(seq) || !CanFold(rows[i])) continue;
+                var stub = Stub(raw, seq) with { Id = tail[i].Id };
+                int saved = Count(tail[i]) - Count(stub);
+                if (saved > 0) yield return (i, stub, saved);
+            }
+        }
+
+        void Fold((int Index, ChatMessage Stub, int Saved) item)
+        {
+            long seq = rows[item.Index].Seq;
+            tokens -= item.Saved;
             State.Folded.Add(seq);
             State.DecisionLimits.Remove(seq);
-            tail[i] = stub;
-            return true;
+            tail[item.Index] = item.Stub;
         }
 
         if (!force && tokens > trigger && DecisionModel?.Options.CompactionEnabled == true &&
@@ -237,8 +244,11 @@ public sealed partial class ScrollContextManager
             tokens = Total();
         if (!force && tokens > trigger)
         {
-            for (int i = 0; i < active; i++)
-                if (Fold(i)) foldedBefore++;
+            foreach (var item in Candidates(0, active))
+            {
+                Fold(item);
+                foldedBefore++;
+            }
         }
         if (force || tokens > trigger)
         {
@@ -290,23 +300,49 @@ public sealed partial class ScrollContextManager
                 tokens = Total();
             }
             double target = force ? reserve : Math.Max(trigger, reserve);
-            for (int i = 0; tokens > target && i < active; i++)
-                if (Fold(i)) foldedAfter++;
             if (tokens > target)
             {
-                for (int i = active; i < rows.Count; i++)
+                // Preserve smaller live results when one large omission will suffice.
+                // Stable sorting keeps chronological order for equal savings.
+                foreach (var item in Candidates(0, active).OrderByDescending(c => c.Saved))
                 {
-                    if (!State.Seen(rows[i].Seq) || tail[i].Reasoning is not { Length: > 0 }) continue;
-                    State.FoldedReasoning.Add(rows[i].Seq);
-                    tail[i] = tail[i] with { Reasoning = null };
-                    thinkingFolded++;
+                    Fold(item);
+                    foldedAfter++;
+                    if (tokens <= target) break;
                 }
-                if (thinkingFolded > 0) tokens = Total();
             }
             if (tokens > target)
             {
+                var candidates = new List<(int Index, ChatMessage Original)>();
                 for (int i = active; i < rows.Count; i++)
-                    if (State.Seen(rows[i].Seq) && Fold(i)) activeFolded++;
+                {
+                    if (!State.Seen(rows[i].Seq) || tail[i].Reasoning is not { Length: > 0 }) continue;
+                    candidates.Add((i, tail[i]));
+                    tail[i] = tail[i] with { Reasoning = null };
+                }
+                if (candidates.Count > 0)
+                {
+                    // This is a request-only omission. Keep the durable state unchanged if
+                    // the formatter ignores reasoning or the exact recount fails.
+                    int compacted = Total();
+                    token.ThrowIfCancellationRequested();
+                    if (compacted < tokens)
+                    {
+                        foreach (var item in candidates) State.FoldedReasoning.Add(rows[item.Index].Seq);
+                        thinkingFolded = candidates.Count;
+                        tokens = compacted;
+                    }
+                    else
+                        foreach (var item in candidates) tail[item.Index] = item.Original;
+                }
+            }
+            if (tokens > target)
+            {
+                foreach (var item in Candidates(active, rows.Count))
+                {
+                    Fold(item);
+                    activeFolded++;
+                }
             }
         }
         // A summary produced for a larger model may not fit after a provider switch.
