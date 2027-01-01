@@ -119,6 +119,19 @@ qwenpaw cloud plans CHAT_ID history
 
 Use the revision printed by **show** for each decision. In this example, `choose 1 2` selects the second proposal from revision 1. Expiry after an hour leaves the estimate unselected. Archiving disables plan tools and preserves the record. Clearing or deleting the chat removes its plan and revision history.
 
+### Remote cloud agents
+
+Open **Connections → Cloud agents** to add a public HTTPS A2A destination. **Browse Skills Hub** and **Read public card** request public metadata only after confirmation. The catalogue is untrusted. Verify the destination before saving it. Saving a registration leaves it disconnected. **Connect cloud agents** offers selected aliases to one active local chat until disconnect, chat reset, archive, registration change or exit. Connecting the same chat in another process replaces its previous connection.
+
+```sh
+qwenpaw cloud register inventory https://inventory.example.org/agent --auth bearer --key-variable PAW_INVENTORY_TOKEN
+qwenpaw cloud list
+qwenpaw chat --provider codex --trust-cloud inventory
+qwenpaw cloud remove inventory
+```
+
+In chat, `a2a_list` reads local metadata. Every `a2a_discover` and `a2a_call` asks for approval of the destination and request, including any continuation context. A remote request can incur charges or change cloud resources. Stopping local reads cannot undo a request the service has accepted. The [text client](src/QwenPaw.CloudAgents/README.md) supports anonymous, bearer, API key and Alibaba gateway destinations. Gateway mode requires a dedicated variable holding a pre-issued bearer.
+
 ### External agents over ACP
 
 Use **Connections → ACP → Add runner** to register a trusted program, its working directory, arguments and optional environment variable names for the current agent. Use **Connect runners** to review and select which programs the agent may request for this desktop session. The CLI also supports interactive delegation.

@@ -42,7 +42,7 @@ public sealed partial class PawStore
             if (!existing.Archived && chat.Archived)
             {
                 RequireIdle(db, chat.Id);
-                db.Execute("DELETE FROM settings WHERE key = 'cloud-tools:' || $1", chat.Id);
+                db.Execute("DELETE FROM settings WHERE key IN ('cloud-tools:' || $1, 'cloud-session:' || $1)", chat.Id);
             }
             if (chat.UpdatedAt < existing.UpdatedAt)
                 chat = chat with { UpdatedAt = existing.UpdatedAt };
@@ -59,7 +59,8 @@ public sealed partial class PawStore
         RequireIdle(db, id);
         db.Execute("""
             DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1, 'data-chat:' || $1,
-                'history-dump:' || $1, 'delivery:' || $1, 'modes:' || $1, 'cloud-plan:' || $1, 'cloud-tools:' || $1)
+                'history-dump:' || $1, 'delivery:' || $1, 'modes:' || $1, 'cloud-plan:' || $1, 'cloud-tools:' || $1,
+                'cloud-session:' || $1)
                 OR key IN (SELECT 'creator-chat:' || agent_id || ':' || id FROM chats WHERE id = $1)
                 OR (instr(key, 'mobile-receipt:') = 1 AND value = $1)
                 OR (value = $1 AND key IN (SELECT 'last-chat:' || agent_id FROM chats WHERE id = $1))
@@ -111,7 +112,7 @@ public sealed partial class PawStore
         db.Execute("""
             DELETE FROM settings WHERE key IN ('scroll:' || $1, 'loops:' || $1, 'visual-receipt:' || $1,
                 'data-chat:' || $1, 'modes:' || $1, 'cloud-plan:' || $1, 'cloud-tools:' || $1,
-                'creator-chat:' || $2 || ':' || $1)
+                'cloud-session:' || $1, 'creator-chat:' || $2 || ':' || $1)
             """, id, chat.AgentId);
         SaveChat(db, chat with { UpdatedAt = DateTimeOffset.UtcNow, Name = history.Count == 0 ? "New chat" : chat.Name });
     });

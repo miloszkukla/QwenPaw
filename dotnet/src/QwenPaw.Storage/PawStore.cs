@@ -172,7 +172,8 @@ public sealed partial class PawStore : IPawStore
                 SELECT prefix || id FROM chats CROSS JOIN
                     (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:'
                      UNION ALL SELECT 'data-chat:' UNION ALL SELECT 'history-dump:' UNION ALL SELECT 'delivery:'
-                     UNION ALL SELECT 'modes:' UNION ALL SELECT 'cloud-plan:' UNION ALL SELECT 'cloud-tools:')
+                     UNION ALL SELECT 'modes:' UNION ALL SELECT 'cloud-plan:' UNION ALL SELECT 'cloud-tools:'
+                     UNION ALL SELECT 'cloud-session:')
                 WHERE agent_id = $1
             ) OR key IN (
                 'mail:' || $1, 'team-tools:' || $1, 'scheduling-tools:' || $1, 'document-tools:' || $1,
@@ -182,7 +183,7 @@ public sealed partial class PawStore : IPawStore
                 'variable-scope:' || $1, 'acp:' || $1, 'media-tools:' || $1, 'openui:' || $1,
                 'web:' || $1, 'mcp:' || $1, 'last-chat:' || $1, 'scroll-options:' || $1, 'loop-options:' || $1,
                 'persona:' || $1, 'advisor:' || $1, 'checkpoint-error:' || $1, 'decision-model:' || $1,
-                'workflow-modes:' || $1
+                'workflow-modes:' || $1, 'cloud-agents:' || $1
             ) OR (key = 'active-agent' AND value = $1)
               OR (instr(key, 'mobile-receipt:') = 1 AND value IN (SELECT id FROM chats WHERE agent_id = $1))
               OR instr(key, 'creator-chat:' || $1 || ':') = 1

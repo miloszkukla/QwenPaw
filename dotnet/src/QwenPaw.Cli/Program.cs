@@ -111,6 +111,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["cloud", "plans", var chatId, .. var plans]:
                 await CloudPlansAsync(OwnedChat(chatId), plans);
                 return;
+            case ["cloud", .. var cloud]:
+                await CloudAgentsAsync(cloud);
+                return;
             case ["loop", .. var gates]:
                 ConfigureLoop(gates);
                 return;
@@ -285,6 +288,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         cloud plans <chat-id> compare <revision> <rows.json> [names.json] | edit <revision> <prd.json>
         cloud plans <chat-id> choose <revision> <number> [notes] | feedback <revision> <text> | decline <revision> [reason]
         cloud plans <chat-id> review <revision> [notes] | passed <revision> <story-id>...
+        cloud list | catalog | inspect <alias> | remove <alias>
+        cloud register <alias> <https-url> [--auth bearer|api-key|gateway --key-variable NAME] [--timeout 1..300] [--no-stream]
+        chat [--trust-cloud <alias>]                  Repeat for selected agents in this interactive chat
         advisor show|on|off                  Use /advisor <task> or /advisor on|off|status|transcript in chat
         advisor models <advisor|default> <worker|default>   Provider IDs, default follows the chat model
         advisor thinking inherit|off|low|medium|high

@@ -109,8 +109,11 @@ public sealed partial class PawHost
         }
         if (Loops.List(chat.Id).Any(s => !s.IsTerminal))
             throw new InvalidOperationException("Finish or cancel the current goal or mission before replacing chat history.");
+        if (Workflows.Status(chat.Id) is { } workflow && (!workflow.IsTerminal || workflow.Pending != null))
+            throw new InvalidOperationException("Finish or cancel the workflow and review any interrupted step before replacing history.");
         token.ThrowIfCancellationRequested();
         await Browser.CloseAsync(chat.AgentId, chat.Id).ConfigureAwait(false);
+        await CloseExternalSessionsAsync(chat).ConfigureAwait(false);
         Proactive.Clear(chat.AgentId, chat.Id);
         ForgetAdvisor(chat);
         Store.ReplaceHistory(chat.Id, replacement);

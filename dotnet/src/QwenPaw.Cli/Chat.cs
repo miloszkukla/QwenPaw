@@ -64,8 +64,12 @@ public sealed partial class Program
         while (Option(args, "--trust-acp") is { } runner) runners.Add(runner);
         if (runners.Count > 0 && (plain || recall || skill || Console.IsInputRedirected))
             throw new ArgumentException("ACP delegation needs full tool access and an interactive terminal.");
+        var cloud = new List<string>();
+        while (Option(args, "--trust-cloud") is { } alias) cloud.Add(alias);
+        if (cloud.Count > 0 && (plain || recall || skill || Console.IsInputRedirected))
+            throw new ArgumentException("Cloud agents require full tool access and an interactive terminal.");
         if (provider != null) host.Provider(provider);
-        var chat = id != null ? host.Chat(id) : host.CreateChat(Agent.Id, providerId: provider);
+        var chat = id != null ? OwnedChat(id) : host.CreateChat(Agent.Id, providerId: provider);
         if (id != null && provider != null && chat.ProviderId != provider)
             Store.SaveChat(chat = chat with { ProviderId = provider });
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
@@ -74,6 +78,13 @@ public sealed partial class Program
             if (chat.AgentId != Agent.Id || chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false })
                 throw new ArgumentException("Choose an active local chat for the selected agent.");
             host.ConnectRunners(chat.AgentId, host.Runners(chat.AgentId).Revision, runners);
+        }
+        if (cloud.Count > 0)
+        {
+            var settings = host.CloudRegistry(chat.AgentId);
+            host.ConnectCloud(chat.Id, settings.Revision, cloud);
+            foreach (var target in settings.Agents.Where(a => cloud.Contains(a.Alias)))
+                Console.Error.WriteLine($"Cloud agent · {target.Alias} · {target.RpcUrl} · {target.Auth}");
         }
         if (visual != null)
         {

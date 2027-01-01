@@ -148,11 +148,12 @@ public sealed partial class PawHost
         }
     }
 
-    private Task CloseExternalSessionsAsync(ChatSpec chat)
+    private async Task CloseExternalSessionsAsync(ChatSpec chat)
     {
-        if (!_acp.TryGetValue(chat.AgentId, out var connection)) return Task.CompletedTask;
+        await DisconnectCloudAsync(chat.Id).ConfigureAwait(false);
+        if (!_acp.TryGetValue(chat.AgentId, out var connection)) return;
         connection.Chats.TryRemove(chat.Id, out _);
-        return connection.Service.CloseChatAsync(chat.Id);
+        await connection.Service.CloseChatAsync(chat.Id).ConfigureAwait(false);
     }
 
     public async Task<ChatSpec> ArchiveConversationAsync(string chatId, bool archived)

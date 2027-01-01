@@ -9,6 +9,7 @@
     <ProjectReference Include="../QwenPaw.Browser/QwenPaw.Browser.csproj" />
     <ProjectReference Include="../QwenPaw.Channels/QwenPaw.Channels.csproj" />
     <ProjectReference Include="../QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
+    <ProjectReference Include="../QwenPaw.CloudAgents/QwenPaw.CloudAgents.csproj" />
     <ProjectReference Include="../QwenPaw.CloudPlans/QwenPaw.CloudPlans.csproj" />
     <ProjectReference Include="../QwenPaw.Creative/QwenPaw.Creative.csproj" />
     <ProjectReference Include="../QwenPaw.Creator/QwenPaw.Creator.csproj" />

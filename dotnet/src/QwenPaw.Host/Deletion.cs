@@ -48,6 +48,7 @@ public sealed partial class PawHost
                 await DisconnectAsync(agentId, key.Name).ConfigureAwait(false);
             await Browser.DisableAsync(agentId).ConfigureAwait(false);
             await DisconnectRunnersAsync(agentId).ConfigureAwait(false);
+            foreach (var chat in chats) await DisconnectCloudAsync(chat.Id).ConfigureAwait(false);
             Proactive.Clear(agentId);
             Plugins.RevokeAllTrust(agentId);
             foreach (var chat in chats) ForgetAdvisor(chat);
