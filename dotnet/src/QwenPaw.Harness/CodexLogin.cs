@@ -38,6 +38,10 @@ public sealed partial class CodexLoop
                 directory.Delete(recursive: true);
             }
         }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 2 || OperatingSystem.IsWindows() && ex.NativeErrorCode == 3)
+        {
+            result = CodexLoginStatus.MissingCli;
+        }
         catch (Exception)
         {
             // The CLI, environment lookup and filesystem can all report private account or path details.
@@ -53,14 +57,7 @@ public sealed partial class CodexLoop
         start.ArgumentList.Add("status");
         using var process = new Process { StartInfo = start };
         lifetime.Token.ThrowIfCancellationRequested();
-        try
-        {
-            if (!process.Start()) return CodexLoginStatus.Inconclusive;
-        }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 2 || OperatingSystem.IsWindows() && ex.NativeErrorCode == 3)
-        {
-            return CodexLoginStatus.MissingCli;
-        }
+        if (!process.Start()) return CodexLoginStatus.Inconclusive;
 
         using var registration = lifetime.Token.Register(() => Stop(process));
         var pending = new List<Task>();

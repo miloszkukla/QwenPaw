@@ -5,6 +5,14 @@
 CLI with `CODEX_BINARY` or the normal executable search path. Sign in with the CLI.
 `ListModelsAsync` returns the configured model without connecting to a service.
 
+On Windows, the launcher checks absolute directories on `PATH` in order. It
+looks for `codex.exe` and for the x64 or Arm64 native package alongside a
+standard global npm `codex.cmd` and `@openai/codex/bin/codex.js` installation.
+It also recognizes the older `vendor/<target>/codex/` layout. It never runs
+the batch or PowerShell shim. Set `CODEX_BINARY` to the full path of a trusted
+`codex.exe` for other layouts. An explicit path never falls back to another
+installation. Both the login check and `exec` use this selection.
+
 The CLI uses its existing sign-in through the user's home and `CODEX_HOME`.
 Changing the executable alone keeps the same profile. The child receives an
 allowlist of OS, home, path, temporary directory, localization, certificate,

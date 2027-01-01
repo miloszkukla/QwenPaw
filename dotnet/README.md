@@ -264,6 +264,8 @@ The local adapter sends text only. **Test model** checks whether the selected fi
 
 In **Models → Codex**, select **Check login** to run `codex login status` without sending a prompt. The check reports the local login method, a signed-out or missing CLI, or an inconclusive result. It cannot verify current model access. **Test model** makes a real request. Sign in or out through the installed Codex CLI.
 
+Windows can use `codex.exe` on `PATH` or a standard global npm installation. For other layouts, set `CODEX_BINARY` to the full path of the native executable before opening QwenPaw. See [Codex launch and profile details](src/QwenPaw.Harness/README.md).
+
 ```sh
 dotnet run --project src/QwenPaw.Cli -c Release -- auth model codex status
 dotnet run --project src/QwenPaw.Cli -c Release -- chat --provider codex "Reply with a short greeting."

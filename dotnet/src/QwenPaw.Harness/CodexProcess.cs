@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using QwenPaw.Core;
@@ -55,9 +56,12 @@ public sealed partial class CodexLoop
         }
     }
 
-    private ProcessStartInfo CreateStartInfo(DirectoryInfo workingDirectory)
+    internal ProcessStartInfo CreateStartInfo(DirectoryInfo workingDirectory)
     {
         var executable = _environment("CODEX_BINARY");
+        if (OperatingSystem.IsWindows())
+            executable = CodexExecutable.Windows(executable, _environment("PATH"), RuntimeInformation.OSArchitecture)
+                ?? throw new Win32Exception(2);
         var start = new ProcessStartInfo(string.IsNullOrEmpty(executable) ? "codex" : executable)
         {
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
