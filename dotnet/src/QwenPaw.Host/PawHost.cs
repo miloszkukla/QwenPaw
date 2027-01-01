@@ -13,6 +13,7 @@ using QwenPaw.Modes;
 using QwenPaw.Plugins;
 using QwenPaw.Runtime;
 using QwenPaw.Scheduling;
+using QwenPaw.Scroll;
 using QwenPaw.Storage;
 using QwenPaw.Teams;
 using QwenPaw.Workspace;
@@ -201,6 +202,9 @@ public sealed partial class PawHost : IAsyncDisposable
         _ = new WorkspaceService(WorkspacePath(id), agent.ShellEnabled, ReadSecurity(value));
         Store.SetSetting("security:" + id, value);
     }
+
+    public IReadOnlyList<ToolDefinition> SelectableTools(string agentId, bool interactive = true) =>
+        ToolSelection.Choices(Agent(agentId), ScrollOptions.Load(Store, agentId), Workspace(agentId).Tools, interactive);
 
     public WorkspaceService Workspace(string id)
     {

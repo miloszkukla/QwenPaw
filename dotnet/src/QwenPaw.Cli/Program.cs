@@ -288,6 +288,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         init                                           Initialize a profile and show configuration
         doctor [--chat <id>] [--json]                  Read-only local checks, including Scroll and model settings
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
+        chat --list-tools                     List selectable built-ins and their estimated prompt sizes
+        chat --tool <name> [--tool <name>] [prompt]  Limit this chat invocation to the selected tools
         chat [--openui]                       Allow interactive answer blocks. The CLI shows their source.
         chrome export <new-directory>         Write the companion extension and host manifest next to each other.
         chat --chrome-tab <origin> <message>  Request one turn with a visible HTTPS tab. Confirm each step in Chrome.

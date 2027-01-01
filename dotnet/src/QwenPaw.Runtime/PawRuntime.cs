@@ -31,6 +31,7 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
     public AdvisorSelection? Advice { get; init; }
     public SkillInvocation? RequiredSkill { get; init; }
     public bool DirectSkillOnly { get; private init; }
+    public bool SelectedToolsOnly { get; private init; }
     public bool InteractiveAnswers { get; init; }
     public string? OnlyShellCommand { get; init; }
 
@@ -39,6 +40,13 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
 
     public static RunOptions ScrollOnly(bool interactive = true) =>
         new(interactive, AllowDelegation: false, IncludeWorkspace: false, AllowedTools: [RecallHistory.Definition.Name]);
+
+    public static RunOptions SelectTools(IEnumerable<string> names, bool interactive = true)
+    {
+        var tools = ToolSelection.NamesFor(names);
+        return new(interactive, AllowDelegation: false, IncludeWorkspace: tools.Any(n => n != RecallHistory.Definition.Name),
+            AllowedTools: tools, IncludeWorkspaceContext: false) { SelectedToolsOnly = true };
+    }
 }
 
 public sealed class ChatBusyException() : InvalidOperationException("This chat is already running.");
@@ -155,6 +163,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 if (chat.Archived) throw new InvalidOperationException("Restore this archived chat before sending.");
                 var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
                 var providers = _store.Providers();
+                if (options?.SelectedToolsOnly == true)
+                {
+                    if (workflow != null || mobile != null) throw new InvalidOperationException("Select tools in a local chat.");
+                    ToolSelection.Validate(options, chat, agent, ScrollOptions.Load(_store, agent.Id));
+                }
                 if (options?.DirectSkillOnly == true && (options.RequiredSkill == null || options.Advice != null ||
                     options.IncludeWorkspaceContext || options.VisualEffort != null))
                     throw new InvalidOperationException("Skill only requires a direct skill command without Advisor or Visual Compact.");
@@ -200,7 +213,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         ToolsEnabled = false, ShellEnabled = false, FallbackProviderId = null
                     };
                 }
-                var fallback = options?.Advice == null
+                var fallback = options?.Advice == null && options?.SelectedToolsOnly != true
                     ? providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id) : null;
                 Recover(chatId);
                 if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())
@@ -277,7 +290,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
             var repetition = loopOptions.Repetition ? new RepetitionGate() : null;
             var allowed = options.AllowedTools?.ToHashSet(StringComparer.Ordinal);
             using var decisions = (options.Interactive || options.DirectSkillOnly) && options.EnableTools && agent.ToolsEnabled &&
-                options.IncludeWorkspace && allowed == null && chat is { Channel: "console", Source: "chat", UserId: "local" }
+                options.IncludeWorkspace && (allowed == null || options.SelectedToolsOnly) &&
+                chat is { Channel: "console", Source: "chat", UserId: "local" }
                 ? CreateDecisionClient?.Invoke(chat) : null;
             var scroll = settings.Enabled && !options.DirectSkillOnly && options.EnableTools && agent.ToolsEnabled &&
                 allowed?.Contains(RecallHistory.Definition.Name) != false &&
@@ -289,6 +303,14 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 agent.DisabledTools?.Contains("background_tool_result") != true ? Offloads : null;
             if (options.DirectSkillOnly && workspace?.Tools.FirstOrDefault(t => t.Name == "read_skill") is { } reader)
                 tools.Add(reader.Name, new(reader, workspace.ExecuteAsync));
+            else if (options.SelectedToolsOnly)
+            {
+                var choices = ToolSelection.Choices(agent, settings, workspace?.Tools ?? [], options.Interactive);
+                ToolSelection.Check(choices, options.AllowedTools!);
+                foreach (var tool in choices)
+                    if (tool.Name != RecallHistory.Definition.Name && allowed!.Contains(tool.Name))
+                        tools.Add(tool.Name, new(tool, workspace!.ExecuteAsync));
+            }
             else if (!options.DirectSkillOnly && agent.ToolsEnabled && options.EnableTools && workspace != null)
             {
                 foreach (var tool in workspace.Tools)
@@ -503,6 +525,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                             if (call.Name == RecallHistory.Definition.Name && result.Attachments is { Length: > 0 })
                             {
                                 bool allowedMedia = options.Interactive && options.IncludeWorkspace &&
+                                    (!options.SelectedToolsOnly || allowed?.Contains("read_file") == true) &&
                                     chat is { Channel: "console", Source: "chat", UserId: "local" } &&
                                     agent.DisabledTools?.Contains("read_file") != true;
                                 if (allowedMedia)
@@ -589,7 +612,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
             if (draft != null) throw new InvalidDataException("Response ended without a final message.");
             if (memory != null)
                 await memory.CompleteAsync(token).ConfigureAwait(false);
-            else if (AfterTurn != null && options.IncludeWorkspace && options.Interactive && !options.DirectSkillOnly)
+            else if (AfterTurn != null && options.IncludeWorkspace && options.Interactive &&
+                !options.DirectSkillOnly && !options.SelectedToolsOnly)
                 await AfterTurn(chat, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

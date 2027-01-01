@@ -29,8 +29,8 @@ public sealed partial class ShellModel
 
     public bool HasAdvisor => Host.ActiveAdvisor(Chat) != null;
     public bool ShowSkillOnly => Draft.AsSpan().TrimStart().StartsWith("/[") && Draft.Contains(']') &&
-        (SkillOnly || !PlainChat && !ScrollOnly && !HasAdvisor);
-    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly || SharingChrome;
+        (SkillOnly || !PlainChat && !ScrollOnly && !HasAdvisor && !HasToolSelection);
+    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly || SharingChrome || HasToolSelection;
     public string AdvisorLabel
     {
         get
@@ -56,7 +56,7 @@ public sealed partial class ShellModel
             Report("Choose an idle, active chat without staged files.");
             return;
         }
-        if (PlainChat || ScrollOnly || !Agent.ToolsEnabled)
+        if (PlainChat || ScrollOnly || HasToolSelection || !Agent.ToolsEnabled)
         {
             Report("Choose Tools on before starting a goal, mission or advisor.");
             return;
@@ -165,7 +165,7 @@ public sealed partial class ShellModel
         else
         {
             var old = _drafts.GetValueOrDefault(key);
-            _drafts[key] = (Append(old.Draft ?? "", text), old.Files ?? [], old.SkillOnly);
+            _drafts[key] = (Append(old.Draft ?? "", text), old.Files ?? [], old.SkillOnly, old.Tools);
             Report("The transcript is in the original conversation’s draft.", false);
         }
     });
@@ -224,7 +224,9 @@ public sealed partial class ShellModel
                 throw new InvalidOperationException("End Chrome sharing before using commands, Advisor or restricted tool modes.");
             if (SkillOnly && (PlainChat || ScrollOnly || HasAdvisor))
                 throw new InvalidOperationException("Uncheck Skill only and restore Tools on before running this skill.");
-            if (!HasFiles && input.StartsWith('/'))
+            if (HasToolSelection && input.StartsWith('/') && !input.StartsWith("//", StringComparison.Ordinal))
+                throw new InvalidOperationException("Clear selected tools before using a command. Start with // for literal text.");
+            if (!HasToolSelection && !HasFiles && input.StartsWith('/'))
             {
                 if (input == "/new")
                 {
@@ -279,10 +281,11 @@ public sealed partial class ShellModel
             }
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
-            var options = SkillOnly ? RunOptions.SkillOnly() : ScrollOnly ? RunOptions.ScrollOnly() :
+            var options = _nextTools != null ? RunOptions.SelectTools(_nextTools) :
+                SkillOnly ? RunOptions.SkillOnly() : ScrollOnly ? RunOptions.ScrollOnly() :
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :
                 new RunOptions(VisualEffort: worker == Provider.Id ? VisualMode : null);
-            if (InteractiveAnswers && !SkillOnly && !input.StartsWith('/'))
+            if (InteractiveAnswers && !SkillOnly && !HasToolSelection && !input.StartsWith('/'))
                 options = options with { InteractiveAnswers = true };
             var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, WithChrome(options));
             ShowStartedTurn(key, run);
@@ -292,6 +295,7 @@ public sealed partial class ShellModel
     private void ShowStartedTurn(string key, LiveRun run)
     {
         _drafts.Remove(key);
+        SetNextTools(null);
         Draft = "";
         Attachments.Clear();
         _run = run;

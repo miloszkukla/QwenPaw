@@ -41,11 +41,16 @@ The composer starts with the agent's configured tools. Click the tool mode to cy
 | Tools on | Default | The agent's tools, workspace context and Scroll when enabled |
 | Chat only | `--no-tools` | Recent conversation without tools or automatic workspace context |
 | Scroll only | `--scroll-only` | Conversation and the recall tool, without other tools or automatic workspace context |
+| Choose tools | `--tool read_file` | Chat and only the checked built-ins. Repeat the flag to add more tools. |
 | Skill only | `--skill-only` | Select a skill to see this checkbox. The model receives the reviewed instructions, recent chat and attachments |
 
 On a CPU, a large tool catalog can take longer to process than the answer takes to generate. Try **Scroll only** for conversations that need history recall. The managed Flash model uses a 64-token reasoning budget to help llama.cpp separate reasoning from the visible answer.
 
 Use Enter to send, Shift+Enter for another line and Escape to stop a response. Ctrl+N creates a chat, Ctrl+K focuses search, Ctrl+B toggles the sidebar and Ctrl+, opens settings. Use Command on macOS. Choose System, Light or Dark under **Settings**.
+
+Select **Task mode → Choose tools** to see how much context the tool definitions take. The choices apply to one message and stay with its draft. Include `recall_history` if you need Scroll. Automatic workspace notes, memory capture, extensions, delegation, interactive answer prompts, visual compression and provider fallback are off for this request. Configured workspace rules, tool approvals and optional decision reviews still apply. Selecting a file tool grants access to the agent’s permitted workspace paths.
+
+In the CLI, run `qwenpaw chat --list-tools`. For example, `qwenpaw chat --provider codex --tool list_files --tool read_file "Read the invoice in this workspace"` offers two tools. The selection lasts for this CLI invocation. Write and shell tools require interactive approval. Use `//` to send a literal leading slash.
 
 Use **Find in chat** or Ctrl+F to search one conversation. Ctrl+Shift+F searches this agent’s active or archived chats. Open a match to see the original messages around it, including older turns compacted by Scroll. **Jump to latest** returns to the live conversation. The search reads visible text locally and leaves drafts and model context unchanged.
 
@@ -583,8 +588,10 @@ Automated tests use temporary profiles, local sockets, simulated transports, and
 dotnet run --project tests/QwenPaw.Live -c Release -- codex
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --read-file
+dotnet run --project tests/QwenPaw.Live -c Release -- managed --read-file
 dotnet run --project tests/QwenPaw.Live -c Release -- managed --lean
 dotnet run --project tests/QwenPaw.Live -c Release -- local http://127.0.0.1:8080/v1 QwenPaw-Flash-2B
 ```
 
-The `--visual` variant checks native image capability and verifies an exact phrase that appears only in rendered history. The `--summary` variant fills a small context window to force automatic compaction and checks that a validated summary retains an exact random identifier. The `managed` test starts the private llama.cpp process from `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF`, with a separate per-launch credential. The `--lean` option enables Scroll only. The last command expects an existing loopback OpenAI-compatible test endpoint.
+The `--read-file` variant checks for a successful read of a randomly generated code and an exact final answer. The `--visual` variant checks native image capability and verifies an exact phrase that appears only in rendered history. The `--summary` variant fills a small context window to force automatic compaction and checks that a validated summary retains an exact random identifier. The `managed` test starts the private llama.cpp process from `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF`, with a separate per-launch credential. The `--lean` option enables Scroll only. The last command expects an existing loopback OpenAI-compatible test endpoint.

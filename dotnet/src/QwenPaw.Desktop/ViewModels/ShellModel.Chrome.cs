@@ -17,7 +17,7 @@ public sealed partial class ShellModel
 
     internal void ShareChrome(string origin)
     {
-        if (SharingChrome || Busy || PlainChat || ScrollOnly || SkillOnly || HasAdvisor || Archived ||
+        if (SharingChrome || Busy || PlainChat || ScrollOnly || SkillOnly || HasToolSelection || HasAdvisor || Archived ||
             Chat != null && !LocalConversation || !Agent.ToolsEnabled || Agent.DisabledTools?.Contains("chrome_tab") == true)
             throw new InvalidOperationException("Use an idle local chat with Tools on and Advisor off.");
         var options = new ChromeOptions(origin).Validate();

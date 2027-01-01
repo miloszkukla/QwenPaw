@@ -15,6 +15,7 @@ public interface IWindowActions
     Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false);
     Task CopyAsync(string text);
     Task<IReadOnlyList<Attachment>> PickFilesAsync();
+    Task<string[]?> ChooseToolsAsync(IReadOnlyList<ToolDefinition> choices, string[] selected, CancellationToken token);
     Task<Attachment?> CaptureScreenAsync(string model, Func<bool> current, CancellationToken token);
     Task<string?> PickAudioAsync();
     Task<bool> SaveAsync(string name, string text);
@@ -36,7 +37,7 @@ public sealed partial class SidebarChat(ChatSpec spec, ShellModel shell) : Obser
 public sealed partial class ShellModel : ObservableObject, IDisposable
 {
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly Dictionary<string, (string Draft, Attachment[] Files, bool SkillOnly)> _drafts = [];
+    private readonly Dictionary<string, (string Draft, Attachment[] Files, bool SkillOnly, string[]? Tools)> _drafts = [];
     private readonly Dictionary<string, string> _observing = [];
     private CancellationTokenSource? _search;
     private LiveRun? _run;
@@ -79,9 +80,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ObservableCollection<Attachment> Attachments { get; } = [];
     public bool HasFiles => Attachments.Count > 0;
     public string ToolLabel => ImportedDialogue ? (PlainChat ? "Chat only" : "Imported chat") : SkillOnly ? "Skill only" :
+        HasToolSelection ? "Edit tools" :
         PlainChat ? "Chat only" : ScrollOnly ? "Scroll only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
     public string ToolHint => ImportedDialogue ? "Imported history has no workspace access. Toggle Scroll recall for this chat only." :
         SkillOnly ? "Uncheck Skill only to change tool access." :
+        HasToolSelection ? SelectionLabel :
         ScrollOnly ? "Restore this agent’s tools and workspace context" :
         PlainChat ? "Use Scroll recall without other tools or automatic workspace context" :
         "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
@@ -95,6 +98,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleTools()
     {
+        if (HasToolSelection)
+        {
+            ChooseToolsCommand.Execute(null);
+            return;
+        }
         if (ImportedDialogue)
         {
             PlainChat = !PlainChat;
@@ -333,7 +341,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     private void SaveDraft()
     {
         if (Draft.Length == 0 && !HasFiles) _drafts.Remove(DraftKey);
-        else _drafts[DraftKey] = (Draft, [.. Attachments], SkillOnly);
+        else _drafts[DraftKey] = (Draft, [.. Attachments], SkillOnly, _nextTools);
     }
 
     [RelayCommand]
@@ -362,10 +370,12 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Refresh();
         Attachments.Clear();
         Draft = "";
+        SetNextTools(null);
         if (_drafts.TryGetValue(DraftKey, out var saved))
         {
             Draft = saved.Draft;
             SkillOnly = saved.SkillOnly;
+            SetNextTools(saved.Tools);
             foreach (var file in saved.Files) Attachments.Add(file);
         }
         Host.Store.SetSetting("last-chat:" + Agent.Id, chat?.Id);

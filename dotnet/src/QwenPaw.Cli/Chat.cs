@@ -30,8 +30,27 @@ public sealed partial class Program
 
     private async Task ChatAsync(List<string> args)
     {
+        if (Flag(args, "--list-tools"))
+        {
+            if (args.Count > 0) throw new ArgumentException("Use chat --list-tools on its own.");
+            Json(host.SelectableTools(Agent.Id).Select(t => new
+            {
+                t.Name, t.Description, t.RequiresApproval, EstimatedTokens = ToolSelection.Estimate(t)
+            }));
+            return;
+        }
         var id = Option(args, "--chat");
         var provider = Option(args, "--provider");
+        var selectedTools = new List<string>();
+        while (Option(args, "--tool") is { } tool) selectedTools.Add(tool);
+        if (selectedTools.Count > 0)
+        {
+            if (args.TakeWhile(x => x != "--").Any(x => x is "--no-tools" or "--scroll-only" or "--skill-only" or
+                "--visual" or "--openui" or "--chrome-tab" or "--browser-origin" or "--browser-executable" or
+                "--show-browser" or "--trust-mcp" or "--trust-acp" or "--trust-cloud"))
+                throw new ArgumentException("Use --tool without another tool, browser or task mode.");
+            ToolSelection.Check(host.SelectableTools(Agent.Id, !Console.IsInputRedirected), selectedTools);
+        }
         bool plain = Flag(args, "--no-tools");
         bool recall = Flag(args, "--scroll-only");
         bool interactiveAnswers = Flag(args, "--openui");
@@ -53,7 +72,8 @@ public sealed partial class Program
             throw new ArgumentException("Supply at least one --browser-origin for browser access.");
         if (origins.Count != 0 && (plain || recall || skill || Console.IsInputRedirected))
             throw new ArgumentException("Browser access needs an interactive terminal and tools enabled.");
-        var options = skill ? RunOptions.SkillOnly(!Console.IsInputRedirected) :
+        var options = selectedTools.Count > 0 ? RunOptions.SelectTools(selectedTools, !Console.IsInputRedirected) :
+            skill ? RunOptions.SkillOnly(!Console.IsInputRedirected) :
             recall ? RunOptions.ScrollOnly(!Console.IsInputRedirected) :
             new RunOptions(Interactive: !Console.IsInputRedirected, AllowDelegation: !plain,
             EnableTools: !plain, IncludeWorkspace: !plain);
@@ -70,9 +90,14 @@ public sealed partial class Program
             throw new ArgumentException("Cloud agents require full tool access and an interactive terminal.");
         if (provider != null) host.Provider(provider);
         var chat = id != null ? OwnedChat(id) : host.CreateChat(Agent.Id, providerId: provider);
+        if (options.SelectedToolsOnly && (chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false }
+            || host.ActiveAdvisor(chat) != null))
+            throw new ArgumentException("Choose an active local chat without Advisor for --tool.");
         if (id != null && provider != null && chat.ProviderId != provider)
             Store.SaveChat(chat = chat with { ProviderId = provider });
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
+        if (options.SelectedToolsOnly)
+            Console.Error.WriteLine($"Selected tools · {string.Join(", ", options.AllowedTools!)}");
         if (chat.ImportedDialogue) Console.Error.WriteLine("Imported conversation · no workspace access or external tools.");
         if (runners.Count > 0)
         {
@@ -171,7 +196,7 @@ public sealed partial class Program
     {
         if (options.DirectSkillOnly && host.ResolveSkill(chat, prompt) == null)
             throw new ArgumentException("Use --skill-only with a direct skill command such as /[file_reader] <task>.");
-        if (files == null && await host.ChatCommandAsync(chat, prompt, token) is { } command)
+        if (!options.SelectedToolsOnly && files == null && await host.ChatCommandAsync(chat, prompt, token) is { } command)
         {
             Print(command);
             return;

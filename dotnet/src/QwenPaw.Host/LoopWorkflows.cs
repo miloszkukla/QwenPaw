@@ -14,6 +14,12 @@ public sealed partial class PawHost
 
     public LiveRun StartTurn(string chatId, string input, Attachment[]? files = null, RunOptions? options = null)
     {
+        if (options?.SelectedToolsOnly == true)
+        {
+            if (input.TrimStart().StartsWith('/') && !input.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                throw new InvalidOperationException("Clear selected tools before using a command. Start with // for literal text.");
+            return StartLiteral(chatId, input.StartsWith("//", StringComparison.Ordinal) ? input[1..] : input, files, options);
+        }
         if (options?.DirectSkillOnly == true) return StartChatTurn(chatId, input, files, options);
         if (input.StartsWith("//", StringComparison.Ordinal)) return StartLiteral(chatId, input[1..], files, options);
         if (files is not { Length: > 0 } && ModeCommand.Parse(input) is { } workflow)
