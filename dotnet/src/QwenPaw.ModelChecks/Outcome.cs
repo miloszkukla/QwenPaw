@@ -18,6 +18,7 @@ internal sealed record Outcome(CapabilityStatus Capability, AvailabilityStatus A
                 ModelProbe.Text => "No complete assistant text was observed.",
                 ModelProbe.Tools => "The response did not contain exactly the expected tool call.",
                 ModelProbe.Image => "The response did not identify the test image's color.",
+                ModelProbe.Video => "The response did not identify the test video's color.",
                 _ => "The response did not match the requested JSON object."
             }, probe == ModelProbe.Text, Live: false);
 
@@ -26,6 +27,7 @@ internal sealed record Outcome(CapabilityStatus Capability, AvailabilityStatus A
             ModelProbe.Text => "The model returned text.",
             ModelProbe.Tools => "The model requested the test tool with the expected arguments.",
             ModelProbe.Image => "The model identified the test image's color.",
+            ModelProbe.Video => "The model identified the test video's color.",
             _ => "The model returned the requested JSON object."
         }, false);
     }
@@ -99,6 +101,11 @@ internal sealed record Outcome(CapabilityStatus Capability, AvailabilityStatus A
             ModelProbe.Image => Has("does not support images", "does not support image input", "does not support vision",
                 "does not support multimodal", "image input is not supported", "images are not supported",
                 "vision is not supported", "image input not supported", "unsupported image input", "only supports text input", "不支持图片", "不支持图像"),
+            ModelProbe.Video => !Has(" format", "codec", "encoding", "mime", "视频格式", "视频编码", "影片格式") &&
+                (Has("does not support videos", "does not support video input", "does not support multimodal",
+                    "video is not supported", "videos are not supported", "video input is not supported", "video inputs are not supported",
+                    "video input not supported", "unsupported video input", "only supports text input", "不支持视频", "不支援影片") ||
+                 detail.TrimEnd('.', ' ', '\n', '\r').EndsWith("does not support video", StringComparison.Ordinal)),
             ModelProbe.Structured => Has("does not support structured output", "structured output is not supported",
                 "does not support json output", "json output is not supported", "不支持结构化输出"),
             _ => false

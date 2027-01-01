@@ -7,7 +7,8 @@ namespace QwenPaw.ModelChecks;
 [Flags]
 public enum ModelProbe
 {
-    None = 0, Text = 1, Tools = 2, Image = 4, Structured = 8,
+    None = 0, Text = 1, Tools = 2, Image = 4, Structured = 8, Video = 16,
+    // Preserve the original four checks. Request All | Video to include the optional video turn.
     All = Text | Tools | Image | Structured
 }
 
@@ -37,7 +38,7 @@ public sealed record ModelReport(
     public bool Matches(ProviderProfile provider, string? agentId = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        return Availability != null && Results is { Count: >= 1 and <= 4 } &&
+        return Availability != null && Results is { Count: >= 1 and <= 5 } &&
             Results.All(result => result != null) && string.Equals(Fingerprint, Identity(provider, agentId), StringComparison.Ordinal);
     }
 

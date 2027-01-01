@@ -280,12 +280,15 @@ The [local checks](src/QwenPaw.Diagnostics/README.md) include storage, model set
 
 ### Test a model
 
-Open **Models → Test model** for the selected provider. A short text request checks basic availability. Optional probes check the exact arguments of a synthetic tool call, the color of a small image, and a requested JSON object. These checks use the configured account and can consume its allowance. Codex uses the current CLI login. Checks have no chat history, workspace access, external tools or fallback provider. The result shows first output, elapsed time and reported token counts without creating conversations or saving raw responses.
+Open **Models → Test model** for the selected provider. A short text request checks basic availability. Optional probes check the exact arguments of a synthetic tool call, the color of a small image or a short silent video, and a requested JSON object. These checks use the configured account and can consume its allowance. Codex uses the current CLI login. Checks have no chat history, workspace access, external tools or fallback provider. The result shows first output, elapsed time and reported token counts without creating conversations or saving raw responses.
 
 ```sh
 qwenpaw models test codex --all
 qwenpaw models test qwenpaw-local --tools --structured --timeout 180
+qwenpaw models test <gemini-provider-id> --video
 ```
+
+Both `--video` and `--all` request the video check. Only the native Gemini adapter can send the MP4. Other adapters report video as unsupported without a video request. The text baseline still runs.
 
 Each selected check has its own timeout in seconds. A failed or ambiguous response can leave support unknown. The local Flash adapter sends text only, so image checks and Visual Compact skip it. The JSON check measures a single requested answer and does not guarantee schema enforcement. See [check definitions](src/QwenPaw.ModelChecks/README.md).
 

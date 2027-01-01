@@ -5,7 +5,7 @@ namespace QwenPaw.ModelChecks;
 /// <summary>One explicit, isolated diagnostic pass through a host-owned model loop.</summary>
 public sealed class ModelChecker
 {
-    private static readonly ModelProbe[] Order = [ModelProbe.Text, ModelProbe.Tools, ModelProbe.Image, ModelProbe.Structured];
+    private static readonly ModelProbe[] Order = [ModelProbe.Text, ModelProbe.Tools, ModelProbe.Image, ModelProbe.Structured, ModelProbe.Video];
     private readonly IAgentLoop _loop;
     private readonly string? _agentId;
     private readonly TimeProvider _clock;
@@ -19,6 +19,13 @@ public sealed class ModelChecker
         _clock = clock ?? TimeProvider.System;
     }
 
+    /// <summary>Whether the native adapter can put the diagnostic MP4 on the wire. Performs no I/O.</summary>
+    public static bool CanSendVideo(ProviderProfile provider)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        return !provider.TextOnlyTransport && ToolMedia.Supports(SyntheticProbe.VideoMime, provider.Kind);
+    }
+
     /// <summary>
     /// Checks basic text availability before any selected optional probes. Each probe has its own deadline.
     /// No workspace, fallback, chat history or live tool runner is used.
@@ -30,7 +37,7 @@ public sealed class ModelChecker
         ArgumentException.ThrowIfNullOrWhiteSpace(provider.Id);
         ArgumentException.ThrowIfNullOrWhiteSpace(provider.Model);
         if (!Enum.IsDefined(provider.Kind)) throw new ArgumentOutOfRangeException(nameof(provider));
-        if (probes == ModelProbe.None || (probes & ~ModelProbe.All) != 0)
+        if (probes == ModelProbe.None || (probes & ~(ModelProbe.All | ModelProbe.Video)) != 0)
             throw new ArgumentOutOfRangeException(nameof(probes));
         if (timeoutSeconds is < 1 or > 600) throw new ArgumentOutOfRangeException(nameof(timeoutSeconds));
         cancellationToken.ThrowIfCancellationRequested();
@@ -51,10 +58,13 @@ public sealed class ModelChecker
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (probe != ModelProbe.Text && !probes.HasFlag(probe)) continue;
-            if (probe == ModelProbe.Image && profile.TextOnlyTransport)
+            if (!stopped && (probe == ModelProbe.Image && profile.TextOnlyTransport ||
+                probe == ModelProbe.Video && !CanSendVideo(profile)))
             {
-                var unavailable = new ModelObservation(probe, CapabilityStatus.Unsupported,
-                    "The local adapter sends text only. No image request was made.", 0, null, null);
+                var message = probe == ModelProbe.Video
+                    ? "The selected adapter cannot send MP4 video. No video request was made."
+                    : "The local adapter sends text only. No image request was made.";
+                var unavailable = new ModelObservation(probe, CapabilityStatus.Unsupported, message, 0, null);
                 results.Add(unavailable);
                 progress?.Invoke(unavailable);
                 continue;

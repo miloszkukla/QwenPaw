@@ -32,6 +32,7 @@ internal sealed class ProbeFixture : IAgentLoop
         {
             ModelProbe.Tools => Answer("", [ExpectedCall]),
             ModelProbe.Image => Answer("red"),
+            ModelProbe.Video => Answer("blue"),
             ModelProbe.Structured => Answer(StructuredAnswer),
             _ => Answer("OK")
         }
@@ -40,6 +41,7 @@ internal sealed class ProbeFixture : IAgentLoop
     internal static ModelProbe Kind(TurnRequest request)
     {
         if (request.Tools.Count > 0) return ModelProbe.Tools;
+        if (request.History[0].Attachments is [{ MediaType: "video/mp4" }]) return ModelProbe.Video;
         if (request.History[0].Attachments != null) return ModelProbe.Image;
         if (request.History[0].Text.Contains("JSON", StringComparison.Ordinal)) return ModelProbe.Structured;
         return ModelProbe.Text;

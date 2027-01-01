@@ -13,6 +13,12 @@ public sealed partial class ManagementPage
     {
         var tools = Toggle("Tool calls with a simulated tool", false);
         var image = Toggle("Image recognition with a small color swatch", false);
+        var video = Toggle("Video recognition with a short silent color clip", false);
+        if (!ModelChecker.CanSendVideo(selected))
+        {
+            video.Content = "Video recognition unavailable on this adapter";
+            video.IsEnabled = false;
+        }
         if (selected.TextOnlyTransport)
         {
             image.Content = "Image recognition unavailable on this text-only adapter";
@@ -28,7 +34,7 @@ public sealed partial class ManagementPage
         var body = Stack(Text($"{selected.Name} · {selected.Model}", "section"), Text(route),
             Text("Check a short text reply first. Each optional check uses one additional request. " +
                 "Only synthetic prompts are used. No chat, files, real tools or fallback model are included."),
-            tools, image, structured, Field("Seconds per request (1–600)", timeout));
+            tools, image, video, structured, Field("Seconds per request (1–600)", timeout));
         if (!await WindowActions.DialogAsync(Owner, "Test model", body, "Run checks", validate: () =>
         {
             if (!int.TryParse(Value(timeout), NumberStyles.None, CultureInfo.InvariantCulture, out seconds)
@@ -38,6 +44,7 @@ public sealed partial class ManagementPage
         var probes = ModelProbe.Text;
         if (tools.IsChecked == true) probes |= ModelProbe.Tools;
         if (image.IsChecked == true) probes |= ModelProbe.Image;
+        if (video.IsEnabled && video.IsChecked == true) probes |= ModelProbe.Video;
         if (structured.IsChecked == true) probes |= ModelProbe.Structured;
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
         var status = Text("Checking text…", "label");

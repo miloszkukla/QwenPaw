@@ -74,6 +74,19 @@ public sealed class ProviderLoopTests
         Assert.Equal(4, fixture.Requests.Count);
     }
 
+    [Fact]
+    public async Task OpenAIChatMakesOnlyTheTextRequestWhenVideoIsSelected()
+    {
+        var fixture = new Handler();
+        using var http = new HttpClient(fixture);
+        var report = await new ModelChecker(new AgentLoop(http)).CheckAsync(Model, ModelProbe.Video);
+        Assert.Equal(AvailabilityStatus.Available, report.Availability.Status);
+        Assert.Equal(CapabilityStatus.Unsupported, report.StatusOf(ModelProbe.Video));
+        var body = Assert.Single(fixture.Requests);
+        Assert.DoesNotContain("video", body.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(JsonValueKind.String, body.GetProperty("messages")[0].GetProperty("content").ValueKind);
+    }
+
     private sealed class Handler : HttpMessageHandler
     {
         internal readonly List<JsonElement> Requests = [];

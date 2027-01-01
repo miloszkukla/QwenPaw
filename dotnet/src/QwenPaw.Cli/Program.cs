@@ -388,7 +388,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         models list | catalog | install | discover <id> | use <id>
         models local list | add <alias> <file.gguf> [--sha256 <digest>] | validate <alias>
         models local install-runtime <alias> | forget <alias> --confirm
-        models test <id> [--all | --tools --image --structured] [--timeout 1..600]
+        models test <id> [--all | --tools --image --video --structured] [--timeout 1..600]
         models threads [auto|1-256]                    CPU threads at the next local engine start
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
         models parameters <id> [json]                  Read or update generation settings on an HTTP model
