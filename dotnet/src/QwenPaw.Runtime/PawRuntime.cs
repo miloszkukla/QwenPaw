@@ -28,6 +28,7 @@ public sealed record RunOptions(bool Interactive = true, bool AllowDelegation = 
     VisualEffort? VisualEffort = null, int? MaxToolCalls = null)
 {
     public IReadOnlyList<ToolBinding> ScopedTools { get; init; } = [];
+    internal ProjectTurn? Project { get; init; }
     public AdvisorSelection? Advice { get; init; }
     public SkillInvocation? RequiredSkill { get; init; }
     public bool DirectSkillOnly { get; private init; }
@@ -172,6 +173,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 if (chat.Archived) throw new InvalidOperationException("Restore this archived chat before sending.");
                 var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
                 var providers = _store.Providers();
+                options?.Project?.Validate(chat, agent);
                 if (options?.SelectedToolsOnly == true)
                 {
                     if (workflow != null || mobile != null) throw new InvalidOperationException("Select tools in a local chat.");
@@ -222,7 +224,8 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         ToolsEnabled = false, ShellEnabled = false, FallbackProviderId = null
                     };
                 }
-                var fallback = chat.ProviderId == null && options?.Advice == null && options?.SelectedToolsOnly != true
+                var fallback = chat.ProviderId == null && options?.Advice == null && options?.SelectedToolsOnly != true &&
+                    options?.Project == null
                     ? providers.FirstOrDefault(p => p.Id == agent.FallbackProviderId && p.Id != provider.Id) : null;
                 // Dedicated workflows and paired devices bind to their own reviewed model profiles.
                 if (workflow == null && mobile == null && options?.Advice == null)
@@ -239,6 +242,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     if (title.Length > 72) title = title[..(char.IsHighSurrogate(title[71]) ? 71 : 72)] + "…";
                     _store.SaveChat(chat = chat with { Name = title, UpdatedAt = DateTimeOffset.UtcNow });
                     if (workflow == null && mobile == null && options?.Advice == null && options?.RequiredSkill == null &&
+                        options?.Project == null &&
                         chat is { Channel: "console", Source: "chat", UserId: "local" } &&
                         !string.IsNullOrWhiteSpace(prompt) && !prompt.TrimStart().StartsWith('/'))
                         queueTitle = PrepareTitle?.Invoke(chat, provider, prompt.Trim());
@@ -246,7 +250,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
 
                 var info = new RunInfo(Guid.NewGuid().ToString("N"), chatId, provider.Id, provider.Model,
                     RunState.Running, DateTimeOffset.UtcNow);
-                var run = new LiveRun(info);
+                var run = new LiveRun(info) { IsProject = options?.Project != null };
                 _store.SaveRun(info);
                 try
                 {
@@ -308,6 +312,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
                 chat is { Channel: "console", Source: "chat", UserId: "local" })
                 context += "\n\n" + OpenUI.OpenUiParser.Instructions;
             var settings = ScrollOptions.Load(_store, agent.Id);
+            if (options.Project != null)
+            {
+                context = ProjectTurn.Guidance;
+                settings = settings with { SummaryProviderId = null };
+            }
             var loopOptions = LoopOptions.Load(_store, agent.Id);
             var repetition = loopOptions.Repetition ? new RepetitionGate() : null;
             var allowed = options.AllowedTools?.ToHashSet(StringComparer.Ordinal);
@@ -323,7 +332,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
             var offloads = options.Interactive && options.AllowDelegation && !options.DirectSkillOnly &&
                 options.IncludeWorkspaceContext && allowed == null && chat is { Channel: "console", Source: "chat", UserId: "local" } &&
                 agent.DisabledTools?.Contains("background_tool_result") != true ? Offloads : null;
-            if (options.DirectSkillOnly && workspace?.Tools.FirstOrDefault(t => t.Name == "read_skill") is { } reader)
+            if (options.Project is { } project)
+            {
+                foreach (var binding in project.Tools) tools.Add(binding.Definition.Name, binding);
+            }
+            else if (options.DirectSkillOnly && workspace?.Tools.FirstOrDefault(t => t.Name == "read_skill") is { } reader)
                 tools.Add(reader.Name, new(reader, workspace.ExecuteAsync));
             else if (options.SelectedToolsOnly)
             {
@@ -543,9 +556,19 @@ public sealed partial class PawRuntime : IAsyncDisposable
                                 caution = (caution == null ? "" : caution + "\n") +
                                     "Scroll can keep up to 1,000,000 characters of this result in the chat or background task.";
                             var approval = new ToolApproval(Guid.NewGuid().ToString("N"), info.Id, chat.Id,
-                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), caution);
+                                agent.Id, call, DateTimeOffset.UtcNow.Add(ApprovalTimeout), caution)
+                            {
+                                LocalOnly = options.Project != null
+                            };
                             if (!await run.AskAsync(approval, _store.SaveRun, stop).ConfigureAwait(false))
+                            {
+                                if (approval.LocalOnly)
+                                {
+                                    awaitingOwner = true;
+                                    return Denied("Project permission declined or expired. No more tools are allowed this turn.");
+                                }
                                 return Denied("Permission declined or expired. Do not retry this action.");
+                            }
                         }
                         stop.ThrowIfCancellationRequested();
                         // The owner can change a grant from another window or process during review.

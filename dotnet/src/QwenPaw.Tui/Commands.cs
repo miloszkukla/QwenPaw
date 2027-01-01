@@ -39,20 +39,30 @@ internal sealed partial class TerminalSession
         new("/quit", "Close the terminal")
     ];
 
+    // Keep completion, help and dispatch on the same local-only command list.
+    private static readonly Choice[] ProjectCommands =
+    [
+        new("/project", "Show this launch's directory and approval scope"),
+        .. Commands.Where(c => c.Id is "/help" or "/resume" or "/theme" or "/inspect" or "/tools" or "/model"
+            or "/clear" or "/compact" or "/compact_str" or "/context" or "/history" or "/message" or "/usage"
+            or "/status" or "/attach" or "/detach" or "/retry" or "/cancel" or "/quit")
+    ];
+
+    private Choice[] AvailableCommands => _project == null ? Commands : ProjectCommands;
+
     private const string HelpKeys = """
         Enter sends or queues    Shift+Enter or Ctrl+J adds a line
         ↑ recalls the last queued draft when the editor is empty
         Tab completes a command    PgUp/PgDn scroll    Ctrl+End follows
         Ctrl+A/E line start/end    Ctrl+W delete word    Ctrl+U/K trim line
         Ctrl+T hides tools    Ctrl+I inspects    Esc cancels    Ctrl+C quits
-        Use /[skill] for details, /[skill] <task> to run it, or // for a literal slash.
         """;
 
     private Action<string>? _choose;
     internal int SuggestionIndex { get; private set; }
 
     internal Choice[] Suggestions => Editor.Text.StartsWith('/') && !Editor.Text.Any(char.IsWhiteSpace)
-        ? Commands.Where(c => c.Id.StartsWith(Editor.Text, StringComparison.OrdinalIgnoreCase)).ToArray()
+        ? AvailableCommands.Where(c => c.Id.StartsWith(Editor.Text, StringComparison.OrdinalIgnoreCase)).ToArray()
         : [];
 
     private void Pick(string title, Choice[] choices, Action<string> select)
@@ -88,11 +98,22 @@ internal sealed partial class TerminalSession
         var parts = input.Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var command = parts[0].ToLowerInvariant();
         var arg = parts.ElementAtOrDefault(1) ?? "";
+        if (_project != null && (!ProjectCommands.Any(c => c.Id == command) ||
+            (command is "/clear" or "/project" && arg.Length > 0)))
+            throw new InvalidOperationException("Unavailable in Coding Mode. Type /help or use // for a literal slash.");
         switch (command)
         {
             case "/help":
-                Info = "Keyboard\n" + HelpKeys + "\n\nCommands\n" +
-                    string.Join('\n', Commands.Select(c => $"{c.Id,-14} {c.Label}"));
+                var hint = _project == null
+                    ? "Use /[skill] for details, /[skill] <task> to run it, or // for a literal slash."
+                    : "Use /project for file permissions and // for a literal slash.";
+                Info = "Keyboard\n" + HelpKeys + "\n" + hint + "\n\nCommands\n" +
+                    string.Join('\n', AvailableCommands.Select(c => $"{c.Id,-14} {c.Label}"));
+                return;
+            case "/project" when _project != null:
+                Info = $"Coding Mode · {_project.Directory}\n" +
+                    "This launch only. Every list, read, replacement and file creation requires your approval.\n" +
+                    "Project tool calls and results become part of chat history. /attach reads the agent workspace.";
                 return;
             case "/quit": Quitting = true; return;
             case "/cancel": Interrupt(); return;
@@ -140,7 +161,7 @@ internal sealed partial class TerminalSession
             case "/resume":
                 if (arg is "" or "list")
                 {
-                    var chats = _host.Store.Chats(Agent.Id).OrderByDescending(c => c.UpdatedAt)
+                    var chats = _host.Store.Chats(Agent.Id).Where(CanResume).OrderByDescending(c => c.UpdatedAt)
                         .Take(arg.Length == 0 ? 20 : int.MaxValue);
                     Pick("Resume chat", chats.Select(c => new Choice(c.Id,
                         $"{c.Id[..Math.Min(8, c.Id.Length)]}  {c.UpdatedAt.LocalDateTime:MMM dd HH:mm}  {c.Name}")).ToArray(), Resume);

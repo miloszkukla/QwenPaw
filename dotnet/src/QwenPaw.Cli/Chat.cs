@@ -41,6 +41,15 @@ public sealed partial class Program
         }
         var id = Option(args, "--chat");
         var provider = Option(args, "--provider");
+        var projectPath = Option(args, "--project");
+        if (projectPath != null)
+        {
+            if (args.TakeWhile(x => x != "--").Any(x => x.StartsWith("--", StringComparison.Ordinal) &&
+                x is not ("--attach" or "--native-pdf")))
+                throw new ArgumentException("Use --project without other tools or task modes. Put literal options after --.");
+            if (Console.IsInputRedirected || Console.IsErrorRedirected)
+                throw new ArgumentException("Use --project in an interactive terminal to review each operation.");
+        }
         var selectedTools = new List<string>();
         while (Option(args, "--tool") is { } tool) selectedTools.Add(tool);
         if (selectedTools.Count > 0)
@@ -89,7 +98,11 @@ public sealed partial class Program
         if (cloud.Count > 0 && (plain || recall || skill || Console.IsInputRedirected))
             throw new ArgumentException("Cloud agents require full tool access and an interactive terminal.");
         if (provider != null) host.Provider(provider);
+        using var project = projectPath == null ? null : host.OpenProject(Agent.Id, projectPath);
         var chat = id != null ? OwnedChat(id) : host.CreateChat(Agent.Id, providerId: provider);
+        if (project != null && (chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false }
+            || host.ActiveAdvisor(chat) != null))
+            throw new ArgumentException("Choose an active local chat without Advisor for --project.");
         if (options.SelectedToolsOnly && (chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false }
             || host.ActiveAdvisor(chat) != null))
             throw new ArgumentException("Choose an active local chat without Advisor for --tool.");
@@ -142,6 +155,12 @@ public sealed partial class Program
             files.Add(await PawHost.AttachmentAsync(path, file, token, nativePdf));
         }
         if (args is ["--", ..]) args.RemoveAt(0);
+        if (project != null)
+        {
+            Console.Error.WriteLine($"Project · {Clean(project.Directory)} · approved file contents stay in this chat.");
+            await ProjectChatAsync(project, chat, string.Join(" ", args), files.Count == 0 ? null : [.. files]);
+            return;
+        }
         if (chrome != null)
         {
             if (args.Count == 0 || string.Join(" ", args).TrimStart().StartsWith('/') ||
@@ -190,6 +209,29 @@ public sealed partial class Program
             await SendAsync(chat, input, null, options);
             chat = host.Chat(chat.Id);
         }
+    }
+
+    private async Task ProjectChatAsync(ProjectAccess project, ChatSpec chat, string prompt, Attachment[]? files)
+    {
+        bool session = prompt.Length == 0 && files == null;
+        if (session) Console.Error.WriteLine("Type a message for this project or /exit to quit.");
+        do
+        {
+            if (session)
+            {
+                Console.Write("› ");
+                var input = await Console.In.ReadLineAsync(token);
+                if (input is null or "/exit" or "/quit") break;
+                if (string.IsNullOrWhiteSpace(input)) continue;
+                prompt = input;
+            }
+            string text = prompt.TrimStart();
+            if (text.StartsWith('/') && !text.StartsWith("//", StringComparison.Ordinal))
+                throw new ArgumentException("Project messages do not run slash commands. Start with // for literal text.");
+            if (text.StartsWith("//", StringComparison.Ordinal)) text = text[1..];
+            var run = host.StartProjectTurn(project, chat.Id, text, files);
+            await WatchRunAsync(chat, run);
+        } while (session && !token.IsCancellationRequested);
     }
 
     private async Task SendAsync(ChatSpec chat, string prompt, Attachment[]? files, RunOptions options)
@@ -257,7 +299,8 @@ public sealed partial class Program
             if (state.Partial != null && written.GetValueOrDefault(state.Partial.Id) != -1) Stream(state.Partial);
             if (state.Approval is { } decision && asked.Add(decision.Id))
             {
-                Console.Error.WriteLine($"\n{Clean(decision.Call.Name)}\n{Clean(decision.Call.Arguments)}");
+                Console.Error.WriteLine($"\n{Clean(decision.Call.Name)}");
+                if (!decision.LocalOnly) Console.Error.WriteLine(Clean(decision.Call.Arguments));
                 if (decision.Warning != null) Console.Error.WriteLine(Clean(decision.Warning));
                 Console.Error.Write("Allow this call once? [y/N] ");
                 var input = await Console.In.ReadLineAsync(token);

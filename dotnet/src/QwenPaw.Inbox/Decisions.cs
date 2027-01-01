@@ -7,6 +7,7 @@ namespace QwenPaw.Inbox;
 public sealed partial class InboxStore
 {
     public InboxMessage RequestApproval(ToolApproval approval, string sessionId) =>
+        approval.LocalOnly ? throw new InvalidOperationException("Review this operation in the local project chat.") :
         Publish(new InboxMessage(approval.AgentId, "approval", approval.Id, "approval_pending", "pending",
             approval.Call.Name, approval.Warning == null ? approval.Call.Arguments :
                 approval.Warning + "\n" + approval.Call.Arguments, RunId: approval.RunId, SessionId: sessionId,

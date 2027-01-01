@@ -755,6 +755,7 @@ public sealed partial class HostTests : IAsyncDisposable
         public ProviderProfile? Fallback { get; private set; }
         public bool Pause { get; set; }
         public ToolCall? Call { get; set; }
+        public ToolCall? FollowUp { get; set; }
         public ChatMessage? Result { get; private set; }
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -773,6 +774,12 @@ public sealed partial class HostTests : IAsyncDisposable
                 yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "", [Call]));
                 Result = await execute(Call, cancellationToken);
                 yield return new(TurnEventKind.Message, Message: Result);
+                if (FollowUp != null)
+                {
+                    yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "", [FollowUp]));
+                    Result = await execute(FollowUp, cancellationToken);
+                    yield return new(TurnEventKind.Message, Message: Result);
+                }
             }
             yield return new(TurnEventKind.Message, Message: new(Role.Assistant, "answer\n⟦ a headline ⟧"));
         }

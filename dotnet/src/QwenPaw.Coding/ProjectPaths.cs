@@ -86,7 +86,7 @@ internal static class ProjectPaths
 
     // Worktrees have a gitfile rather than a .git directory. Follow only reciprocal
     // links back to a real worktree record inside the owning repository.
-    internal static string? Metadata(string root)
+    internal static string? Metadata(string root, Action<string, string>? validateWorktree = null)
     {
         DirectoryPath(root);
         string marker = Path.Combine(root, ".git");
@@ -97,33 +97,40 @@ internal static class ProjectPaths
         NoLink(gitfile);
         if (!gitfile.Exists)
             return null;
-        string pointer = Pointer(gitfile);
+        bool strict = validateWorktree != null;
+        string pointer = Pointer(gitfile, strict);
         if (!pointer.StartsWith("gitdir: ", StringComparison.Ordinal))
             throw new InvalidDataException("This project has an invalid .git file.");
-        var admin = new DirectoryInfo(Path.GetFullPath(pointer[8..], root));
+        var admin = new DirectoryInfo(strict ? ProjectTurn.LiteralPath(pointer[8..]) : Path.GetFullPath(pointer[8..], root));
         if (admin.Parent?.Name != "worktrees" || admin.Parent.Parent?.Name != ".git" ||
             admin.Parent.Parent.Parent is not { } owner)
             throw new UnauthorizedAccessException("This is not a supported local worktree.");
+        validateWorktree?.Invoke(owner.FullName, admin.FullName);
         DirectoryPath(owner.FullName);
         NoLink(admin.Parent.Parent);
         NoLink(admin.Parent);
         NoLink(admin);
         if (!admin.Exists)
             throw new UnauthorizedAccessException("This is not a supported local worktree.");
-        string reverse = Pointer(new FileInfo(Path.Combine(admin.FullName, "gitdir")));
-        string common = Pointer(new FileInfo(Path.Combine(admin.FullName, "commondir")));
+        string reverse = Pointer(new FileInfo(Path.Combine(admin.FullName, "gitdir")), strict);
+        string common = Pointer(new FileInfo(Path.Combine(admin.FullName, "commondir")), strict);
+        if (strict)
+        {
+            ProjectTurn.LiteralPath(reverse);
+            if (common is not ("../.." or @"..\..")) ProjectTurn.LiteralPath(common);
+        }
         if (!Comparer.Equals(Path.GetFullPath(reverse, admin.FullName), marker) ||
             !Comparer.Equals(Path.GetFullPath(common, admin.FullName), admin.Parent.Parent.FullName))
             throw new UnauthorizedAccessException("The worktree metadata does not point back to this project.");
         return admin.Parent.Parent.FullName;
     }
 
-    private static string Pointer(FileInfo file)
+    private static string Pointer(FileInfo file, bool strict)
     {
         NoLink(file);
         if (!file.Exists || file.Length is <= 0 or > 8192)
             throw new InvalidDataException("Unsupported worktree pointer.");
-        string value = File.ReadAllText(file.FullName).TrimEnd('\r', '\n');
+        string value = (strict ? ProjectTurn.ReadPointer(file) : File.ReadAllText(file.FullName)).TrimEnd('\r', '\n');
         if (value.Length == 0 || value.Any(char.IsControl))
             throw new InvalidDataException("Invalid worktree pointer.");
         return value;

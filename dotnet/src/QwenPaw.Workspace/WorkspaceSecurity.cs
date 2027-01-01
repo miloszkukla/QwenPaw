@@ -100,7 +100,16 @@ public sealed partial class WorkspaceService
         new(WorkspaceGuardDecision.Deny, [new(id, WorkspaceGuardSeverity.Critical, message)]);
 
     /// <summary>Preflight a workspace call without executing it or creating files. Findings omit argument values.</summary>
-    public WorkspaceGuardResult InspectTool(ToolCall call)
+    public WorkspaceGuardResult InspectTool(ToolCall call) => InspectTool(call, policyOnly: false);
+
+    /// <summary>Check file tool arguments and configured denials without resolving a workspace path.
+    /// External project editors must enforce their own path and write protections.</summary>
+    public WorkspaceGuardResult InspectFilePolicy(ToolCall call) =>
+        call.Name is "list_files" or "read_file" or "write_file" or "edit_file"
+            ? InspectTool(call, policyOnly: true)
+            : Deny("TOOL_DISABLED", "Unsupported file operation.");
+
+    private WorkspaceGuardResult InspectTool(ToolCall call, bool policyOnly)
     {
         ArgumentNullException.ThrowIfNull(call);
         var definition = Tools.FirstOrDefault(tool => tool.Name == call.Name);
@@ -114,7 +123,7 @@ public sealed partial class WorkspaceService
             {
                 AllowDuplicateProperties = false, MaxDepth = 8
             });
-            return InspectArguments(definition, document.RootElement);
+            return InspectArguments(definition, document.RootElement, policyOnly);
         }
         catch (JsonException)
         {
@@ -122,7 +131,7 @@ public sealed partial class WorkspaceService
         }
     }
 
-    private WorkspaceGuardResult InspectArguments(ToolDefinition definition, JsonElement args)
+    private WorkspaceGuardResult InspectArguments(ToolDefinition definition, JsonElement args, bool policyOnly = false)
     {
         var invalid = Deny("INVALID_ARGUMENTS", "Use the supported tool parameters and required fields.");
         if (args.ValueKind != JsonValueKind.Object) return invalid;
@@ -164,6 +173,7 @@ public sealed partial class WorkspaceService
             return Deny("GUARD_TIMEOUT", "The workspace rule evaluation exceeded its time limit.");
         }
 
+        if (policyOnly) return new(WorkspaceGuardDecision.Allow, []);
         foreach (string key in new[] { "file_path", "path", "cwd" })
         {
             if (!args.TryGetProperty(key, out var value) || value.ValueKind == JsonValueKind.Null) continue;

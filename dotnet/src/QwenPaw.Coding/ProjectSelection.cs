@@ -59,6 +59,16 @@ public sealed class ProjectSelection(string workspaceRoot)
         };
     }
 
+    /// <summary>Open an explicitly authorized text editor for one turn without consulting saved selections.</summary>
+    public GitProject OpenForTurn(string directory, string profileRoot, Func<string, bool> isWorkspacePathProtected,
+        Func<bool> stillSelected)
+    {
+        ArgumentNullException.ThrowIfNull(isWorkspacePathProtected);
+        ArgumentNullException.ThrowIfNull(stillSelected);
+        var turn = new ProjectTurn(directory, profileRoot, WorkspaceRoot, isWorkspacePathProtected, stillSelected);
+        return new GitProject(turn.Root) { EditorWorkspaceRoot = WorkspaceRoot, Turn = turn };
+    }
+
     public void SetEnabled(bool enabled)
     {
         lock (Gate)

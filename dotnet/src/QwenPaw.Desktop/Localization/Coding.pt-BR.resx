@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Ask" xml:space="preserve"><value>Perguntar sobre o projeto</value></data>
+  <data name="Choose" xml:space="preserve"><value>Escolher projeto</value></data>
+  <data name="Next" xml:space="preserve"><value>Próxima mensagem · Revise cada ação em {0}</value></data>
+  <data name="Files" xml:space="preserve"><value>Arquivos do projeto</value></data>
+  <data name="Review" xml:space="preserve"><value>Na próxima mensagem, revise cada solicitação para listar, ler ou alterar arquivos. O conteúdo aprovado fica no chat.</value></data>
+  <data name="Changed" xml:space="preserve"><value>A pasta selecionada mudou. Confira o projeto antes de continuar.</value></data>
+</root>

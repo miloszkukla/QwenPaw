@@ -43,6 +43,7 @@ public sealed partial class GitProject
         bool allowMissing = false, bool mutating = false)
     {
         token.ThrowIfCancellationRequested();
+        if (Turn != null) throw new UnauthorizedAccessException("A turn project permits text editor operations only.");
         string? common = ProjectPaths.Metadata(Root);
         string key = common ?? Path.Combine(Root, ".git");
         var gate = Gates[ProjectPaths.Comparer.GetHashCode(key) & (Gates.Length - 1)];

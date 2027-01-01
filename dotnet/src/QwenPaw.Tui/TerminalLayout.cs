@@ -70,11 +70,14 @@ internal sealed class TerminalLayout
             _tool = (request, width);
             session.ApprovalStart = session.ApprovalReadThrough = 0;
             _details.Clear();
-            void Put(string text, Tone tone = Tone.Body)
+            void Put(string text, Tone tone = Tone.Body, bool multiline = false)
             {
-                foreach (var line in TerminalText.Wrap(TerminalText.Clean(text), width - 4))
+                var safe = TerminalText.Clean(text, multiline || !request.LocalOnly, review: request.LocalOnly);
+                foreach (var line in TerminalText.Wrap(safe, width - 4))
                     _details.Add(new("   " + line.Text, tone));
             }
+            if (session.ProjectDirectory is { } project)
+                Put("Directory  ·  " + project, Tone.Label);
             Put("Tool  ·  " + request.Call.Name, Tone.Accent);
             Put("Agent  ·  " + request.AgentId);
             Put("Chat  ·  " + request.ChatId);
@@ -83,13 +86,13 @@ internal sealed class TerminalLayout
             Put("Request  ·  " + request.Id, Tone.Subtle);
             if (request.Call.Name == "execute_shell_command" && request.Warning == null)
                 Put("Shell commands can access files outside the workspace.", Tone.Error);
-            if (request.Warning != null) Put(request.Warning, Tone.Error);
-            Put("Arguments", Tone.Accent);
-            Put(request.Call.Arguments);
+            if (request.Warning != null) Put(request.Warning, Tone.Error, multiline: true);
+            Put(request.LocalOnly ? "Model arguments" : "Arguments", Tone.Accent);
+            Put(request.Call.Arguments, multiline: true);
         }
         var remaining = Math.Max(0, Math.Ceiling((request.ExpiresAt - DateTimeOffset.UtcNow).TotalSeconds));
         rows.Add(new($"  Approval required   ·   {remaining:0}s left", Tone.Label));
-        rows.Add(new("  Review this single request", Tone.Error));
+        rows.Add(new(request.LocalOnly ? "  Coding Mode · one operation only" : "  Review this single request", Tone.Error));
         session.ApprovalRows = _details.Count;
         var page = session.ApprovalPage = height - 4;
         // A jump or several buffered PageDown keys cannot skip unseen arguments.
@@ -105,7 +108,14 @@ internal sealed class TerminalLayout
 
     private (int X, int Y) Chat(TerminalSession session, List<Strip> rows, int width, int height)
     {
-        rows.Add(new($"  QwenPaw   /   {session.Agent.Id}   /   {session.Chat?.Name ?? "New chat"}", Tone.Label));
+        var heading = session.ProjectDirectory == null ? "QwenPaw" : "Coding Mode · files need approval";
+        rows.Add(new($"  {heading}   /   {session.Agent.Id}   /   {session.Chat?.Name ?? "New chat"}", Tone.Label));
+        if (session.ProjectDirectory is { } project)
+        {
+            var path = TerminalText.Clean(project, review: true);
+            rows.Add(new(TerminalText.Width(path) + 2 <= width ? "  " + path :
+                $"  /project  …{Path.DirectorySeparatorChar}{Path.GetFileName(path)}", Tone.Accent));
+        }
         var (lines, row, column) = session.Editor.Layout(session.EditWidth = width - 5);
         var count = Math.Min(lines.Length, Math.Min(6, height / 3));
         var start = Math.Clamp(row - count + 1, 0, lines.Length - count);
@@ -118,7 +128,7 @@ internal sealed class TerminalLayout
             extra.Add(new($"  {session.Queue.Count} queued   ↑ edit last   ·   {session.Queue[^1].Prompt}", Tone.Subtle));
 
         var matches = session.Suggestions;
-        var slots = Math.Clamp(height - 6 - count - extra.Count, 0, Math.Min(5, matches.Length));
+        var slots = Math.Clamp(height - rows.Count - 5 - count - extra.Count, 0, Math.Min(5, matches.Length));
         var first = Math.Max(0, session.SuggestionIndex - slots + 1);
         for (var i = first; i < first + slots; i++)
         {
@@ -127,7 +137,7 @@ internal sealed class TerminalLayout
                 selected ? Tone.Highlight : Tone.Panel));
         }
 
-        var available = height - 3 - count - extra.Count;
+        var available = height - rows.Count - 2 - count - extra.Count;
         rows.AddRange(_transcript.Visible(session, width, available));
         rows.AddRange(extra);
         rows.Add(new(Status(session), Tone.Label));

@@ -138,7 +138,7 @@ public sealed partial class PawApi
                 }
                 (draftId, draft) = (message.Id, text);
             }
-            if (snapshot.Approval is { } approval && approval.Id != approvalId && !snapshot.IsTerminal)
+            if (snapshot.Approval is { LocalOnly: false } approval && approval.Id != approvalId && !snapshot.IsTerminal)
             {
                 approvalId = approval.Id;
                 await Emit(new { type = "approval_required", approval = ApprovalData(approval) });

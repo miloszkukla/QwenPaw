@@ -44,6 +44,7 @@ public sealed partial class GitProject
                 }
             }
             folder.Recheck();
+            if (Turn != null) policy.CheckSelection();
             cancellationToken.ThrowIfCancellationRequested();
             var children = entries.OrderByDescending(item => item.IsDirectory)
                 .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
@@ -62,6 +63,7 @@ public sealed partial class GitProject
             var bytes = folder.Read(Path.GetFileName(path), cancellationToken);
             folder.Recheck();
             policy.Check(path, directory: false);
+            if (Turn != null) policy.CheckSelection();
             return new ProjectTextFile(policy.Scope, path, bytes);
         }, cancellationToken);
 
@@ -95,7 +97,7 @@ public sealed partial class GitProject
         Task.Run(async () =>
         {
             token.ThrowIfCancellationRequested();
-            var common = ProjectPaths.Metadata(Root);
+            var common = EditorMetadata();
             var key = common ?? Path.Combine(Root, ".git");
             var gate = Gates[ProjectPaths.Comparer.GetHashCode(key) & (Gates.Length - 1)];
             await gate.WaitAsync(token).ConfigureAwait(false);
@@ -183,6 +185,7 @@ public sealed partial class GitProject
                 folder.Recheck();
                 if (original != null)
                     folder.Read(name, token, original.Original);
+                if (Turn != null) policy.CheckSelection();
                 token.ThrowIfCancellationRequested();
                 File.Move(temporary, destination, overwrite: original != null);
                 created = false;

@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using QwenPaw.Coding;
 
@@ -19,21 +20,29 @@ public sealed partial class ManagementPage
             selection.SetEnabled(enabled.IsChecked == true);
             await ReloadAsync();
         });
-        var controls = Row(ActionButton("Select folder", async () =>
+        var controls = new List<Control> { ActionButton("Select folder", async () =>
         {
             if (await FolderAsync("Choose a trusted project") is not { } path) return;
             selection.Select(path, chatId: scope);
             _fork = null;
             await ReloadAsync();
-        }, "primary"));
-        if (projects.Primary.Exists) controls.Children.Add(ActionButton("Project files", async () =>
+        }, "primary") };
+        if (_fork == null && projects.Primary is { Exists: true, IsWorkspace: false })
+        {
+            var ask = ActionButton(Loc.Get("Coding.Ask"), () =>
+                _shell.PrepareProject(_agentId, scope, projects.Primary.Path));
+            AutomationProperties.SetAutomationId(ask, "AskProject");
+            ToolTip.SetTip(ask, Loc.Get("Coding.Review"));
+            controls.Add(ask);
+        }
+        if (projects.Primary.Exists) controls.Add(ActionButton("Project files", async () =>
         {
             var fork = _fork;
             var editor = new ProjectEditor(Owner, () => selection.Open(scope, fork, Host.Workspace(_agentId).IsProtected));
             await editor.ShowDialog(Owner);
             await ReloadAsync();
         }));
-        if (projects.Primary.Exists) controls.Children.Add(ActionButton("Terminal", () =>
+        if (projects.Primary.Exists) controls.Add(ActionButton("Terminal", () =>
         {
             var current = selection.Get(scope, _fork).Primary;
             if (!current.Exists || current.Path != projects.Primary.Path || _shell.Agent.Id != _agentId ||
@@ -41,25 +50,25 @@ public sealed partial class ManagementPage
                 throw new InvalidOperationException("The selected project changed. Refresh before opening the terminal.");
             new Terminal.TerminalWindow(current.Path).Show(Owner);
         }));
-        if (_shell.Chat != null) controls.Children.Add(ActionButton(_chatProject ? "Use agent scope" : "Use chat scope", async () =>
+        if (_shell.Chat != null) controls.Add(ActionButton(_chatProject ? "Use agent scope" : "Use chat scope", async () =>
         {
             _chatProject = !_chatProject;
             _fork = null;
             await LoadAsync();
         }));
-        if (_fork != null) controls.Children.Add(ActionButton("Back to main project", async () =>
+        if (_fork != null) controls.Add(ActionButton("Back to main project", async () =>
         {
             _fork = null;
             await LoadAsync();
         }));
-        else controls.Children.Add(ActionButton("Reset selection", async () =>
+        else controls.Add(ActionButton("Reset selection", async () =>
         {
             selection.Clear(scope);
             await ReloadAsync();
         }, "flat"));
         Add(Pair(Text("Coding projects", "title"), ActionButton("Refresh", () => ReloadAsync())),
             Card(Text(scope == null ? "Agent project" : "Project for " + _shell.Chat!.Name, "section"),
-                Selectable(projects.Primary.Path, true), controls, enabled));
+                Selectable(projects.Primary.Path, true), Row([.. controls]), enabled));
         if (projects.Projects.Count > 1 && _fork == null)
             Add(ListItems(projects.Projects.Skip(1).ToArray(), other => Pair(Text(other.Path),
                 ActionButton("Select", async () =>

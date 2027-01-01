@@ -34,6 +34,38 @@ public sealed class RuntimeTests : IAsyncDisposable
         throw new InvalidOperationException(run.Snapshot.Info.Error ?? "Expected an approval.");
     }
 
+    [Fact]
+    public void ProjectAdmissionRequiresTheBoundLocalSessionAndReviewedNonDelegatingFileTools()
+    {
+        var tool = new ToolBinding(new("project_read", "Read", "{}", true),
+            (_, _) => throw new InvalidOperationException("No call expected.")) { Review = _ => new() };
+        void Reject(ChatSpec chat, params ToolBinding[] bindings) =>
+            Assert.Throws<InvalidOperationException>(() => _runtime.StartProject(chat, "Read", null, bindings));
+        Reject(_chat);
+        Reject(_chat, tool, tool);
+        Reject(_chat, tool with { Definition = tool.Definition with { Name = "execute_shell_command" } });
+        Reject(_chat, tool with { Definition = tool.Definition with { RequiresApproval = false } });
+        Reject(_chat, tool with { Review = null });
+        Reject(_chat, tool with { Delegates = true });
+        Reject(_chat, tool with { OffloadTimeout = TimeSpan.FromSeconds(1) });
+        Reject(_chat with { AgentId = "other" }, tool);
+        Reject(_chat with { SessionId = "different" }, tool);
+        Reject(_chat with { StorageId = "different" }, tool);
+        foreach (var other in new[]
+        {
+            ChatSpec.Create("main", source: "scheduled"), ChatSpec.Create("main", source: "import-codex"),
+            ChatSpec.Create("main", userId: "another-user"), ChatSpec.Create("main", channel: "telegram")
+        })
+        {
+            _store.SaveChat(other);
+            Reject(other, tool);
+        }
+        _store.SaveAgent(_store.Agents().Single() with { ToolsEnabled = false });
+        Reject(_chat, tool);
+        Assert.Empty(_store.Runs());
+        Assert.Empty(_store.History(_chat.Id));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

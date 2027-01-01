@@ -85,12 +85,13 @@
                             <LucideIcon Kind="ShieldQuestionMark" Classes="accent" />
                             <TextBlock Classes="section" Text="{DynamicResource Loc.Chat.AllowToolCall}" AutomationProperties.LiveSetting="Assertive" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Approval.Call.Name}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding ApprovalTool}" FontWeight="SemiBold" />
                         <ScrollViewer MaxHeight="185">
                             <StackPanel Spacing="8">
-                                <SelectableTextBlock Text="{Binding Approval.Warning}" IsVisible="{Binding !!Approval.Warning}"
+                                <SelectableTextBlock Text="{Binding ApprovalWarning}" IsVisible="{Binding !!ApprovalWarning}"
                                                      TextWrapping="Wrap" />
-                                <SelectableTextBlock Classes="code" Text="{Binding Approval.Call.Arguments}" />
+                                <SelectableTextBlock Classes="code" Text="{Binding ApprovalArguments}"
+                                                     IsVisible="{Binding !!ApprovalArguments}" />
                             </StackPanel>
                         </ScrollViewer>
                         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
@@ -186,6 +187,7 @@
                                             <Button Classes="nav" Tag="advisor" Click="SelectMode" Content="{DynamicResource Loc.Chat.AskWithAdvisor}" />
                                             <Button Classes="nav" Tag="skills" Click="SelectMode" Content="{DynamicResource Loc.Chat.ChooseSkill}" />
                                             <Button Classes="nav" Tag="tools" Click="SelectMode" Content="{DynamicResource Loc.Chat.ChooseTools}" />
+                                            <Button Classes="nav" Tag="project" Click="SelectMode" Content="{DynamicResource Loc.Coding.Choose}" />
                                             <Button Classes="nav" Tag="screenshot" Click="SelectMode" Content="{DynamicResource Loc.Chat.AttachScreenshot}" />
                                             <Button Classes="nav" Tag="computer" Click="SelectMode" Content="{DynamicResource Loc.Chat.UseComputer}"
                                                     IsVisible="{Binding CanUseComputer}" />

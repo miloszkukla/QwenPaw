@@ -108,6 +108,45 @@ internal sealed class EditorDirectory : IDisposable
 
     public void Dispose() => pinned?.Dispose();
 
+    internal readonly record struct DirectoryId(ulong Device, ulong Inode, long Created, long Fraction);
+
+    internal static DirectoryId Identify(string absolute)
+    {
+        if (OperatingSystem.IsLinux())
+        {
+            var entry = Stat(-100, absolute, 0x100, 0xfff);
+            if ((entry.Mode & 0xF000) == 0x4000 && (entry.Mask & 0x100) != 0 && entry.Inode != 0)
+                return new(entry.Device, entry.Inode, entry.BirthSeconds, entry.BirthNanoseconds);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            if (DarwinInfo(absolute, -1, out var entry) && (entry.Mode & 0xF000) == 0x4000 && entry.Inode != 0)
+                return new(entry.Device, entry.Inode, entry.BirthSeconds, entry.BirthNanoseconds);
+        }
+        else if (OperatingSystem.IsWindows())
+        {
+            const uint readAttributes = 0x80, openExisting = 3, directory = 0x02000000, noFollow = 0x00200000;
+            using var handle = CreateFileW(absolute, readAttributes, FileShare.ReadWrite | FileShare.Delete,
+                0, openExisting, directory | noFollow, 0);
+            if (!handle.IsInvalid && GetFileInformationByHandle(handle, out var info) && info.FileIndex != 0 &&
+                (info.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == FileAttributes.Directory)
+                return new(info.Volume, info.FileIndex, info.Created, 0);
+        }
+        else throw new PlatformNotSupportedException("Turn projects require Linux, macOS or Windows directory checks.");
+        throw new UnauthorizedAccessException("Could not verify the selected folder's identity.");
+    }
+
+    internal static bool RegularPointer(FileInfo file)
+    {
+        if (OperatingSystem.IsLinux())
+            return IsRegular(Stat(-100, file.FullName, 0x100));
+        if (OperatingSystem.IsMacOS())
+            return RegularDarwin(file.FullName);
+        if (!OperatingSystem.IsWindows()) return false;
+        using var handle = File.OpenHandle(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        return GetFileInformationByHandle(handle, out var info) && info.LinkCount == 1;
+    }
+
     private static bool IsRegular(Statx entry) => (entry.Mode & 0xF000) == 0x8000 && entry.LinkCount == 1;
 
     private static SafeFileHandle OpenDarwin(string path)
@@ -119,17 +158,19 @@ internal sealed class EditorDirectory : IDisposable
         return new SafeFileHandle(fd, ownsHandle: true);
     }
 
-    private static bool RegularDarwin(string? path, int fd = -1)
+    private static bool RegularDarwin(string? path, int fd = -1) =>
+        DarwinInfo(path, fd, out var entry) && (entry.Mode & 0xF000) == 0x8000 && entry.LinkCount == 1;
+
+    private static bool DarwinInfo(string? path, int fd, out DarwinStat entry)
     {
         // Intel uses the suffixed 64-bit inode symbols. Apple Silicon exposes this layout by default.
-        DarwinStat entry;
         var result = RuntimeInformation.ProcessArchitecture switch
         {
             Architecture.Arm64 => path == null ? fstat(fd, out entry) : lstat(path, out entry),
             Architecture.X64 => path == null ? fstat64(fd, out entry) : lstat64(path, out entry),
             _ => throw new PlatformNotSupportedException("Unsupported macOS architecture.")
         };
-        return result == 0 && (entry.Mode & 0xF000) == 0x8000 && entry.LinkCount == 1;
+        return result == 0;
     }
 
     private static SafeFileHandle OpenAt(int parent, string part, bool directory)
@@ -144,9 +185,9 @@ internal sealed class EditorDirectory : IDisposable
         return new SafeFileHandle(fd, ownsHandle: true);
     }
 
-    private static Statx Stat(int fd, string path, int flags)
+    private static Statx Stat(int fd, string path, int flags, uint mask = 0x7ff)
     {
-        if (statx(fd, path, flags, 0x7ff, out var entry) != 0)
+        if (statx(fd, path, flags, mask, out var entry) != 0)
             throw Marshal.GetLastPInvokeError() == 2 ? new FileNotFoundException("A project entry changed.") : Denied();
         return entry;
     }
@@ -157,23 +198,34 @@ internal sealed class EditorDirectory : IDisposable
     [StructLayout(LayoutKind.Explicit, Size = 256)]
     private struct Statx
     {
+        [FieldOffset(0)] public uint Mask;
         [FieldOffset(16)] public uint LinkCount;
         [FieldOffset(28)] public ushort Mode;
         [FieldOffset(32)] public ulong Inode;
+        [FieldOffset(80)] public long BirthSeconds;
+        [FieldOffset(88)] public uint BirthNanoseconds;
         [FieldOffset(136)] public ulong Device;
     }
 
     [StructLayout(LayoutKind.Explicit, Size = 144)]
     private struct DarwinStat
     {
+        [FieldOffset(0)] public uint Device;
         [FieldOffset(4)] public ushort Mode;
         [FieldOffset(6)] public ushort LinkCount;
+        [FieldOffset(8)] public ulong Inode;
+        [FieldOffset(80)] public long BirthSeconds;
+        [FieldOffset(88)] public long BirthNanoseconds;
     }
 
     [StructLayout(LayoutKind.Explicit, Size = 52)]
     private struct FileInformation
     {
+        [FieldOffset(0)] public FileAttributes Attributes;
+        [FieldOffset(4)] public long Created;
+        [FieldOffset(28)] public uint Volume;
         [FieldOffset(40)] public uint LinkCount;
+        [FieldOffset(44)] public ulong FileIndex;
     }
 
     [DllImport("libc", SetLastError = true)]
@@ -196,6 +248,10 @@ internal sealed class EditorDirectory : IDisposable
 
     [DllImport("libc", EntryPoint = "fstat$INODE64")]
     private static extern int fstat64(int fd, out DarwinStat entry);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string path, uint access, FileShare share,
+        nint security, uint creation, uint flags, nint template);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle file, out FileInformation information);

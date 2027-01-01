@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Ask" xml:space="preserve"><value>Hỏi về dự án</value></data>
+  <data name="Choose" xml:space="preserve"><value>Chọn dự án</value></data>
+  <data name="Next" xml:space="preserve"><value>Tin nhắn tiếp theo · Xem xét từng thao tác tệp trong {0}</value></data>
+  <data name="Files" xml:space="preserve"><value>Tệp dự án</value></data>
+  <data name="Review" xml:space="preserve"><value>Ở tin nhắn tiếp theo, hãy xem xét từng yêu cầu liệt kê, đọc hoặc thay đổi tệp. Nội dung đã duyệt sẽ được lưu trong cuộc trò chuyện.</value></data>
+  <data name="Changed" xml:space="preserve"><value>Thư mục đã chọn đã thay đổi. Hãy xem lại dự án trước khi tiếp tục.</value></data>
+</root>

@@ -84,10 +84,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ObservableCollection<Attachment> Attachments { get; } = [];
     public bool HasFiles => Attachments.Count > 0;
     public string ToolLabel => Loc.Get(ImportedDialogue ? (PlainChat ? "Shell.ChatOnly" : "Shell.ImportedChat") :
-        SkillOnly ? "Chat.SkillOnly" : HasToolSelection ? "Shell.EditTools" :
+        SkillOnly ? "Chat.SkillOnly" : _nextProject != null || _run?.IsProject == true ? "Coding.Files" : HasToolSelection ? "Shell.EditTools" :
         PlainChat ? "Shell.ChatOnly" : ScrollOnly ? "Shell.ScrollOnly" : Agent.ToolsEnabled ? "Shell.ToolsOn" : "Shell.ContextOnly");
     public string ToolHint => ImportedDialogue ? Loc.Get("Shell.ImportedHint") :
         SkillOnly ? Loc.Get("Shell.SkillHint") :
+        _run?.IsProject == true ? Loc.Get("Coding.Review") :
         HasToolSelection ? SelectionLabel :
         Loc.Get(ScrollOnly ? "Shell.RestoreTools" : PlainChat ? "Shell.UseScroll" : "Shell.UseChat");
     partial void OnPlainChatChanged(bool value) => Changed(nameof(ToolLabel), nameof(ToolHint));
@@ -100,6 +101,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleTools()
     {
+        if (_nextProject != null)
+        {
+            Navigate("Coding");
+            return;
+        }
         if (HasToolSelection)
         {
             ChooseToolsCommand.Execute(null);
@@ -132,6 +138,9 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool ShowSetup => Provider.ManagedLocal && !Host.Models.IsReadyFor(Provider);
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
     public bool HasApproval => Approval != null;
+    public string? ApprovalTool => Approval?.Call.Name;
+    public string? ApprovalWarning => Approval?.Warning;
+    public string? ApprovalArguments => Approval is { LocalOnly: false } request ? request.Call.Arguments : null;
     public string? MoveTime => PendingTool?.MoveAt is { } time ? Loc.Format("Shell.MoveTime", time.LocalDateTime) : null;
     public bool HasStatus => Busy && !HasApproval && !string.IsNullOrWhiteSpace(Status);
     public bool HasHistory => Recent.Count > 0;
@@ -269,10 +278,12 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         if (oldValue?.Id != newValue.Id) Computer?.Stop();
         if (oldValue?.Id != newValue.Id) StopChrome();
     }
-    partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus));
+    partial void OnApprovalChanged(ToolApproval? value) => Changed(nameof(HasApproval), nameof(HasStatus),
+        nameof(ApprovalTool), nameof(ApprovalWarning), nameof(ApprovalArguments));
     partial void OnPendingToolChanged(ForegroundTool? value) => OnPropertyChanged(nameof(MoveTime));
     partial void OnStatusChanged(string? value) => Changed(nameof(HasStatus));
-    partial void OnBusyChanged(bool value) => Changed(nameof(CanSend), nameof(Welcome), nameof(HasStatus));
+    partial void OnBusyChanged(bool value) => Changed(nameof(CanSend), nameof(Welcome), nameof(HasStatus),
+        nameof(ToolLabel), nameof(ToolHint));
 
     public void Refresh()
     {
@@ -437,6 +448,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _lifetime.Cancel();
+        _nextProject?.Dispose();
         StopChrome();
         if (Computer != null) _ = CloseComputerAsync();
         _search?.Dispose();

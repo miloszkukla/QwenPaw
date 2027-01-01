@@ -148,6 +148,7 @@ public partial class ChatPage : UserControl
         if (mode == "loops") _model.Navigate("Goals and missions");
         else if (mode == "skills") _model.Navigate("Skills");
         else if (mode == "tools") _model.ChooseToolsCommand.Execute(null);
+        else if (mode == "project") _model.Navigate("Coding");
         else if (mode == "screenshot") _model.CaptureScreenCommand.Execute(null);
         else if (mode == "computer") _model.ComputerTaskCommand.Execute(null);
         else _model.PrepareMode(mode);

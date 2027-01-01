@@ -41,7 +41,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         if (args is [var origin, ..] && origin.StartsWith("chrome-extension://", StringComparison.Ordinal))
             return await Chrome.ChromeNativeHost.RunAsync(origin, Console.OpenStandardInput(), Console.OpenStandardOutput());
         Console.OutputEncoding = Encoding.UTF8;
-        if (args is [] or ["--help"] or ["-h"] or ["help"])
+        bool interactive = !Console.IsInputRedirected && !Console.IsOutputRedirected &&
+            Environment.GetEnvironmentVariable("TERM") != "dumb";
+        if (args is ["--help"] or ["-h"] or ["help"] || args.Length == 0 && !interactive)
         {
             Console.WriteLine(Help);
             return 0;
@@ -74,11 +76,14 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 return 0;
             }
             await using var app = new PawHost(profile);
+            if (list.Count == 0 && interactive) list.Add("tui");
+            if (list is ["."]) list.Insert(0, "tui");
             if (list is ["tui", ..])
             {
                 var resume = Option(list, "--resume");
-                if (list.Count != 1) throw new ArgumentException("Usage: tui [--resume <chat id>]");
-                return await Tui.TerminalApp.RunAsync(app, agent, resume, stop.Token);
+                if (list.Count > 2 || list.Count == 2 && list[1].StartsWith('-'))
+                    throw new ArgumentException("Usage: tui [directory] [--resume <chat id>]");
+                return await Tui.TerminalApp.RunAsync(app, agent, resume, stop.Token, list.ElementAtOrDefault(1));
             }
             var program = new Program(app, agent ?? app.CurrentAgent.Id, stop.Token);
             await program.DispatchAsync([.. list]);
@@ -372,7 +377,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         auth model <id> status|logout|login [--config <public-client.json>] [--device]
         auth model codex status                  Check the existing CLI login without making a model request
         auth mcp <id> status|logout|login [--client <id>|--register] [--issuer <url>] [--scope <scopes>]
-        tui [--resume <chat id>]                      Open the full-screen terminal
+        tui [directory] [--resume <chat id>]          Open the terminal. Use qwenpaw . for the current project.
+        chat --project <directory> <message>         Review file operations in an interactive terminal
         hub help                                     Trusted loopback team service
         mobile status | enroll <name> | bind | login | logout | revoke --confirm
         mobile new <provider> [name] | list | connect <mobile-chat-id>

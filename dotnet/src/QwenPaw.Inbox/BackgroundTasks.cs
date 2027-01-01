@@ -77,6 +77,7 @@ public sealed class BackgroundTasks : IAsyncDisposable
         var chat = _store.GetChat(approval.ChatId);
         if (chat?.AgentId != approval.AgentId || _runtime.Find(chat.Id)?.Snapshot.Approval != approval)
             return false;
+        if (approval.LocalOnly) return _runtime.Decide(chat.Id, approval.RunId, approval.Id, approved);
         Inbox.RequestApproval(approval, chat.SessionId);
         return Inbox.ResolveDecision(chat.AgentId, approval.Id, approved ? DecisionState.Approved : DecisionState.Denied,
             () => _runtime.Decide(chat.Id, approval.RunId, approval.Id, approved));

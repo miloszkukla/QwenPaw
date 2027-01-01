@@ -112,9 +112,10 @@ internal sealed class RunningApi : IAsyncDisposable
             var prompt = request.History.Last(item => item.Role == Role.User).Text;
             if (prompt == "fail")
                 throw new InvalidOperationException("private-provider-details");
-            if (prompt == "ask")
+            if (prompt is "ask" or "project")
             {
-                var call = new ToolCall("my-call", "add_entry", """{"name":"one"}""");
+                var call = prompt == "project" ? new ToolCall("project-call", "project_read", """{"path":"sample.md"}""") :
+                    new ToolCall("my-call", "add_entry", """{"name":"one"}""");
                 yield return new(TurnEventKind.Message, Message: new ChatMessage(Role.Assistant, "", [call]));
                 var result = await execute(call, cancellationToken);
                 yield return new(TurnEventKind.Message, Message: result);

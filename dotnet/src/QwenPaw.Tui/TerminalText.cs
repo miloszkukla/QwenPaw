@@ -8,15 +8,15 @@ internal readonly record struct TextLine(string Text, int Start, int Width);
 // All terminal controls come from the renderer. Transcript, model, file and user text are data.
 internal static class TerminalText
 {
-    internal static string Clean(string value, bool multiline = true)
+    internal static string Clean(string value, bool multiline = true, bool review = false)
     {
         var result = new StringBuilder(value.Length);
         foreach (var rune in value.EnumerateRunes())
         {
-            if (rune.Value == '\n') result.Append(multiline ? '\n' : ' ');
-            else if (rune.Value == '\t') result.Append("    ");
+            if (rune.Value == '\n' && (multiline || !review)) result.Append(multiline ? '\n' : ' ');
+            else if (rune.Value == '\t' && !review) result.Append("    ");
             else if (Rune.IsControl(rune) || rune.Value is 0x2028 or 0x2029 ||
-                (Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format && rune.Value is not (0x200c or 0x200d)))
+                (Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format && (review || rune.Value is not (0x200c or 0x200d))))
                 result.Append($"\\u{rune.Value:x4}");
             else result.Append(rune);
         }

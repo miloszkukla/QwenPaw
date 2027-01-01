@@ -15,6 +15,8 @@ if (args is ["codex" or "managed", "--session"])
     return await SessionRecallCheck.RunAsync(args[0] == "managed");
 if (args is ["codex", "--long-result"])
     return await LongResultCheck.RunAsync();
+if (args is ["codex" or "managed", "--project"])
+    return await ProjectCheck.RunAsync(args[0] == "managed");
 if (args is ["managed-decision"])
     return await DecisionSmoke.RunManagedAsync();
 if (args is ["decision", var endpoint, var alias])

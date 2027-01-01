@@ -64,7 +64,8 @@ internal sealed partial class TerminalSession
                 case ConsoleKey.UpArrow when Editor.Text.Length == 0 && _files.Count == 0 && _queue.Count > 0:
                     var draft = _queue[^1];
                     _queue.RemoveAt(_queue.Count - 1);
-                    Editor.Set(draft.Prompt);
+                    // Re-editing an escaped literal must never reinterpret it as a slash command.
+                    Editor.Set(draft.Prompt.StartsWith('/') ? "/" + draft.Prompt : draft.Prompt);
                     _files.AddRange(draft.Files);
                     if (_queue.Count == 0) _queuePaused = false;
                     break;

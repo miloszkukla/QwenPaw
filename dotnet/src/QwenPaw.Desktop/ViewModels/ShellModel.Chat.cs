@@ -306,6 +306,15 @@ public sealed partial class ShellModel
             }
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
+            if (_nextProject is { } project)
+            {
+                var text = input.StartsWith("//", StringComparison.Ordinal) ? input[1..] : input;
+                var projectRun = Host.StartProjectTurn(project, Chat.Id, text, HasFiles ? [.. Attachments] : null);
+                _nextProject = null;
+                _ = ReleaseProjectAsync(project, projectRun);
+                ShowStartedTurn(key, projectRun);
+                return;
+            }
             var options = _nextTools != null ? RunOptions.SelectTools(_nextTools) :
                 SkillOnly ? RunOptions.SkillOnly() : ScrollOnly ? RunOptions.ScrollOnly() :
                 PlainChat ? new RunOptions(AllowDelegation: false, EnableTools: false, IncludeWorkspace: false) :

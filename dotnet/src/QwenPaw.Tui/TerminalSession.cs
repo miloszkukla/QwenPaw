@@ -12,6 +12,7 @@ internal sealed record Draft(string Prompt, Attachment[] Files);
 internal sealed partial class TerminalSession : IAsyncDisposable
 {
     private readonly PawHost _host;
+    private readonly ProjectAccess? _project;
     private readonly CancellationTokenSource _stop = new();
     private const int Page = 60;
     private LiveRun? _live;
@@ -22,16 +23,27 @@ internal sealed partial class TerminalSession : IAsyncDisposable
     private readonly List<Draft> _queue = [];
     private readonly List<Attachment> _files = [];
 
-    internal TerminalSession(PawHost host, string? agentId = null, string? chatId = null)
+    internal TerminalSession(PawHost host, string? agentId = null, string? chatId = null, string? projectDirectory = null)
     {
         _host = host;
         Agent = agentId == null ? host.CurrentAgent : host.Agent(agentId);
         Theme = TerminalTheme.Resolve(host.Store.Setting("tui:theme") ?? "original");
-        if (!string.IsNullOrWhiteSpace(chatId)) Resume(chatId);
-        else Select(null);
+        try
+        {
+            if (projectDirectory != null) _project = host.OpenProject(Agent.Id, projectDirectory);
+            if (!string.IsNullOrWhiteSpace(chatId)) Resume(chatId);
+            else Select(null);
+        }
+        catch
+        {
+            _project?.Dispose();
+            _stop.Dispose();
+            throw;
+        }
     }
 
     internal AgentProfile Agent { get; }
+    internal string? ProjectDirectory => _project?.Directory;
     internal ChatSpec? Chat { get; private set; }
     internal ProviderProfile Model { get; private set; } = null!;
     internal TerminalTheme Theme { get; private set; }
@@ -61,14 +73,20 @@ internal sealed partial class TerminalSession : IAsyncDisposable
     internal int EditWidth { get; set; } = 60;
     internal Picker? Menu { get; private set; }
 
+    private bool CanResume(ChatSpec chat) => _project == null ||
+        (chat.AgentId == Agent.Id && chat is { Channel: "console", Source: "chat", UserId: "local", Archived: false }
+            && _host.ActiveAdvisor(chat) == null && _host.Runtime.Find(chat.Id) == null);
+
     private void Select(ChatSpec? chat)
     {
+        if (chat != null && !CanResume(chat))
+            throw new InvalidOperationException("Coding Mode needs an idle local chat with Advisor off.");
         var model = _host.Provider(chat?.ProviderId ?? Agent.ProviderId);
         Chat = chat;
         Model = model;
         _provider = chat?.ProviderId;
         Snapshot = null;
-        _live = chat == null ? null : _host.Runtime.Find(chat.Id);
+        _live = chat == null || _project != null ? null : _host.Runtime.Find(chat.Id);
         _ownsLive = false;
         Last = chat == null ? null : _host.Store.Runs(chat.Id).FirstOrDefault();
         Offset = 0;
@@ -119,9 +137,11 @@ internal sealed partial class TerminalSession : IAsyncDisposable
 
     private void Start(Draft draft, bool workflow = false)
     {
+        if (_project != null && workflow) throw new InvalidOperationException("Workflows are unavailable in Coding Mode.");
         Chat ??= _host.CreateChat(Agent.Id, providerId: _provider);
         var files = draft.Files.Length == 0 ? null : draft.Files;
-        _live = workflow ? _host.StartTurn(Chat.Id, draft.Prompt, files) :
+        _live = _project != null ? _host.StartProjectTurn(_project, Chat.Id, draft.Prompt, files) :
+            workflow ? _host.StartTurn(Chat.Id, draft.Prompt, files) :
             _host.StartLiteral(Chat.Id, draft.Prompt, files);
         _ownsLive = true;
         Snapshot = null;
@@ -147,6 +167,8 @@ internal sealed partial class TerminalSession : IAsyncDisposable
         if (_live != null)
         {
             var latest = _live.Snapshot;
+            if (!_ownsLive && latest.Approval is { LocalOnly: true })
+                latest = latest with { Approval = null, Status = "Approve in the original terminal" };
             if (latest != Snapshot)
             {
                 if (Snapshot?.Messages != latest.Messages || latest.IsTerminal) RefreshHistory();
@@ -185,12 +207,12 @@ internal sealed partial class TerminalSession : IAsyncDisposable
     private void SetApproval(ToolApproval? next)
     {
         if (Approval == next) return;
-        if (Approval != null)
+        if (Approval is { LocalOnly: false })
             _host.Inbox.ResolveDecision(Approval.AgentId, Approval.Id, DecisionState.Expired);
         Approval = next;
         Reviewed = null;
         ApprovalStart = ApprovalReadThrough = 0;
-        if (next != null) _host.Inbox.RequestApproval(next, Chat!.SessionId);
+        if (next is { LocalOnly: false }) _host.Inbox.RequestApproval(next, Chat!.SessionId);
     }
 
     private void Interrupt()
@@ -210,6 +232,16 @@ internal sealed partial class TerminalSession : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Quitting = true;
+        try { await StopAsync().ConfigureAwait(false); }
+        finally
+        {
+            _project?.Dispose();
+            _stop.Dispose();
+        }
+    }
+
+    private async ValueTask StopAsync()
+    {
         _stop.Cancel();
         if (_command != null)
         {
@@ -223,6 +255,5 @@ internal sealed partial class TerminalSession : IAsyncDisposable
             await _live.Completion.ConfigureAwait(false);
             SetApproval(null);
         }
-        _stop.Dispose();
     }
 }

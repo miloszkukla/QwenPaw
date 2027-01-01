@@ -32,4 +32,4 @@ public sealed class ProjectTextFile
     }
 }
 
-internal sealed record EditorScope(string Root, string? Metadata, string? Workspace, string? ChatId);
+internal sealed record EditorScope(string Root, string? Metadata, string? Workspace, string? ChatId, Guid? TurnId = null);

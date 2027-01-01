@@ -6,10 +6,15 @@ namespace QwenPaw.Coding;
 
 public sealed partial class GitProject
 {
+    internal ProjectTurn? Turn { get; init; }
     internal string? EditorWorkspaceRoot { get; init; }
     internal string? EditorChatId { get; init; }
     internal Func<string, bool>? EditorProtectedPath { get; init; }
     internal Func<bool>? EditorStillSelected { get; init; }
+
+    private string? EditorMetadata() => Turn == null ? ProjectPaths.Metadata(Root) : Turn.CheckedMetadata();
+
+    internal static void CheckTurnPart(string part) => EditorPolicy.CheckPart(part);
 
     private sealed class EditorPolicy
     {
@@ -57,7 +62,7 @@ public sealed partial class GitProject
                 throw Denied();
             string logical = managed ? owner! : root;
             var workspace = project.EditorWorkspaceRoot ?? (project.agentWorkspace ? logical : null);
-            Scope = new(root, common, workspace, project.EditorChatId);
+            Scope = new(root, common, workspace, project.EditorChatId, project.Turn?.Id);
             for (var dir = new DirectoryInfo(logical); dir is not null; dir = dir.Parent)
             {
                 if (ProjectPaths.Comparer.Equals(dir.FullName, workspace))
@@ -86,7 +91,7 @@ public sealed partial class GitProject
         internal void CheckSelection()
         {
             if (project.EditorStillSelected?.Invoke() == false ||
-                !ProjectPaths.Comparer.Equals(Scope.Metadata, ProjectPaths.Metadata(Scope.Root)))
+                !ProjectPaths.Comparer.Equals(Scope.Metadata, project.EditorMetadata()))
                 throw new ProjectFileConflictException();
         }
 
@@ -99,6 +104,7 @@ public sealed partial class GitProject
                 throw Denied();
             foreach (var part in path.Split('/'))
                 CheckPart(part);
+            project.Turn?.CheckPath(path);
             if (workspaceBase != null)
                 CheckWorkspace(workspaceBase.Length == 0 ? path : workspaceBase + "/" + path);
             else if (Scope.Workspace is { } workspace)
@@ -127,7 +133,7 @@ public sealed partial class GitProject
                 throw Denied();
         }
 
-        private static void CheckPart(string part)
+        internal static void CheckPart(string part)
         {
             if (part.Length is 0 or > 255 || part is "." or ".." || part[^1] is ' ' or '.' ||
                 part.IndexOfAny(['\\', ':', '*', '?', '"', '<', '>', '|']) >= 0 ||

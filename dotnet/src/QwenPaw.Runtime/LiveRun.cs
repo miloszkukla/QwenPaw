@@ -5,7 +5,10 @@ using QwenPaw.Core;
 namespace QwenPaw.Runtime;
 
 public sealed record ToolApproval(string Id, string RunId, string ChatId, string AgentId,
-    ToolCall Call, DateTimeOffset ExpiresAt, string? Warning = null);
+    ToolCall Call, DateTimeOffset ExpiresAt, string? Warning = null)
+{
+    public bool LocalOnly { get; init; }
+}
 
 public sealed record RunSnapshot(RunInfo Info, long Revision = 0, int Messages = 0,
     ChatMessage? Partial = null, ToolApproval? Approval = null, string? Status = null)
@@ -28,6 +31,7 @@ public sealed class LiveRun
     internal LiveRun(RunInfo info) => _snapshot = new(info);
 
     public RunSnapshot Snapshot { get { lock (_gate) return _snapshot; } }
+    public bool IsProject { get; internal init; }
     public Task<RunInfo> Completion => _completion.Task;
     internal CancellationToken Token => _stop.Token;
 

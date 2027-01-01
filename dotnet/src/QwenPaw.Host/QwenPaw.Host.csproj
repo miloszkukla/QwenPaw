@@ -12,6 +12,7 @@
     <ProjectReference Include="../QwenPaw.Checkpoints/QwenPaw.Checkpoints.csproj" />
     <ProjectReference Include="../QwenPaw.CloudAgents/QwenPaw.CloudAgents.csproj" />
     <ProjectReference Include="../QwenPaw.CloudPlans/QwenPaw.CloudPlans.csproj" />
+    <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />
     <ProjectReference Include="../QwenPaw.Creative/QwenPaw.Creative.csproj" />
     <ProjectReference Include="../QwenPaw.Creator/QwenPaw.Creator.csproj" />
     <ProjectReference Include="../QwenPaw.Data/QwenPaw.Data.csproj" />

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Ask" xml:space="preserve"><value>プロジェクトについて質問</value></data>
+  <data name="Choose" xml:space="preserve"><value>プロジェクトを選択</value></data>
+  <data name="Next" xml:space="preserve"><value>次のメッセージ · {0} でのファイル操作を個別に確認</value></data>
+  <data name="Files" xml:space="preserve"><value>プロジェクトのファイル</value></data>
+  <data name="Review" xml:space="preserve"><value>次のメッセージで、ファイルの一覧表示、読み取り、変更をその都度確認します。承認した内容はチャットに残ります。</value></data>
+  <data name="Changed" xml:space="preserve"><value>選択したフォルダーが変わりました。続行する前にプロジェクトを確認してください。</value></data>
+</root>

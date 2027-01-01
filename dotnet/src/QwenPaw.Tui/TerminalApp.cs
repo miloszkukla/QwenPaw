@@ -6,7 +6,7 @@ public static class TerminalApp
 {
     /// <summary>Run in the current terminal. Ownership of the host stays with the caller.</summary>
     public static async Task<int> RunAsync(PawHost host, string? agentId = null, string? chatId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? projectDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         if (Console.IsInputRedirected || Console.IsOutputRedirected ||
@@ -16,7 +16,7 @@ public static class TerminalApp
             return 2;
         }
 
-        await using var session = new TerminalSession(host, agentId, chatId);
+        await using var session = new TerminalSession(host, agentId, chatId, projectDirectory);
         using var display = new TerminalWriter();
         var input = new TerminalInput();
         var layout = new TerminalLayout();

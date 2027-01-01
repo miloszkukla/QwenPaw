@@ -12,12 +12,16 @@ internal sealed class TuiFixture : IAsyncDisposable
     private readonly TerminalLayout _layout = new();
     private readonly CancellationToken _token = TestContext.Current.CancellationToken;
 
-    internal TuiFixture()
+    internal TuiFixture(bool coding = false)
     {
-        Host = new PawHost(_directory, new ScriptedLoop(this));
-        Session = new TerminalSession(Host);
+        Host = new PawHost(Path.Combine(_directory, "profile"), new ScriptedLoop(this));
+        ProjectDirectory = Directory.CreateDirectory(Path.Combine(_directory, "project")).FullName;
+        Session = new TerminalSession(Host, projectDirectory: coding ? ProjectDirectory : null);
     }
 
+    internal string ProjectDirectory { get; }
+    internal ConcurrentQueue<TurnRequest> Requests { get; } = new();
+    internal ConcurrentQueue<Func<ChatMessage?, ToolCall>> Script { get; } = new();
     internal PawHost Host { get; }
     internal TerminalSession Session { get; }
     internal TaskCompletionSource Continue { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -64,7 +68,16 @@ internal sealed class TuiFixture : IAsyncDisposable
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             var prompt = request.History.Last(m => m.Role == Role.User).Text;
+            app.Requests.Enqueue(request);
             app.Prompts.Enqueue(prompt);
+            ChatMessage? previous = null;
+            while (app.Script.TryDequeue(out var next))
+            {
+                var call = next(previous);
+                yield return new(TurnEventKind.Message, Message: new ChatMessage(Role.Assistant, "", [call]));
+                previous = await execute(call, cancellationToken);
+                yield return new(TurnEventKind.Message, Message: previous);
+            }
             if (prompt is "write" or "twice" or "long")
             {
                 var count = prompt == "twice" ? 2 : 1;

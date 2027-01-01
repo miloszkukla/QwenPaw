@@ -3,6 +3,7 @@
 Run the full-screen client from a terminal with ANSI support. The minimum size is 38 columns by 10 rows. Allow 80 columns by 24 rows for more of the transcript. Set `NO_COLOR=1` for monochrome output.
 
 ```sh
+qwenpaw
 qwenpaw tui
 qwenpaw --profile ./sample --agent default tui --resume 3d823abf
 ```
@@ -15,6 +16,21 @@ return await TerminalApp.RunAsync(app, agentId, chatId, cancellationToken);
 ```
 
 Keep the host alive until the call returns. The client owns the terminal while running. It restores the previous screen, encoding and control-key handling on exit. Exit codes are 0 for normal closure, 2 for redirected input or output or a dumb terminal, and 130 for cancellation through the supplied token.
+
+## Coding Mode
+
+Pass a directory when launching the terminal to work in a local project.
+
+```sh
+qwenpaw .
+qwenpaw tui ./sample-project --resume 3d823abf
+```
+
+In a host application, pass the optional final argument `projectDirectory` to `TerminalApp.RunAsync`. The client opens one project for this launch. Its header shows the selected directory and approval requirement. Use `/project` to see the full path and scope. To change projects, close the terminal and launch it again. Opening the same chat later without a directory starts an ordinary session. The client leaves saved project settings unchanged.
+
+Each `project_list`, `project_read`, `project_replace` and `project_create` call needs a separate review in the terminal that started the turn. Read the directory, operation and complete model arguments before allowing it once. Declining a request or letting it expire stops further tool use until the next message. These requests stay out of the shared inbox. Tool calls and results become part of saved chat history and can reach the configured model. Review the content and the model preset before approving access.
+
+Only idle, local owner chats with Advisor off can be resumed in Coding Mode. `/clear` and `/resume` keep the same project during this launch. History, Scroll, themes, model selection, inspection, cancellation and draft queues remain available. Use `/help` for the current command list. `/attach` explicitly stages a file from the agent workspace. Project files require a tool review. Workflows, Advisor and skill commands are unavailable. A queued draft uses the same restricted tools as a new message. A failed start pauses the queue for review.
 
 ## Controls
 
@@ -34,7 +50,7 @@ Keep the host alive until the call returns. The client owns the terminal while r
 
 Queued drafts are in memory. They run in submission order, including after a cancelled turn. On a start failure, edit the last draft with ↑ or use `/retry`. Closing a viewer leaves another component's live run active.
 
-## Commands
+## Standard commands
 
 - `/help` shows local commands and shortcuts. Use `//` to send a literal leading slash.
 - `/resume` shows 20 recent chats. `/resume list` shows all active chats for this agent. Type to filter or use `/resume <id-prefix>`. `/clear` starts a fresh draft and preserves the previous conversation.
