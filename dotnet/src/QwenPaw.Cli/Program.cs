@@ -58,6 +58,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             var list = args.ToList();
             var profile = Option(list, "--profile");
             var agent = Option(list, "--agent");
+            if (DesktopLaunch.Requested(list)) return DesktopLaunch.Run(args);
             if (agent != null && list is ["stats", ..] && list.Contains("--all-agents-trend"))
                 throw new ArgumentException("Use --all-agents-trend without an agent selection.");
             if (list is ["doctor", ..])
@@ -345,6 +346,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         qwenpaw [--profile <directory>] [--agent <id>] <command>
 
         init                                           Initialize a profile and show configuration
+        desktop [--profile <directory>]                Open the packaged Avalonia app
         doctor [--chat <id>] [--json]                  Read-only local checks, including Scroll and model settings
         chat [--chat <id>] [--provider <id>] [--no-tools|--scroll-only] [prompt]
         chat --list-tools                     List selectable built-ins and their estimated prompt sizes
