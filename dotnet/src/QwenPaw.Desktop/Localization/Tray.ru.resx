@@ -17,4 +17,8 @@
   <data name="Hidden" xml:space="preserve"><value>Чаты и задачи по расписанию продолжат работать в фоне. Чтобы вернуться, откройте меню QwenPaw в системном трее.</value></data>
   <data name="Minimized" xml:space="preserve"><value>Чаты и задачи по расписанию продолжат работать в свёрнутом окне. Чтобы вернуться, разверните его.</value></data>
   <data name="Stop" xml:space="preserve"><value>При выходе текущие задачи и выполнение расписаний в приложении остановятся.</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Напоминать о запросах на разрешение</value></data>
+  <data name="AlertsHelp" xml:space="preserve"><value>Когда окно свёрнуто или скрыто, появится краткое напоминание без содержимого чата и сведений об инструменте. Откройте чат, чтобы проверить запрос.</value></data>
+  <data name="ToolPending" xml:space="preserve"><value>Инструмент запрашивает разрешение.</value></data>
+  <data name="Review" xml:space="preserve"><value>Проверить запрос</value></data>
 </root>

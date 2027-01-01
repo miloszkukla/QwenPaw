@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="QwenPaw.Desktop.Views.ApprovalNotice"
+        Title="QwenPaw" Icon="/Assets/icon.ico" Width="368" SizeToContent="Height"
+        CanResize="False" WindowDecorations="None" ShowActivated="False" ShowInTaskbar="False" Topmost="True">
+    <Border Classes="card" Padding="18" CornerRadius="0">
+        <Grid ColumnDefinitions="36,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="14">
+            <Image Source="/Assets/qwenpaw.png" Width="36" Height="36" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Classes="section" Text="QwenPaw" />
+                <TextBlock Text="{DynamicResource Loc.Tray.ToolPending}" TextWrapping="Wrap" />
+            </StackPanel>
+            <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Right">
+                <Button Classes="flat" Content="{DynamicResource Loc.Navigation.Dismiss}" IsCancel="True"
+                        AutomationProperties.AutomationId="DismissReminder" Click="Dismiss" />
+                <Button Classes="primary" Margin="8,0,0,0" Content="{DynamicResource Loc.Tray.Review}"
+                        AutomationProperties.AutomationId="ReviewReminder" Click="Review" />
+            </WrapPanel>
+        </Grid>
+    </Border>
+</Window>

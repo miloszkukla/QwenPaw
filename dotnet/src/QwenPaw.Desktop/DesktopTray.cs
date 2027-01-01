@@ -68,23 +68,7 @@ internal sealed class DesktopTray : IDisposable
         if (_disposed) return;
         Show();
         if (_closing) return;
-        var model = _window.Model;
-        model.Guard(() =>
-        {
-            var pending = model.Host.Runtime.Active.Select(r => r.Snapshot.Approval)
-                .Where(a => a != null && a.ExpiresAt > DateTimeOffset.UtcNow)
-                .OrderBy(a => a!.ExpiresAt).FirstOrDefault();
-            if (pending != null && model.Host.Store.GetChat(pending.ChatId) is { } chat && chat.AgentId == pending.AgentId)
-            {
-                if (model.Chat?.Id == chat.Id && model.Approval?.Id == pending.Id) model.Navigate("Chat");
-                else model.SelectChat(chat);
-            }
-            else
-            {
-                model.Navigate("Inbox");
-                model.Report(Loc.Get("Tray.NonePending"), false);
-            }
-        });
+        _window.Model.Guard(() => _window.Reminders.Review());
     }
 
     internal static string Preference(PawHost host) => host.Store.Setting(Setting) switch

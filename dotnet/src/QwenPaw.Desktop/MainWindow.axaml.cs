@@ -14,11 +14,13 @@ namespace QwenPaw.Desktop;
 public partial class MainWindow : Window
 {
     public ShellModel Model { get; private set; } = null!;
+    internal ApprovalReminders Reminders { get; private set; } = null!;
     internal PetWindow? Companion { get; private set; }
     internal event Action? CompanionChanged;
 
     internal void Restore()
     {
+        Reminders.Dismiss();
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
@@ -46,6 +48,7 @@ public partial class MainWindow : Window
     public MainWindow(PawHost host) : this()
     {
         Model = new(host, new WindowActions(this));
+        Reminders = new(this);
         DataContext = Model;
         Model.PropertyChanged += ModelChanged;
         Model.FocusRequested += ChatView.FocusComposer;
@@ -76,6 +79,7 @@ public partial class MainWindow : Window
         {
             host.MobileTurnStarted -= MobileStarted;
             host.ChatTitleChanged -= TitleChanged;
+            Reminders.Dispose();
             Model.Dispose();
         };
     }

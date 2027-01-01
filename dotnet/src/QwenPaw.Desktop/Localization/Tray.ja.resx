@@ -17,4 +17,8 @@
   <data name="Hidden" xml:space="preserve"><value>ウィンドウを隠してもチャットとスケジュールは続行できます。トレイの QwenPaw メニューから再表示できます。</value></data>
   <data name="Minimized" xml:space="preserve"><value>最小化してもチャットとスケジュールは続行できます。ウィンドウを選ぶと元に戻ります。</value></data>
   <data name="Stop" xml:space="preserve"><value>終了すると、このアプリで実行中のタスクとスケジュールが停止します。</value></data>
+  <data name="Alerts" xml:space="preserve"><value>承認待ちのリクエストを通知する</value></data>
+  <data name="AlertsHelp" xml:space="preserve"><value>ウィンドウが最小化または非表示のとき、チャットやツールの詳細を含まない通知が短時間表示されます。チャットを開いてリクエストを確認してください。</value></data>
+  <data name="ToolPending" xml:space="preserve"><value>ツールの実行に承認が必要です。</value></data>
+  <data name="Review" xml:space="preserve"><value>リクエストを確認</value></data>
 </root>

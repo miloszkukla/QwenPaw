@@ -17,4 +17,8 @@
   <data name="Hidden" xml:space="preserve"><value>Cuộc trò chuyện và lịch chạy có thể tiếp tục khi ẩn cửa sổ. Mở lại từ menu QwenPaw trên khay hệ thống.</value></data>
   <data name="Minimized" xml:space="preserve"><value>Cuộc trò chuyện và lịch chạy có thể tiếp tục khi thu nhỏ cửa sổ. Chọn cửa sổ để quay lại.</value></data>
   <data name="Stop" xml:space="preserve"><value>Khi thoát, ứng dụng này sẽ dừng các tác vụ đang chạy và lịch chạy.</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Nhắc tôi về yêu cầu đang chờ duyệt</value></data>
+  <data name="AlertsHelp" xml:space="preserve"><value>Khi cửa sổ thu nhỏ hoặc ẩn, hiện lời nhắc ngắn không kèm thông tin cuộc trò chuyện hay công cụ. Mở cuộc trò chuyện để xem yêu cầu.</value></data>
+  <data name="ToolPending" xml:space="preserve"><value>Một công cụ cần bạn phê duyệt.</value></data>
+  <data name="Review" xml:space="preserve"><value>Xem yêu cầu</value></data>
 </root>

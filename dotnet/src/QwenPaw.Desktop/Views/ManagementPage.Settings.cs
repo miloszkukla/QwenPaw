@@ -48,6 +48,13 @@ public sealed partial class ManagementPage
             if (close.SelectedItem is not string value || _page.IsCancellationRequested) return;
             _shell.Guard(() => Host.Store.SetSetting(DesktopTray.Setting, value == "Ask" ? null : value));
         };
+        var reminders = ((MainWindow)Owner).Reminders;
+        var alerts = Toggle(Loc.Get("Tray.Alerts"), reminders.Enabled);
+        Avalonia.Automation.AutomationProperties.SetAutomationId(alerts, "ApprovalReminders");
+        alerts.IsCheckedChanged += (_, _) =>
+        {
+            if (!_page.IsCancellationRequested) _shell.Guard(() => reminders.Configure(alerts.IsChecked == true));
+        };
         var modifier = OperatingSystem.IsMacOS() ? "⌘" : "Ctrl";
         var interactive = Toggle(Loc.Format("Settings.EnableInteractive", Agent.Name), _shell.InteractiveAnswers);
         interactive.IsCheckedChanged += (_, _) => _shell.Guard(() =>
@@ -60,6 +67,7 @@ public sealed partial class ManagementPage
         Add(Card(Text(Loc.Get("Settings.Appearance"), "section"), Field(Loc.Get("Settings.Language"), language),
             Field(Loc.Get("Settings.ColorTheme"), theme),
             Field(Loc.Get("Tray.Preference"), close),
+            alerts, Text(Loc.Get("Tray.AlertsHelp")),
             Text(Loc.Format("Settings.Shortcuts", modifier))),
             PetSettings(),
             Card(Pair(Stack(Text(Loc.Get("Settings.ActiveAgent"), "section"), Text(Agent.Name + " · " + Agent.Id)),

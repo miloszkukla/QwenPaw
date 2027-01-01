@@ -17,4 +17,8 @@
   <data name="Hidden" xml:space="preserve"><value>Obrolan dan jadwal tetap berjalan saat jendela disembunyikan. Buka kembali dari menu QwenPaw di baki sistem.</value></data>
   <data name="Minimized" xml:space="preserve"><value>Obrolan dan jadwal tetap berjalan saat jendela diminimalkan. Pilih jendela untuk kembali.</value></data>
   <data name="Stop" xml:space="preserve"><value>Keluar akan menghentikan tugas aktif dan jadwal di aplikasi ini.</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Ingatkan saya tentang persetujuan tertunda</value></data>
+  <data name="AlertsHelp" xml:space="preserve"><value>Saat jendela diperkecil atau disembunyikan, tampilkan pengingat singkat tanpa detail obrolan atau alat. Buka obrolan untuk meninjau permintaan.</value></data>
+  <data name="ToolPending" xml:space="preserve"><value>Alat memerlukan persetujuan Anda.</value></data>
+  <data name="Review" xml:space="preserve"><value>Tinjau permintaan</value></data>
 </root>

@@ -17,4 +17,8 @@
   <data name="Hidden" xml:space="preserve"><value>As conversas e as tarefas agendadas podem continuar com a janela oculta. Reabra pelo menu do QwenPaw na bandeja.</value></data>
   <data name="Minimized" xml:space="preserve"><value>As conversas e as tarefas agendadas podem continuar com a janela minimizada. Selecione a janela para voltar.</value></data>
   <data name="Stop" xml:space="preserve"><value>Sair interrompe as tarefas em andamento e os agendamentos neste aplicativo.</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Lembrar-me das aprovações pendentes</value></data>
+  <data name="AlertsHelp" xml:space="preserve"><value>Com a janela minimizada ou oculta, um lembrete aparece brevemente sem expor detalhes da conversa ou da ferramenta. Abra a conversa para revisar a solicitação.</value></data>
+  <data name="ToolPending" xml:space="preserve"><value>Uma ferramenta precisa da sua aprovação.</value></data>
+  <data name="Review" xml:space="preserve"><value>Revisar solicitação</value></data>
 </root>

@@ -17,4 +17,8 @@
   <data name="Hidden" xml:space="preserve"><value>Chats and schedules can continue while the window is hidden. Use the QwenPaw tray menu to reopen it.</value></data>
   <data name="Minimized" xml:space="preserve"><value>Chats and schedules can continue with the window minimized. Select the window to return.</value></data>
   <data name="Stop" xml:space="preserve"><value>Quitting stops active tasks and schedules in this app.</value></data>
+  <data name="Alerts" xml:space="preserve"><value>Remind me about pending approvals</value></data>
+  <data name="AlertsHelp" xml:space="preserve"><value>When this window is minimized or hidden, show a brief reminder without chat or tool details. Open the chat to review the request.</value></data>
+  <data name="ToolPending" xml:space="preserve"><value>A tool needs your approval.</value></data>
+  <data name="Review" xml:space="preserve"><value>Review request</value></data>
 </root>
