@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/QwenPaw.Acp/QwenPaw.Acp.csproj" />
     <Project Path="src/QwenPaw.Advisor/QwenPaw.Advisor.csproj" />
+    <Project Path="src/QwenPaw.AgentImport/QwenPaw.AgentImport.csproj" />
     <Project Path="src/QwenPaw.Api/QwenPaw.Api.csproj" />
     <Project Path="src/QwenPaw.Authorization/QwenPaw.Authorization.csproj" />
     <Project Path="src/QwenPaw.Batch/QwenPaw.Batch.csproj" />
@@ -61,6 +62,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/QwenPaw.Acp.Tests/QwenPaw.Acp.Tests.csproj" />
     <Project Path="tests/QwenPaw.Advisor.Tests/QwenPaw.Advisor.Tests.csproj" />
+    <Project Path="tests/QwenPaw.AgentImport.Tests/QwenPaw.AgentImport.Tests.csproj" />
     <Project Path="tests/QwenPaw.Api.Tests/QwenPaw.Api.Tests.csproj" />
     <Project Path="tests/QwenPaw.Authorization.Tests/QwenPaw.Authorization.Tests.csproj" />
     <Project Path="tests/QwenPaw.Batch.Tests/QwenPaw.Batch.Tests.csproj" />

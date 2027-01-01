@@ -243,6 +243,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["coding", .. var coding]:
                 await CodingAsync([.. coding]);
                 return;
+            case ["import", "codex" or "qoder" or "drafts" or "discard", ..]:
+                ImportAgentAssets(args[1..]);
+                return;
             case ["import", var source]:
                 Json(Store.ImportUpstream(source, Agent.Id));
                 return;
@@ -420,6 +423,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         profile export-agents <file.zip> <agent-ids...>       Omit unrelated agents and shared journals
         profile preview <upstream> | migrate <upstream> <new-directory> <reviewed-fingerprint>
         usage | import <upstream-workspace> | backup <file> | restore <file> --replace
+        import codex <home> | import qoder <home> [--user-data <directory>]
+          Preview a local directory. Repeat with --apply <fingerprint> --item <key> [--item <key> ...]
+        import drafts | import discard <draft-key> --confirm
         usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
         serve [port]                                   Loopback API using QWENPAW_API_TOKEN
         """;

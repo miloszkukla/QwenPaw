@@ -168,6 +168,11 @@ public sealed partial class PawStore : IPawStore
             """, id) is not null)
             throw new InvalidOperationException("Stop this agent's active runs before deleting it.");
         db.Execute("""
+            DELETE FROM settings WHERE key = (
+                SELECT 'agent-import:drafts:' || value FROM settings WHERE key = 'variable-scope:' || $1
+            )
+            """, id);
+        db.Execute("""
             DELETE FROM settings WHERE key IN (
                 SELECT prefix || id FROM chats CROSS JOIN
                     (SELECT 'scroll:' prefix UNION ALL SELECT 'loops:' UNION ALL SELECT 'visual-receipt:'

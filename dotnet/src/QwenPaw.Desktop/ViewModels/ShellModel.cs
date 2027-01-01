@@ -77,9 +77,10 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public ObservableCollection<MessageModel> Messages { get; } = [];
     public ObservableCollection<Attachment> Attachments { get; } = [];
     public bool HasFiles => Attachments.Count > 0;
-    public string ToolLabel => SkillOnly ? "Skill only" :
+    public string ToolLabel => ImportedDialogue ? (PlainChat ? "Chat only" : "Imported chat") : SkillOnly ? "Skill only" :
         PlainChat ? "Chat only" : ScrollOnly ? "Scroll only" : Agent.ToolsEnabled ? "Tools on" : "Context only";
-    public string ToolHint => SkillOnly ? "Uncheck Skill only to change tool access." :
+    public string ToolHint => ImportedDialogue ? "Imported history has no workspace access. Toggle Scroll recall for this chat only." :
+        SkillOnly ? "Uncheck Skill only to change tool access." :
         ScrollOnly ? "Restore this agent’s tools and workspace context" :
         PlainChat ? "Use Scroll recall without other tools or automatic workspace context" :
         "Use chat history only. Omit tools, automatic workspace context and Scroll for new messages.";
@@ -93,6 +94,12 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleTools()
     {
+        if (ImportedDialogue)
+        {
+            PlainChat = !PlainChat;
+            ScrollOnly = false;
+            return;
+        }
         if (SkillOnly)
         {
             Report("Uncheck Skill only to change tool access.", false);
@@ -123,6 +130,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public bool Welcome => Messages.Count == 0 && !Busy && HasComposer;
     public bool MobileChat => Chat?.Source == "mobile";
     public bool HasComposer => !Archived && !MobileChat;
+    public bool ImportedDialogue => Chat?.ImportedDialogue == true;
     public bool HasChat => Chat != null;
     public bool LocalConversation => Chat is { Channel: "console", Source: "chat", UserId: "local" };
     public bool HasReceived => LocalConversation && Host.Store.Setting("delivery:" + Chat!.Id) != null;
@@ -214,6 +222,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     partial void OnChatChanged(ChatSpec? oldValue, ChatSpec? newValue)
     {
+        Changed(nameof(ImportedDialogue), nameof(ToolLabel), nameof(ToolHint));
         if (oldValue?.Id != newValue?.Id || newValue?.Archived == true) Computer?.Stop();
         if (newValue == null || _tab?.BindTools(newValue).Count == 0) StopChrome();
     }

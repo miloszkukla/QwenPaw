@@ -148,6 +148,7 @@ public sealed partial class PawStore
         var child = ChatSpec.Create(parent.AgentId, name, userId: parent.UserId, channel: parent.Channel) with
         {
             ParentChatId = chatId,
+            Source = parent.ImportedDialogue || parent.Source == "mobile" ? parent.Source : "chat",
             GroupId = parent.GroupId,
             ProviderId = parent.ProviderId
         };

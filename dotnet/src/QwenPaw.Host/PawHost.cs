@@ -134,8 +134,11 @@ public sealed partial class PawHost : IAsyncDisposable
         if (agent.FallbackProviderId is { } id && (id == provider.Id || Provider(id).Kind == ProviderKind.Codex ||
             provider.Kind == ProviderKind.Codex))
             throw new ArgumentException("Choose two distinct HTTP providers for fallback.");
-        if (create) Store.CreateAgent(agent);
-        else Store.SaveAgent(agent);
+        AgentImport.AgentImporter.CoordinateAgentChange(agent.Id, () =>
+        {
+            if (create) Store.CreateAgent(agent);
+            else Store.SaveAgent(agent);
+        });
         Workspace(agent.Id);
     }
 

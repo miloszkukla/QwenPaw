@@ -55,6 +55,20 @@ Open **Settings → Desktop pet → Show Snowpaw** to display the bundled compan
 
 **Open folder** and **Open ZIP** load a [local pet package](src/QwenPaw.Pet/README.md) for the current session. The app reads the manifest and sprite sheet locally. It does not install code or start the companion automatically.
 
+### Import Codex or Qoder
+
+Open **Settings → Local profile → Import Codex or Qoder** and choose a local data directory. Review the preview and check individual items. The preview can contain private text. Codex reads its local `sessions` and `archived_sessions` folders. Qoder reads `projects` and optionally an IDE user data folder. The importer never looks up an account, calls a provider or connects to an agent.
+
+```sh
+qwenpaw import codex /path/to/codex-export
+qwenpaw import codex /path/to/codex-export --apply FINGERPRINT --item CONVERSATION_KEY --item SKILL_KEY
+qwenpaw import qoder /path/to/qoder-export --user-data /path/to/qoder-data
+qwenpaw import drafts
+qwenpaw import discard DRAFT_KEY --confirm
+```
+
+The fingerprint binds the preview to the selected source and destination agent. Changed snapshots require a fresh review. Duplicate selections from an earlier import are skipped. Conversations start under **Archived** with plain user and assistant messages. Restored chats and their forks can use Scroll for their own history, with workspace, fallback and external tools disabled. The chosen model receives history when you continue a conversation. **Imported drafts** lets you read or discard inactive items. No tools, jobs or connections are installed. See the [transfer limits and supported formats](src/QwenPaw.AgentImport/README.md).
+
 ### Interactive answers
 
 Turn on **Settings → Interactive answers** for the selected agent to let the model propose a form, calculator, editable table or chart in a local chat. You can try different values and inspect a chart with the arrow keys. Use **Reset** to start over or **View source** to inspect the model's answer. Edits live only in that view.

@@ -5,6 +5,7 @@
     <InternalsVisibleTo Include="QwenPaw.RemoteAccess.Tests" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
     <ProjectReference Include="../QwenPaw.Acp/QwenPaw.Acp.csproj" />
+    <ProjectReference Include="../QwenPaw.AgentImport/QwenPaw.AgentImport.csproj" />
     <ProjectReference Include="../QwenPaw.Authorization/QwenPaw.Authorization.csproj" />
     <ProjectReference Include="../QwenPaw.Browser/QwenPaw.Browser.csproj" />
     <ProjectReference Include="../QwenPaw.Channels/QwenPaw.Channels.csproj" />

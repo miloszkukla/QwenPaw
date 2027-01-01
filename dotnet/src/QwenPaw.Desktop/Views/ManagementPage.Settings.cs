@@ -51,7 +51,9 @@ public sealed partial class ManagementPage
                     ActionButton("Export selected agents", () => ExportProfileAsync(true)),
                     ActionButton("Verify backup", () => ArchiveAsync(false)),
                     ActionButton("Restore to new profile", () => ArchiveAsync(true))),
-                ActionButton("Import a QwenPaw workspace", ImportAsync)));
+                Row(ActionButton("Import a QwenPaw workspace", ImportAsync),
+                    ActionButton("Import Codex or Qoder", ReviewAgentSourceAsync),
+                    ActionButton("Imported drafts", ShowImportedDraftsAsync))));
     }
 
     private async Task UsageReportAsync()

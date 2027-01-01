@@ -27,6 +27,9 @@ public sealed record ChatSpec(
     bool Pinned = false, bool Archived = false, string Source = "chat",
     string? ParentChatId = null, string? GroupId = null, string? ProviderId = null)
 {
+    [JsonIgnore]
+    public bool ImportedDialogue => Source is "import-codex" or "import-qoder";
+
     public static ChatSpec Create(string agentId, string name = "New chat", string? sessionId = null,
         string userId = "local", string channel = "console", string source = "chat")
     {

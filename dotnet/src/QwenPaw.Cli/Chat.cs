@@ -73,6 +73,7 @@ public sealed partial class Program
         if (id != null && provider != null && chat.ProviderId != provider)
             Store.SaveChat(chat = chat with { ProviderId = provider });
         Console.Error.WriteLine($"Chat {chat.Id} · {Clean(chat.Name)}");
+        if (chat.ImportedDialogue) Console.Error.WriteLine("Imported conversation · no workspace access or external tools.");
         if (runners.Count > 0)
         {
             if (chat.AgentId != Agent.Id || chat is not { Channel: "console", Source: "chat", UserId: "local", Archived: false })

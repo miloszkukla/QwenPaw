@@ -148,7 +148,7 @@
                                     AutomationProperties.Name="Attach files">
                                 <LucideIcon Kind="Paperclip" Size="19" />
                             </Button>
-                            <Button x:Name="ModePicker" Classes="icon" ToolTip.Tip="Goals and missions"
+                            <Button x:Name="ModePicker" Classes="icon" ToolTip.Tip="Goals and missions" IsVisible="{Binding !ImportedDialogue}"
                                     AutomationProperties.Name="Goals and missions" AutomationProperties.AutomationId="LoopMenu">
                                 <LucideIcon Kind="Workflow" Size="18" />
                                 <Button.Flyout>

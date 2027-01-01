@@ -53,7 +53,7 @@ public sealed partial class PawHost
             Plugins.RevokeAllTrust(agentId);
             foreach (var chat in chats) ForgetAdvisor(chat);
             foreach (var chat in chats) DeleteReceived(chat.Id);
-            Store.DeleteAgent(agentId);
+            AgentImport.AgentImporter.CoordinateAgentChange(agentId, () => Store.DeleteAgent(agentId));
             _files.TryRemove(agentId, out _);
             lock (_channelLock) _destinations.Remove(agentId);
         }
