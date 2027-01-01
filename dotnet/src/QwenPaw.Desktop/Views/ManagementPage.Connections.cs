@@ -150,6 +150,11 @@ public sealed partial class ManagementPage
 
     private void Channels()
     {
+        if (_showReceipts)
+        {
+            ReceiptPage();
+            return;
+        }
         Add(Text("Start a listener to reply automatically to selected conversations. Channel replies have no workspace or tool access."));
         var platforms = ChannelConfig.Platforms;
         var running = platforms.Where(p => Host.ListeningAgent(p.Id) != null).Select(p => p.Title).ToArray();
@@ -161,7 +166,12 @@ public sealed partial class ManagementPage
             _selectedChannel = title;
             await _shell.GuardAsync(LoadAsync);
         };
-        Add(Field("Channel", picker));
+        Add(Pair(Field("Channel", picker), ActionButton("Delivery receipts", async () =>
+        {
+            _showReceipts = true;
+            _receiptOffset = 0;
+            await ReloadAsync();
+        })));
         if (running.Length > 0) Add(Text("Listening · " + string.Join(", ", running)));
         foreach (var (name, platform, variables) in platforms.Where(p => p.Title == _selectedChannel))
         {

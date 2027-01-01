@@ -164,6 +164,7 @@ public sealed record ChannelConfig(string Name, string[] Senders, string[] Conve
 
 public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel channel, string? account = null) : IChannelHandler
 {
+    private readonly string _scope = host.Store.VariableScope(agentId);
     private readonly SemaphoreSlim _queue = new(channel.Name is "voice" or "sip" ? 4 : 1);
     private readonly Dictionary<(string Session, string Sender), CallQueue> _lines = [];
     private sealed class CallQueue
@@ -213,10 +214,16 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
         await _queue.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            PawHost.ValidateId(channel.Name);
+            using var workspace = Runtime.WorkspaceLease.Acquire(host.Root, agentId);
             var session = account == null ? message.SessionId : account + ":" + message.SessionId;
-            var key = "received:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
+            var digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(
                 JsonSerializer.Serialize(new[] { agentId, message.Channel, session, message.SenderId, message.EventId }))));
-            if (host.Store.Setting(key) != null)
+            var key = "received:" + digest;
+            // Coalesce the same event across listeners while the model is still running.
+            using var processing = host.Store.BeginChannelEvent(_scope, digest, out bool first);
+            if (!first) return;
+            if (host.Store.Received(agentId, _scope, key))
             {
                 finishing = true;
                 if (task != null) await task.FinishAsync(message.Target, XiaoYiOutcome.Completed, cancellationToken);
@@ -237,17 +244,38 @@ public sealed class ChannelBridge(PawHost host, string agentId, ITextChannel cha
             var reply = host.Store.Messages(chat.Id, outcome.Id).LastOrDefault(row =>
                 row.Message.Role == Role.Assistant && !row.Message.IsPartial)?.Message;
             if (reply == null) throw new InvalidOperationException("The channel model produced no reply.");
-            // Record the delivery claim before sending. A transport failure may represent partial delivery.
-            host.Store.SetSetting(key, outcome.Id);
             var text = EvictionIndex.VisibleText(reply);
+            var now = DateTimeOffset.UtcNow;
+            var silent = string.IsNullOrWhiteSpace(text);
+            var receipt = new Storage.DeliveryReceipt(Guid.NewGuid().ToString("N"), agentId, channel.Name, chat.Id, outcome.Id,
+                silent ? Storage.DeliveryState.NoReply : Storage.DeliveryState.Sending, now, silent ? now : null);
+            using var lease = host.Store.DeliveryLease(receipt.Id);
+            if (!host.Store.TryClaimDelivery(_scope, key, receipt)) return;
             finishing = true;
-            if (string.IsNullOrWhiteSpace(text))
+            if (silent)
             {
                 if (task != null) await task.FinishAsync(message.Target, XiaoYiOutcome.Completed, cancellationToken);
                 return;
             }
-            await channel.SendAsync(message.Target, text, cancellationToken).ConfigureAwait(false);
-            if (message.Channel is not ("wechat" or "xiaoyi" or "voice" or "sip" or "azure_bot"))
+            int accepted;
+            string? reason;
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var acknowledgements = await channel.SendAsync(message.Target, text, cancellationToken).ConfigureAwait(false);
+                var local = message.Channel is "xiaoyi" or "imessage" or "voice" or "sip";
+                accepted = local ? 0 : acknowledgements.Count(id => !string.IsNullOrWhiteSpace(id));
+                reason = local ? "local_only" : accepted == 0 || accepted != acknowledgements.Count
+                    ? "missing_acknowledgement" : null;
+            }
+            catch (Exception ex)
+            {
+                host.Store.FinishDelivery(_scope, receipt, 0,
+                    ex is OperationCanceledException ? "cancelled" : "transport_error");
+                throw;
+            }
+            host.Store.FinishDelivery(_scope, receipt, accepted, reason);
+            if (reason == null && message.Channel is not ("wechat" or "xiaoyi" or "voice" or "sip" or "azure_bot"))
                 host.RememberDestination(agentId, channel, message.Target, chat.Id);
         }
         catch (Exception ex) when (task != null && !finishing)

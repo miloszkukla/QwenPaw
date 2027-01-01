@@ -193,6 +193,7 @@ public sealed partial class PawStore : IPawStore
               OR (instr(key, 'mobile-receipt:') = 1 AND value IN (SELECT id FROM chats WHERE agent_id = $1))
               OR instr(key, 'creator-chat:' || $1 || ':') = 1
               OR instr(key, 'channel:' || $1 || ':') = 1
+              OR instr(key, 'delivery:channel:v1:' || $1 || ':') = 1
               OR instr(key, 'matrix-since:' || $1 || ':') = 1
               OR instr(key, 'login:' || $1 || ':') = 1
             """, id);

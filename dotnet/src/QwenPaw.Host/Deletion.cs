@@ -41,7 +41,7 @@ public sealed partial class PawHost
         var leases = new List<IDisposable>();
         try
         {
-            // Chat-only and incoming channel runs do not hold workspace leases.
+            // Chat-only runs do not hold workspace leases.
             foreach (var chat in chats) leases.Add(Runtime.ReserveIdle(chat.Id));
             foreach (var job in jobs.Where(j => j.Job.Enabled)) Scheduler.Pause(job.Job.Id);
             foreach (var key in _mcp.Keys.Where(key => key.Agent == agentId))

@@ -210,6 +210,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
             case ["channels", .. var channels]:
                 await ChannelsAsync(channels);
                 return;
+            case ["receipts", .. var receipts]:
+                await ReceiptsAsync([.. receipts]);
+                return;
             case ["usage"]:
                 Json(Store.Usage(agentId));
                 return;
@@ -400,6 +403,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         mcp resources|prompts <name> --trust
         mcp read <name> <uri> --trust | prompt <name> <prompt-id> [arguments-json] --trust
         channels list | show|listen <channel>
+        receipts list [--channel <name>] [--unresolved] [--limit N] [--offset N]
+        receipts show <id> | resolve <id> --confirm       Read a manual verification note from standard input
         team tools on|off | <caller-chat> agents|list|progress|result|cancel [task-id]
         team <caller-chat> ask <agent> [--session <id>] [--request-id <id>] <prompt>
         team <caller-chat> spawn [--fork] [--tools <ids>] [--skills <ids>] <prompt>

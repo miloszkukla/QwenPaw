@@ -556,6 +556,19 @@ qwenpaw documents read report.docx
 
 Use **Settings → View report** to review usage per model and purpose for any local date interval. The CLI accepts `usage report --purpose scroll` or `usage report --from YYYY-MM-DD --to YYYY-MM-DD` with inclusive UTC dates. A fallback or separate Scroll model has its own entry. Counts reflect what the provider reports, including cache reads. See [usage accounting](src/QwenPaw.Storage/USAGE.md).
 
+### Channel delivery receipts
+
+Open **Connections → Channels → Delivery receipts** to review replies from this agent’s channel listeners. Filter by platform or **Needs review only**. An interrupted send can leave the outcome uncertain even if the message reached its destination. Check the original channel and choose **Record verification** to save a local note. Reviewing a delivery preserves the recorded outcome and duplicate protection. It sends nothing.
+
+```sh
+qwenpaw receipts list --unresolved
+qwenpaw receipts list --channel telegram --limit 20 --offset 0
+qwenpaw receipts show <id>
+qwenpaw receipts resolve <id> --confirm
+```
+
+The last command reads one line of text from standard input. Omit credentials and message bodies. The receipt contains local chat and run references. A channel acknowledgement confirms that the adapter accepted a send. It does not confirm that a recipient read the reply.
+
 ### Data and integrations
 
 Use **Connections → Mobile** or `mobile status` for the optional [Platform enrollment and mobile chat relay](RemoteAccess.md). A connection shares one dedicated text chat with tools off. Phone sign-in gives access to your full Platform account. Live cloud compatibility is unverified.
