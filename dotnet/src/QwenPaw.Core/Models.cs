@@ -17,7 +17,11 @@ public sealed record ProviderProfile(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Stop = null)
 {
     [JsonIgnore]
-    public bool TextOnlyTransport => Id == "qwenpaw-local";
+    public bool RegisteredGguf => BaseUrl?.StartsWith("local://gguf/", StringComparison.Ordinal) == true;
+    [JsonIgnore]
+    public bool ManagedLocal => Id == "qwenpaw-local" || RegisteredGguf;
+    [JsonIgnore]
+    public bool TextOnlyTransport => ManagedLocal;
 }
 
 public sealed record AgentProfile(

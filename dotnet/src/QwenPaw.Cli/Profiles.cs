@@ -56,6 +56,9 @@ public sealed partial class Program
                 var files = await host.Models.Installer.InstallAsync(new InstallProgress(), token);
                 Json(files);
                 return;
+            case ["local", .. var local]:
+                await LocalLibraryAsync(local);
+                return;
             case ["threads"] or ["threads", _]:
                 if (args.Length == 2) host.SetLocalThreads(args[1] == "auto" ? 0 : int.Parse(args[1]));
                 Json(new { automatic = host.LocalThreads == 0, configured = host.LocalThreads,
@@ -88,6 +91,40 @@ public sealed partial class Program
                 Json(host.Provider(id));
                 return;
             default: throw new ArgumentException("See qwenpaw help for providers.");
+        }
+    }
+
+    private async Task LocalLibraryAsync(string[] args)
+    {
+        var library = host.Models.Library;
+        switch (args)
+        {
+            case [] or ["list"]:
+                Json(new { runtimeInstalled = library.IsRuntimeInstalled,
+                    models = library.List().Select(entry => new { providerId = ModelRouter.GgufProfile(entry).Id, entry }) });
+                return;
+            case ["add", var alias, var path, .. var rest]:
+                var digest = rest switch
+                {
+                    [] => null,
+                    ["--sha256", var hash] => hash,
+                    _ => throw new ArgumentException("Supply an optional --sha256 digest for the selected file.")
+                };
+                Json(await host.RegisterGgufAsync(alias, Path.GetFullPath(path), digest, new InstallProgress(), token));
+                return;
+            case ["validate", var alias]:
+                Json(await library.ValidateAsync(alias, new InstallProgress(), token));
+                return;
+            case ["install-runtime", var alias]:
+                await library.InstallRuntimeAsync(alias, new InstallProgress(), token);
+                Json(new { runtimeInstalled = library.IsRuntimeInstalled });
+                return;
+            case ["forget", var alias, "--confirm"]:
+                await host.ForgetGgufAsync(alias, library.Get(alias).Revision, token);
+                Print("Removed the reference. The original model file is unchanged.");
+                return;
+            default:
+                throw new ArgumentException("Use models local list, add, validate, install-runtime or forget <alias> --confirm.");
         }
     }
 

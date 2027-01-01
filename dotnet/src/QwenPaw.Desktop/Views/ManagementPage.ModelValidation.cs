@@ -23,7 +23,7 @@ public sealed partial class ManagementPage
         int seconds = 0;
         var route = selected.Kind == ProviderKind.Codex
             ? "Uses the signed-in Codex CLI and its account allowance."
-            : selected.Id == ModelRouter.Local.Id ? "Starts the local CPU model if necessary."
+            : selected.ManagedLocal ? "Starts the local CPU model if necessary."
             : $"Sends test requests to {selected.BaseUrl} using this provider’s account. Usage charges may apply.";
         var body = Stack(Text($"{selected.Name} · {selected.Model}", "section"), Text(route),
             Text("Check a short text reply first. Each optional check uses one additional request. " +

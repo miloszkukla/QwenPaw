@@ -27,7 +27,7 @@ public sealed partial class PawRuntime
                 return false;
             var agent = _store.Agents().SingleOrDefault(a => a.Id == actual.AgentId);
             if (agent?.ToolsEnabled != true || agent.DisabledTools?.Contains(definition.Name) == true ||
-                (actual.ProviderId ?? agent.ProviderId) != selected.Id || selected.Id == "qwenpaw-local") return false;
+                (actual.ProviderId ?? agent.ProviderId) != selected.Id || selected.TextOnlyTransport) return false;
             var provider = _store.Providers().SingleOrDefault(p => p.Id == selected.Id);
             return JsonSerializer.Serialize(provider) == JsonSerializer.Serialize(selected);
         }

@@ -47,8 +47,9 @@ public sealed partial class ManagementPage
 
     private void Models()
     {
-        switch (Tabs("Chat models", "Context", "Embeddings", "Voice"))
+        switch (Tabs("Chat models", "Local files", "Context", "Embeddings", "Voice"))
         {
+            case "Local files": LocalFiles(); return;
             case "Context": ContextSettings(); return;
             case "Embeddings": Embeddings(); return;
             case "Voice": Voice(); return;
@@ -71,13 +72,14 @@ public sealed partial class ManagementPage
                 _shell.ChooseProviderCommand.Execute(p);
                 if (!_shell.Error) _shell.Navigate("Chat");
             }, chosen ? "active" : null);
-            use.IsEnabled = !chosen && (p.Id != ModelRouter.Local.Id || local.IsReady);
+            bool ready = local.IsReadyFor(p);
+            use.IsEnabled = !chosen && ready;
             var validation = Stack();
             validation.IsVisible = false;
             var check = ActionButton("Test model", () => TestModelAsync(p, validation), "flat");
-            check.IsEnabled = p.Id != ModelRouter.Local.Id || local.IsReady;
+            check.IsEnabled = ready;
             var actions = Row(use, check);
-            if (p.Id == ModelRouter.Local.Id)
+            if (p.ManagedLocal)
                 actions.Children.Add(ActionButton("CPU threads", async () =>
                 {
                     var threads = Entry(Host.LocalThreads.ToString());
@@ -93,11 +95,12 @@ public sealed partial class ManagementPage
             var signed = Host.Accounts.Selected(_agentId, p.Id) != null;
             string info = p.Kind == ProviderKind.Codex
                 ? "Uses the signed-in Codex CLI and its account allowance. Sends the selected chat context to Codex."
+                : p.RegisteredGguf ? (ready ? "Local file · verified at launch" : "Check the reference and runtime in Local files")
                 : p.Id == ModelRouter.Local.Id ? (local.IsReady ? "Local inference ready" : "Download required")
                 : signed ? $"{p.Kind} · {p.BaseUrl} · OAuth"
                 : $"{p.Kind} · {p.BaseUrl}" + (p.KeyVariable == null ? "" :
                     $" · {p.KeyVariable} " + (string.IsNullOrEmpty(Environment.GetEnvironmentVariable(p.KeyVariable)) ? "missing" : "set"));
-            if (p.Id != ModelRouter.Local.Id)
+            if (!p.ManagedLocal)
             {
                 if (AccountAccess.IsOpenRouter(p) || signed) AddLoginActions(actions, p.Id, null);
                 actions.Children.Add(ActionButton("Edit", () => EditProviderAsync(p)));

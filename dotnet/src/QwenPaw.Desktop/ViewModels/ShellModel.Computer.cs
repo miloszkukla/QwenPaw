@@ -47,7 +47,7 @@ public sealed partial class ShellModel
         var computer = Computer!;
         var key = DraftKey;
         var provider = Provider;
-        if (provider.Id == ModelRouter.Local.Id)
+        if (provider.TextOnlyTransport)
             throw new InvalidOperationException("Choose an image-capable model for this task.");
         var input = await Actions.AskAsync("Use this computer", "Describe the task for " + provider.Model, Draft, true);
         if (string.IsNullOrWhiteSpace(input) || key != DraftKey || !InChat || Busy || computer != Computer) return;

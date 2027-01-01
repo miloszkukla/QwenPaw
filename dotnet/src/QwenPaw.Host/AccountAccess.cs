@@ -98,7 +98,7 @@ public sealed class AccountAccess : IDisposable
             {
                 var provider = _store.Providers().SingleOrDefault(p => p.Id == source);
                 if (provider?.Kind is not (ProviderKind.OpenAI or ProviderKind.Responses) ||
-                    provider.Id == ModelRouter.Local.Id ||
+                    provider.ManagedLocal ||
                     options.Key.Purpose == OAuthPurpose.OpenRouter && !IsOpenRouter(provider))
                     throw new InvalidOperationException("Choose a compatible HTTP provider. Codex uses the signed-in CLI.");
                 Match(options, source, provider.BaseUrl, false);
@@ -134,7 +134,8 @@ public sealed class AccountAccess : IDisposable
 
     internal HttpClient? ProviderClient(string? agentId, ProviderProfile? provider)
     {
-        if (agentId == null || provider == null || Selected(agentId, provider.Id) is not { } options) return null;
+        if (agentId == null || provider == null || provider.ManagedLocal ||
+            Selected(agentId, provider.Id) is not { } options) return null;
         if (provider.Kind is not (ProviderKind.OpenAI or ProviderKind.Responses))
             throw new InvalidOperationException("The signed-in provider protocol has changed. Disconnect its login first.");
         Match(options, provider.Id, provider.BaseUrl, false);

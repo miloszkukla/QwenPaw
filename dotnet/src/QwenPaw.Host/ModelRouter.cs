@@ -44,9 +44,11 @@ public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
         Func<int>? localThreads = null)
     {
         _accounts = accounts;
+        _profileRoot = root;
         _localThreads = localThreads;
         _remote = new(_http);
         Installer = new(Path.Combine(root, "models"), _downloads);
+        Library = new(Installer);
         Piccolo = new(Path.Combine(root, "models", "piccolo"), _downloads);
         _custom = custom;
         if (_custom is null && Environment.GetEnvironmentVariable("QWENPAW_LLAMA_SERVER") is { Length: > 0 } server &&
@@ -56,40 +58,26 @@ public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
 
     internal async Task<ProviderProfile> ResolveAsync(ProviderProfile profile, CancellationToken ct)
     {
-        if (profile.Id != Local.Id) return profile;
-        if (!IsReady) throw new InvalidOperationException(
-            "Install QwenPaw-Flash in Models or choose a configured provider before sending.");
-        await _start.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (!IsRunning)
-            {
-                if (_server != null) await _server.DisposeAsync().ConfigureAwait(false);
-                // Flash can emit a closing thought tag in plain content when reasoning
-                // is disabled. Let llama.cpp separate a short reasoning pass on the wire.
-                _server = await LocalModelServer.StartAsync(_custom ?? Installer.Location, new(Local.Model,
-                    Local.ContextSize, Local.MaxTokens, Threads: _localThreads?.Invoke() ?? 0, Thinking: true,
-                    ReasoningBudget: 64), ct).ConfigureAwait(false);
-            }
-            // A short probe or Scroll summary must not change the output limit of the next chat.
-            return _server!.Profile with { Temperature = profile.Temperature ?? 0, MaxTokens = profile.MaxTokens };
-        }
-        finally { _start.Release(); }
+        using var model = await UseLocalAsync(profile, ct).ConfigureAwait(false);
+        return model?.Profile ?? profile;
     }
 
     public async IAsyncEnumerable<TurnEvent> RunAsync(TurnRequest request, ExecuteTool execute,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        if (request.Provider.Id == Local.Id && !IsRunning)
+        if (request.Provider.ManagedLocal && request.Fallback?.ManagedLocal == true)
+            throw new InvalidOperationException("Two managed CPU models cannot share a fallback pair.");
+        if (request.Provider.ManagedLocal && (!IsRunning || _runningKey != request.Provider.BaseUrl))
             yield return new(TurnEventKind.Status, "Starting the local model…");
-        var profile = await ResolveAsync(request.Provider, cancellationToken).ConfigureAwait(false);
+        using var primary = await UseLocalAsync(request.Provider, cancellationToken).ConfigureAwait(false);
+        var profile = primary?.Profile ?? request.Provider;
         IAgentLoop transport = profile.Kind == ProviderKind.Codex ? _codex : _remote;
         if (request.Fallback?.Kind == ProviderKind.Codex || profile.Kind == ProviderKind.Codex && request.Fallback != null)
             throw new InvalidOperationException("Codex uses a separate login. Select it directly without an HTTP fallback.");
         var fallback = request.Fallback;
-        if (fallback?.Id == Local.Id)
-            fallback = IsReady ? await ResolveAsync(fallback, cancellationToken).ConfigureAwait(false) : null;
+        if (fallback != null && !IsReadyFor(fallback)) fallback = null;
+        using var alternate = await UseLocalAsync(fallback, cancellationToken).ConfigureAwait(false);
+        fallback = alternate?.Profile ?? fallback;
         using var primaryClient = _accounts?.ProviderClient(request.AgentId, profile);
         using var fallbackClient = _accounts?.ProviderClient(request.AgentId, fallback);
         if (primaryClient != null || fallbackClient != null)
@@ -113,7 +101,7 @@ public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
     }
 
     public Task<IReadOnlyList<string>> ListModelsAsync(ProviderProfile provider, CancellationToken cancellationToken = default) =>
-        provider.Id == Local.Id ? Task.FromResult<IReadOnlyList<string>>([provider.Model]) :
+        provider.ManagedLocal ? Task.FromResult<IReadOnlyList<string>>([provider.Model]) :
         provider.Kind == ProviderKind.Codex ? _codex.ListModelsAsync(provider, cancellationToken) :
         _remote.ListModelsAsync(provider, cancellationToken);
 

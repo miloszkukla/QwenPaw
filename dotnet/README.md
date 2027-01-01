@@ -219,6 +219,19 @@ dotnet run --project src/QwenPaw.Cli -c Release -- chat "What files are in my wo
 
 For an existing, trusted llama.cpp installation, set both `QWENPAW_LLAMA_SERVER` and `QWENPAW_GGUF` to absolute file paths. Custom assets bypass the built-in release pins. See [local models](src/QwenPaw.Local/README.md).
 
+Use **Models → Local files → Add GGUF** for your own standalone GGUF v2 or v3 chat models. Registration checks the header and records the SHA-256 without copying the weights. Keep the original file in place. The pinned CPU runtime is installed separately if needed. Only one managed chat model stays loaded at a time. An active turn prevents switching the process to another file.
+
+```sh
+qwenpaw models local add study /absolute/path/to/model.gguf --sha256 "$PUBLISHER_SHA256"
+qwenpaw models local install-runtime study
+qwenpaw models test gguf-study --tools
+qwenpaw chat --provider gguf-study --scroll-only "Which decision did we make earlier?"
+qwenpaw models local validate study
+qwenpaw models local list
+```
+
+The local adapter sends text only. **Test model** checks whether the selected file supports tool requests. The registry and weights stay outside profile backups. After restoring, register the same file with its original alias to reconnect the saved provider. `models local forget study --confirm` removes the reference after you move dependent agents and chats to another provider. It leaves the original file on disk.
+
 With the Codex CLI already signed in, select the Codex provider explicitly.
 
 ```sh

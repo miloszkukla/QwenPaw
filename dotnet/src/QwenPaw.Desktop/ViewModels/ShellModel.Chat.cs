@@ -271,8 +271,12 @@ public sealed partial class ShellModel
             }
             var advice = HasAdvisor || input.StartsWith("/advisor ", StringComparison.Ordinal) ? Host.Advice(Agent.Id) : null;
             var worker = advice?.ResolveWorker(Provider.Id) ?? Provider.Id;
-            if (!Host.Models.IsReady && (worker == ModelRouter.Local.Id ||
-                advice?.ResolveAdvisor(Provider.Id) == ModelRouter.Local.Id)) { Navigate("Models"); return; }
+            if (!Host.Models.IsReadyFor(Host.Provider(worker)) ||
+                advice != null && !Host.Models.IsReadyFor(Host.Provider(advice.ResolveAdvisor(Provider.Id))))
+            {
+                Navigate("Models");
+                return;
+            }
             var key = DraftKey;
             Chat ??= Host.CreateChat(Agent.Id);
             var options = SkillOnly ? RunOptions.SkillOnly() : ScrollOnly ? RunOptions.ScrollOnly() :

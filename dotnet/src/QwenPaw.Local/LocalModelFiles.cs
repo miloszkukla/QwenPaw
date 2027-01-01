@@ -10,6 +10,7 @@ public sealed record LocalModelFiles(string ServerPath, string ModelPath)
 {
     internal RuntimeRelease? Release { get; init; }
     internal bool VerifyFlash { get; init; }
+    internal RegisteredModel? Registration { get; init; }
 }
 
 public sealed record LocalModelOptions(string Model = "QwenPaw-Flash-2B", int ContextSize = 8192,

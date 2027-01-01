@@ -25,7 +25,7 @@ public static class GenerationParameters
 
     public static ProviderProfile Apply(ProviderProfile profile, string json)
     {
-        if (profile.Kind == ProviderKind.Codex || profile.Id == ModelRouter.Local.Id)
+        if (profile.Kind == ProviderKind.Codex || profile.ManagedLocal)
             throw new ArgumentException("Choose a configurable HTTP model.");
         if (string.IsNullOrWhiteSpace(json) || json.Length > 16384)
             throw new ArgumentException("Enter a JSON object up to 16,384 characters.");

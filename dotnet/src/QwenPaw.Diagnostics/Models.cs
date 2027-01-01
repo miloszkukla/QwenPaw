@@ -40,6 +40,19 @@ internal sealed partial class Inspection
                     throw new InvalidDataException();
                 ProviderGeneration.Validate(p);
                 provider = p;
+                if (p.RegisteredGguf)
+                {
+                    using var offline = new HttpClient(new OfflineHandler());
+                    var library = host?.Models.Library ?? new LocalModelLibrary(new(Path.Combine(root, "models"), offline));
+                    var entry = library.List().FirstOrDefault(model => model.Alias == p.Model);
+                    if (entry == null || ModelRouter.GgufProfile(entry) != p || !library.IsRuntimeInstalled ||
+                        LocalFiles.FileAt(entry.ModelPath)?.Length != entry.Size)
+                        Warn(code, area, "The selected local file, registration or runtime is unavailable.",
+                            "Review Local files in Models. Restore the original reference or choose another model.");
+                    else
+                        Pass(code, area, "The registered GGUF and runtime are present. Launch verifies their contents.");
+                    return;
+                }
                 if (id == ModelRouter.Local.Id)
                 {
                     if (p != ModelRouter.Local) throw new InvalidDataException();

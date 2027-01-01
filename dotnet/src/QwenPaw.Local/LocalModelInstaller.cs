@@ -24,12 +24,15 @@ public sealed class LocalModelInstaller
     private RuntimeRelease Release => _release ?? throw new PlatformNotSupportedException(
         "No pinned llama.cpp bundle is available for this platform. Choose a trusted local server and GGUF instead.");
 
+    public static string FlashSha256 => RuntimeRelease.Flash.Sha256;
     public bool IsSupported => _release is not null;
     public string? Platform => _release?.Platform;
     public long DownloadSize => Release.Size + Release.Model.Size;
     public LocalModelFiles Location => new(Path.Combine(RuntimePath, Release.Executable),
         Path.Combine(_root, Release.Model.FileName)) { Release = Release, VerifyFlash = !Release.IsPiccolo };
 
+    internal string Root => _root;
+    internal long RuntimeSize => Release.Size;
     private string RuntimePath => Path.Combine(_root, $"llama-{Release.Tag}-{Release.Platform}");
 
     /// <summary>A quick presence check. Install and launch independently check file integrity.</summary>

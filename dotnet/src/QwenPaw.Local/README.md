@@ -30,6 +30,33 @@ var models = await loop.ListModelsAsync(server.Profile, cancellationToken);
 - Interrupting a download leaves a partial file for a verified range resume. Incorrect digests discard the partial file. Damaged installed bundles are moved to a sibling `.replaced-…` directory during a successful repair.
 - `IsSupported` and `Platform` identify available automatic downloads. The pinned bundles cover Linux and Windows on x64 or ARM64, and macOS on Apple Silicon. Other platforms require a trusted server and model. This installer does not choose CUDA builds.
 
+## Owner-selected GGUF library
+
+`LocalModelLibrary` keeps references to trusted, standalone GGUF files on the owner's machine. Registering, listing, validating, launching and forgetting a reference do not download, copy, rename or delete the original weights. Runtime installation is a separate, explicit action. Neither this library nor its installer reads environment overrides for custom model and executable pairs.
+
+```csharp
+var library = new LocalModelLibrary(installer);
+var entry = await library.RegisterAsync("my-model", absolutePath,
+    expectedSha256: publisherSha256, progress: progress, cancellationToken: cancellationToken);
+
+// Show library.RuntimeDownloadSize before the owner explicitly requests a runtime install.
+if (installRequested && !library.IsRuntimeInstalled)
+    await library.InstallRuntimeAsync(entry.Alias, progress, cancellationToken);
+
+var selected = library.Files(entry.Alias, entry.Revision);
+await using var server = await LocalModelServer.StartAsync(selected,
+    new LocalModelOptions(Model: entry.Alias), cancellationToken);
+```
+
+- Only accept an explicit file selection from the owner. Use an absolute, normalized `.gguf` path on trusted local storage. UNC and device paths, Windows network drives, links, reparse points, named shards and files inside the managed runtime directory are rejected. Unix mounts are controlled by the operating system. Supply a trusted publisher's full hexadecimal `expectedSha256` when available. Omitting it trusts the selected contents on first registration. The computed `Sha256` is lowercase. `LocalModelInstaller.FlashSha256` identifies the pinned Flash weights regardless of filename.
+- Choose up to 128 distinct aliases. An alias has 1–48 lowercase ASCII letters or digits with optional single hyphens between groups. The names `qwenpaw-local`, `flash` and `piccolo` are reserved. Each registration receives a fresh `Revision`, including when the same file and alias are registered again. Duplicate aliases never replace an existing reference.
+- `List()` and `Get(alias)` return metadata without opening model files. Missing aliases raise `KeyNotFoundException` from `Get`. Use `await library.ValidateAsync(alias, progress, cancellationToken)` for a fresh format and full SHA-256 check. A missing file, changed digest, unsafe path or stale revision stops the operation. `IsRuntimeInstalled` is only a quick presence check.
+- Save the selected alias and revision in host settings. Obtain fresh launch plans with `Files(alias, expectedRevision)`. Pass the returned object directly to `LocalModelServer.StartAsync`. Serializing the paths or rebuilding `LocalModelFiles` manually drops the in-memory registration and runtime guards. With no options, the registered alias becomes the server alias. Launch validates the registration, model and complete pinned runtime, keeps the model handle open through startup, and checks the path and registration again before exposing the server. No custom executable can be selected through a library entry.
+- Stop the running server before switching models or revoking a selection. `Forget(alias, expectedRevision)` removes only the reference and returns false for a missing alias. A mismatched revision raises `InvalidOperationException`. A moved or missing source can still be forgotten. Re-register a moved or deliberately changed file after the owner reviews it.
+- The private `gguf-library.json` manifest and `.gguf-library.lock` belong to this machine's models directory. Keep both out of portable profiles. Keep that directory and the model files under the owner's control. A checksum detects content changes but cannot guarantee provenance or prevent a concurrent local writer from changing a path while a separate native process opens it.
+
+The bounded reader accepts little-endian GGUF v2/v3 with a model architecture, known on-disk GGML tensor types and a complete aligned payload. It checks metadata, tensor shapes, quantization block sizes, offsets and lengths. It rejects split models, adapters, projectors, unknown layouts, headers over 256 MiB, more than 65,536 metadata fields or more than 262,144 tensors. The native runtime still determines model architecture support and available memory. Structural validation cannot make untrusted weights safe.
+
 ## Managed Piccolo decisions
 
 The optional [Piccolo installer](PiccoloInstaller.cs) pins the [upstream `piccolo-v1` runtime](../../../plugins/provider/local-llamacpp/PICCOLO.md) and [Piccolo-4B Q4_K_M weights](https://huggingface.co/agentscope-ai/Piccolo-4B-Q4_K_M/tree/f59bb3818035bf8d5ec812c7a7022d9b03985f12). The model is 2,708,805,184 bytes. The separately verified runtime is about 11–28 MB. The six supported packages are Linux and Windows CPU and macOS Metal, each on x64 and ARM64. The complete flat archive contents, including the runtime identity metadata, are checked at install and launch.

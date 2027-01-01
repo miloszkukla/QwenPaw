@@ -119,7 +119,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Changed(nameof(ShowSkillOnly), nameof(HasChatExtras));
     }
     public bool CanSend => !Busy && HasComposer && (HasFiles || !string.IsNullOrWhiteSpace(Draft));
-    public bool ShowSetup => Provider.Id == ModelRouter.Local.Id && !Host.Models.IsReady;
+    public bool ShowSetup => Provider.ManagedLocal && !Host.Models.IsReadyFor(Provider);
     public bool HasNotice => !string.IsNullOrEmpty(Notice);
     public bool HasApproval => Approval != null;
     public string? MoveTime => PendingTool?.MoveAt is { } time ? $"Moves to Inbox at {time.LocalDateTime:T}" : null;

@@ -333,6 +333,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         agents list | use <id> | add <id> <name> <provider> [instructions]
         agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
         models list | catalog | install | discover <id> | use <id>
+        models local list | add <alias> <file.gguf> [--sha256 <digest>] | validate <alias>
+        models local install-runtime <alias> | forget <alias> --confirm
         models test <id> [--all | --tools --image --structured] [--timeout 1..600]
         models threads [auto|1-256]                    CPU threads at the next local engine start
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]

@@ -65,6 +65,8 @@ public sealed class LocalModelServer : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(files);
         if (files.Release?.IsPiccolo == true)
             throw new ArgumentException("Use PiccoloServer for a decision model.", nameof(files));
+        if (options == null && files.Registration is { } registered)
+            options = new(Model: registered.Entry.Alias);
         return StartCoreAsync(files, options ?? new(), cancellationToken);
     }
 
@@ -81,12 +83,15 @@ public sealed class LocalModelServer : IAsyncDisposable
         if (options.ReasoningBudget is { } budget && (!options.Thinking || budget < 1 || budget >= options.MaxTokens))
             throw new ArgumentException("A reasoning budget requires thinking and must leave room for the reply.", nameof(options));
 
+        files.Registration?.Check(files);
         var executable = Path.GetFullPath(files.ServerPath);
         var model = Path.GetFullPath(files.ModelPath);
         if (!File.Exists(executable))
             throw new FileNotFoundException("The llama-server executable is missing.", executable);
         if (!File.Exists(model))
             throw new FileNotFoundException("The local model is missing.", model);
+        using var verified = files.Registration is { } registration
+            ? await registration.OpenAsync(files, cancellationToken).ConfigureAwait(false) : null;
         if (files.Release is { } release && (Path.GetFileName(executable) != release.Executable
             || !await RuntimeArchive.VerifyAsync(release, Path.GetDirectoryName(executable)!, cancellationToken).ConfigureAwait(false)))
             throw new InvalidDataException("Local runtime verification failed. Reinstall llama.cpp.");
@@ -111,6 +116,8 @@ public sealed class LocalModelServer : IAsyncDisposable
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
+            files.Registration?.Check(files);
+            verified?.CheckCurrent();
             start.Environment["LLAMA_API_KEY"] = key;
             await StartChildAsync(server._process, server._exited.Task).ConfigureAwait(false);
             server._started = true;
@@ -118,6 +125,8 @@ public sealed class LocalModelServer : IAsyncDisposable
             server._process.BeginOutputReadLine();
             server._process.BeginErrorReadLine();
             await server.WaitForModelAsync(options, key, decision, cancellationToken).ConfigureAwait(false);
+            files.Registration?.Check(files);
+            verified?.CheckCurrent();
             return server;
         }
         catch

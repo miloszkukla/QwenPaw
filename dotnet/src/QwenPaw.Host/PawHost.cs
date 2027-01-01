@@ -136,6 +136,8 @@ public sealed partial class PawHost : IAsyncDisposable
         if (agent.FallbackProviderId is { } id && (id == provider.Id || Provider(id).Kind == ProviderKind.Codex ||
             provider.Kind == ProviderKind.Codex))
             throw new ArgumentException("Choose two distinct HTTP providers for fallback.");
+        if (provider.ManagedLocal && agent.FallbackProviderId is { } other && Provider(other).ManagedLocal)
+            throw new ArgumentException("Choose at most one managed CPU model for a fallback pair.");
         AgentImport.AgentImporter.CoordinateAgentChange(agent.Id, () =>
         {
             if (create) Store.CreateAgent(agent);
@@ -151,6 +153,9 @@ public sealed partial class PawHost : IAsyncDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(p.Model);
         if (p.Id == ModelRouter.Local.Id && p != ModelRouter.Local)
             throw new ArgumentException("The managed runtime uses the bundled local preset.");
+        if (p.RegisteredGguf || p.Id.StartsWith("gguf-", StringComparison.Ordinal) &&
+            Store.Providers().FirstOrDefault(existing => existing.Id == p.Id)?.RegisteredGguf != false)
+            throw new ArgumentException("Use the local GGUF library to manage gguf- providers.");
         if (p.Model.StartsWith('-') || p.Model.Any(char.IsControl) ||
             p.ContextSize is < 512 or > 32_000_000 || p.MaxTokens < 1 || p.MaxTokens >= p.ContextSize ||
             p.Temperature is < 0 or > 2 || p.Temperature is { } t && !double.IsFinite(t))
