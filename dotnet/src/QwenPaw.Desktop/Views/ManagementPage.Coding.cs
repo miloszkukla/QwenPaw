@@ -33,6 +33,14 @@ public sealed partial class ManagementPage
             await editor.ShowDialog(Owner);
             await ReloadAsync();
         }));
+        if (projects.Primary.Exists) controls.Children.Add(ActionButton("Terminal", () =>
+        {
+            var current = selection.Get(scope, _fork).Primary;
+            if (!current.Exists || current.Path != projects.Primary.Path || _shell.Agent.Id != _agentId ||
+                scope != null && scope != _shell.Chat?.Id)
+                throw new InvalidOperationException("The selected project changed. Refresh before opening the terminal.");
+            new Terminal.TerminalWindow(current.Path).Show(Owner);
+        }));
         if (_shell.Chat != null) controls.Children.Add(ActionButton(_chatProject ? "Use agent scope" : "Use chat scope", async () =>
         {
             _chatProject = !_chatProject;

@@ -57,6 +57,7 @@
     <Project Path="src/QwenPaw.Storage/QwenPaw.Storage.csproj" />
     <Project Path="src/QwenPaw.Teams/QwenPaw.Teams.csproj" />
     <Project Path="src/QwenPaw.Telephony/QwenPaw.Telephony.csproj" />
+    <Project Path="src/QwenPaw.Terminal/QwenPaw.Terminal.csproj" />
     <Project Path="src/QwenPaw.Tui/QwenPaw.Tui.csproj" />
     <Project Path="src/QwenPaw.Variables/QwenPaw.Variables.csproj" />
     <Project Path="src/QwenPaw.Visual/QwenPaw.Visual.csproj" />
@@ -119,6 +120,7 @@
     <Project Path="tests/QwenPaw.Storage.Tests/QwenPaw.Storage.Tests.csproj" />
     <Project Path="tests/QwenPaw.Teams.Tests/QwenPaw.Teams.Tests.csproj" />
     <Project Path="tests/QwenPaw.Telephony.Tests/QwenPaw.Telephony.Tests.csproj" />
+    <Project Path="tests/QwenPaw.Terminal.Tests/QwenPaw.Terminal.Tests.csproj" />
     <Project Path="tests/QwenPaw.Tui.Tests/QwenPaw.Tui.Tests.csproj" />
     <Project Path="tests/QwenPaw.Variables.Tests/QwenPaw.Variables.Tests.csproj" />
     <Project Path="tests/QwenPaw.Visual.Tests/QwenPaw.Visual.Tests.csproj" />

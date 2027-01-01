@@ -16,6 +16,7 @@
     <ProjectReference Include="../QwenPaw.Pet/QwenPaw.Pet.csproj" />
     <ProjectReference Include="../QwenPaw.Portability/QwenPaw.Portability.csproj" />
     <ProjectReference Include="../QwenPaw.ScreenCapture/QwenPaw.ScreenCapture.csproj" />
+    <ProjectReference Include="../QwenPaw.Terminal/QwenPaw.Terminal.csproj" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />

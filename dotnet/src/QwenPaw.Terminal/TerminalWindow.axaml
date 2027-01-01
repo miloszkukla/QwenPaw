@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="QwenPaw.Terminal.TerminalWindow"
+        Title="Project terminal" Width="980" Height="664" MinWidth="660" MinHeight="460"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Grid RowDefinitions="*,Auto">
+        <Grid x:Name="Surface" RowDefinitions="Auto,Auto,*,Auto">
+            <Border Background="{DynamicResource CanvasBrush}" Padding="18,12">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Border Background="{DynamicResource AccentSoftBrush}" Width="40" Height="40"
+                            CornerRadius="{DynamicResource ControlRadius}">
+                        <LucideIcon Kind="SquareTerminal" Classes="accent" Size="22" HorizontalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Text="Project terminal" Classes="section" />
+                        <TextBlock x:Name="Folder" FontFamily="{DynamicResource CodeFont}"
+                                   FontSize="{DynamicResource CaptionSize}" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource SecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" x:Name="Actions" Orientation="Horizontal" Spacing="6" IsVisible="False">
+                        <Button x:Name="CopyButton" Classes="flat" Click="CopyClick"
+                                AutomationProperties.AutomationId="TerminalCopy" AutomationProperties.Name="Copy selection or output"
+                                ToolTip.Tip="Copy selection or output (Ctrl+Shift+C)">
+                            <StackPanel><LucideIcon Kind="Copy" Classes="small" /><TextBlock Text="Copy" /></StackPanel>
+                        </Button>
+                        <Button x:Name="PasteButton" Classes="flat" Click="PasteClick"
+                                AutomationProperties.AutomationId="TerminalPaste" AutomationProperties.Name="Paste from clipboard"
+                                ToolTip.Tip="Paste from clipboard (Ctrl+Shift+V)">
+                            <StackPanel><LucideIcon Kind="Clipboard" Classes="small" /><TextBlock Text="Paste" /></StackPanel>
+                        </Button>
+                        <Button x:Name="ClearButton" Classes="flat" Click="ClearClick" Content="Clear"
+                                AutomationProperties.AutomationId="TerminalClear" ToolTip.Tip="Clear the displayed output" />
+                        <Button x:Name="StopButton" Classes="danger" Click="StopClick" Content="Stop shell"
+                                AutomationProperties.AutomationId="TerminalStop" />
+                        <Button x:Name="RestartButton" Classes="primary" Click="StartClick" Content="Start shell"
+                                AutomationProperties.AutomationId="TerminalRestart" IsVisible="False" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Grid.Row="1" Classes="rule" />
+            <TextBox x:Name="Output" Grid.Row="2" Margin="8" Padding="10" VerticalContentAlignment="Top"
+                     IsReadOnly="True" IsUndoEnabled="False" AcceptsReturn="True" TextWrapping="NoWrap"
+                     FontFamily="{DynamicResource CodeFont}" FontSize="15" LineHeight="21" IsTabStop="True"
+                     BorderThickness="1" BorderBrush="Transparent" Background="{DynamicResource SurfaceBrush}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     AutomationProperties.Name="Terminal input and output" AutomationProperties.AutomationId="TerminalOutput"
+                     AutomationProperties.HelpText="Type to send input. F6 moves to the toolbar. Ctrl+Shift+C copies selected text or all retained output." />
+            <Border Grid.Row="2" x:Name="Welcome" Background="{DynamicResource SurfaceBrush}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <Border Classes="card" Margin="20" Padding="24" MaxWidth="480" VerticalAlignment="Center">
+                        <StackPanel Spacing="14">
+                            <TextBlock Classes="title" Text="Start a local shell" />
+                            <SelectableTextBlock x:Name="DirectoryLabel" Classes="code" TextWrapping="Wrap"
+                                                 AutomationProperties.Name="Starting directory" />
+                            <TextBlock Text="Commands run with your computer account’s permissions. They can read and change files outside this project." TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="The shell starts without your startup scripts or the app’s environment. Closing this window stops the shell." />
+                            <Button x:Name="StartButton" Classes="primary" HorizontalAlignment="Stretch" Click="StartClick"
+                                    AutomationProperties.AutomationId="TerminalStart" AutomationProperties.Name="Start shell">
+                                <StackPanel><LucideIcon Kind="Play" Classes="small" /><TextBlock Text="Start shell" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </Border>
+            <Border Grid.Row="3" Padding="18,9" Background="{DynamicResource CanvasBrush}"
+                    BorderBrush="{DynamicResource RuleBrush}" BorderThickness="0,1,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <TextBlock x:Name="State" Classes="label" VerticalAlignment="Center" Text="Local shell"
+                               AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="TerminalState" />
+                    <TextBlock Grid.Column="1" x:Name="Notice" Classes="muted" VerticalAlignment="Center"
+                               AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="TerminalNotice" />
+                    <TextBlock Grid.Column="2" x:Name="Dimensions" Classes="muted" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Grid>
+        <Border Grid.RowSpan="2" x:Name="Review" Background="{DynamicResource CanvasBrush}" IsVisible="False">
+            <Border Classes="card" Margin="20" MaxWidth="680" MaxHeight="520" Padding="20">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+                    <TextBlock Classes="title" Text="Review multiline paste" />
+                    <TextBlock Grid.Row="1" x:Name="Warning" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+                    <TextBox Grid.Row="2" x:Name="Preview" IsReadOnly="True" IsUndoEnabled="False" AcceptsReturn="True"
+                             FontFamily="{DynamicResource CodeFont}" TextWrapping="NoWrap" VerticalContentAlignment="Top"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Exact clipboard text with normalized line breaks" />
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                        <Button x:Name="RejectButton" Click="RejectClick" Content="Cancel" AutomationProperties.AutomationId="TerminalCancelPaste" />
+                        <Button x:Name="ApproveButton" Click="ApproveClick" Content="Paste into shell" Classes="primary"
+                                AutomationProperties.AutomationId="TerminalConfirmPaste" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Border>
+    </Grid>
+</Window>
