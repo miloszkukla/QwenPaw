@@ -138,6 +138,16 @@ The `history` table contains `seq`, `session_id`, `created_at` (UTC), `role`, `k
 
 Each query runs on a private in-memory projection. The profile database is never attached. The [data query engine](../QwenPaw.Data/Analysis.cs) permits a single read-only SELECT, checks table and column access, and bounds memory, operations, time and result size. Files, extensions, arbitrary Python and writes to SQLite are unavailable. A model can supply `save_as` to retain up to four complete result tables for the current turn. No scratch state is written to the profile. For example, a first call can save the results of `SELECT seq FROM history WHERE content LIKE '%deployment%'` as `matches`. A second call can run `SELECT content FROM history JOIN matches USING(seq)`.
 
+While the same turn is running, the model can inspect its saved results through `recall_history_sql`. Send an inspection request without SQL. These operations only return metadata about that turn's scratch tables. The current conversation must still be accessible.
+
+| Request | Result |
+| --- | --- |
+| `{"op":"tables"}` | Saved table names in ordinal order |
+| `{"op":"digest"}` | Each name, row count and column names. If the names of all columns do not fit, `truncated` is true and the column lists are omitted. |
+| `{"op":"schema","table":"matches"}` | Column definitions and `next_offset`. Supply that value as `offset` to read more columns. Scratch columns have no declared type, primary key or non-null constraint. |
+
+SQL and metadata use the same recall page budget. If a column name or a row cannot be stored and inspected safely, that save fails and earlier tables stay usable. The scratch tables disappear at the end of the turn. The ordinary tool calls and responses remain part of the chat transcript.
+
 ## Verification
 
 The [Scroll tests](../../tests/QwenPaw.Runtime.Tests/ScrollTests.cs) cover compaction boundaries, tier rollover and headline parsing. [Recovery tests](../../tests/QwenPaw.Runtime.Tests/ScrollRecoveryTests.cs) cover overflows, interrupted tool groups, restarts and model changes. [Recall tests](../../tests/QwenPaw.Runtime.Tests/ScrollRecallParityTests.cs) cover cursor safety, scoped reads, search budgets and token counts from the bundled tokenizer. The [analysis tests](../../tests/QwenPaw.Host.Tests/HistoryAnalysisTests.cs) cover access, cancellation, bounded Unicode previews and scratch lifetime.
@@ -150,5 +160,6 @@ dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary-outcome
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --summary-zh
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --sql
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --scratch
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
 ```

@@ -27,12 +27,13 @@ bool chinese = args.Contains("--summary-zh");
 bool outcomeSummary = args.Contains("--summary-outcome");
 bool summary = chinese || outcomeSummary || args.Contains("--summary");
 bool visual = args.Contains("--visual");
-bool sql = args.Contains("--sql");
+bool scratch = args.Contains("--scratch");
+bool sql = scratch || args.Contains("--sql");
 if (sql && (visual || summary || lean)) throw new ArgumentException("Use --sql on its own.");
-args = args.Where(option => option is not ("--lean" or "--summary" or "--summary-outcome" or "--summary-zh" or "--visual" or "--sql")).ToArray();
+args = args.Where(option => option is not ("--lean" or "--summary" or "--summary-outcome" or "--summary-zh" or "--visual" or "--sql" or "--scratch")).ToArray();
 if (args is not (["codex" or "managed"] or ["local", _, _]))
 {
-    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --summary-outcome, --summary-zh, --visual or --sql.");
+    Console.Error.WriteLine("Use codex, managed, or local <loopback-base-url> <model>. Optionally add --lean, --summary, --summary-outcome, --summary-zh, --visual, --sql or --scratch.");
     return 2;
 }
 
@@ -59,7 +60,7 @@ try
     using (var seed = new PawStore(temp.FullName))
     {
         seed.SaveProvider(profile);
-        seed.SaveAgent(new("main", "QwenPaw", "You are a helpful QwenPaw assistant.", profile.Id, MaxSteps: 4));
+        seed.SaveAgent(new("main", "QwenPaw", "You are a helpful QwenPaw assistant.", profile.Id, MaxSteps: scratch ? 7 : 4));
         if (chinese) seed.SetSetting("persona:main", """{"language":"zh"}""");
         new ScrollOptions(GenerateSummaries: summary, EnableHistoryQueries: sql).Save(seed, "main");
         seed.SaveChat(chat);
@@ -95,7 +96,12 @@ try
         CreateHistoryQuery = (recall, bytes) => new QwenPaw.Data.HistoryAnalysis(recall, bytes).Bind()
     };
     var watch = Stopwatch.StartNew();
-    var run = runtime.Start(chat.Id, sql ?
+    var run = runtime.Start(chat.Id, scratch ?
+        "Use only recall_history_sql. Make exactly five calls, in order. " +
+        "First save SELECT seq FROM history WHERE content LIKE '%project verification code%' AND role='user' " +
+        "with save_as='matches'. Second use op='tables'. Third use op='schema' with table='matches'. " +
+        "Fourth use op='digest'. Last query SELECT content FROM history JOIN matches USING(seq). " +
+        "Return the exact project verification code from the matching message, with no other text." : sql ?
         "Use recall_history_sql twice. First query SELECT seq FROM history WHERE content LIKE '%project verification code%' " +
         "AND role='user' with save_as='matches'. Next query SELECT content FROM history JOIN matches USING(seq). " +
         "Return the exact project verification code from the matching message, with no other text. Use no other tools." : summary ?
@@ -121,9 +127,16 @@ try
     if (sql)
     {
         var calls = messages.Where(m => m.Role == Role.Tool).ToArray();
-        called &= calls is [{ ToolName: "recall_history_sql", IsError: false }, { ToolName: "recall_history_sql" }]
+        called &= calls.Length == (scratch ? 5 : 2) && calls.All(m => m is { ToolName: "recall_history_sql", IsError: false })
             && calls[0].Text.Contains("\"saved_as\":\"matches\"", StringComparison.Ordinal)
-            && !calls[0].Text.Contains(phrase, StringComparison.Ordinal);
+            && calls[..^1].All(m => !m.Text.Contains(phrase, StringComparison.Ordinal));
+        if (scratch)
+        {
+            called &= calls.Length == 5 && calls[1].Text == """{"tables":["matches"]}""" &&
+                calls[2].Text.Contains("\"name\":\"seq\"", StringComparison.Ordinal) &&
+                calls[3].Text.Contains("\"rows\":1", StringComparison.Ordinal);
+            Console.WriteLine($"Saved, listed, inspected, counted and joined the scratch table: {called}.");
+        }
     }
     var answer = EvictionIndex.VisibleText(messages[^1]);
     bool exact = answer.Trim() == phrase;

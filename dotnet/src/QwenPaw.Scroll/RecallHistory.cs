@@ -80,16 +80,24 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         }
     }
 
-    private IEnumerable<ChatSpec> Scope(RecallQuery query, ScrollOptions? latest, bool onlyCurrent = false)
+    private bool LocalOwner => current is { UserId: "local", Channel: "console", Source: "chat" };
+
+    private ChatSpec SavedChat()
     {
-        // A remote participant can never search another participant's chat. A local
-        // operator must explicitly enable wider agent access before requesting it.
         var saved = store.GetChat(current.Id);
         if (saved == null || saved.AgentId != current.AgentId || saved.UserId != current.UserId ||
             saved.Channel != current.Channel || saved.Source != current.Source ||
             saved.StorageId != current.StorageId || saved.SessionId != current.SessionId)
             throw new UnauthorizedAccessException("The selected conversation is unavailable.");
-        bool local = current.UserId == "local" && current.Channel == "console" && current.Source == "chat";
+        return saved;
+    }
+
+    private IEnumerable<ChatSpec> Scope(RecallQuery query, ScrollOptions? latest, bool onlyCurrent = false)
+    {
+        // A remote participant can never search another participant's chat. A local
+        // operator must explicitly enable wider agent access before requesting it.
+        var saved = SavedChat();
+        bool local = LocalOwner;
         bool wider = query.AllAgents || query.AgentId != null && query.AgentId != current.AgentId;
         if (wider && (!local || !options.AllowCrossAgentRecall || !(latest?.AllowCrossAgentRecall ?? !_storedWideGrant)))
             throw new UnauthorizedAccessException("Cross-agent recall is disabled.");
@@ -122,12 +130,19 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
             message.ToolCalls?.Any(c => Recall(c.Name)) == true;
     }
 
+    /// <summary>Check access to turn-local analysis data without scanning history.</summary>
+    public void RequireAnalysisAccess()
+    {
+        if (!LocalOwner) throw new UnauthorizedAccessException("History analysis requires a local chat.");
+        _ = SavedChat();
+    }
+
     /// <summary>Scoped rows for a private, read-only analysis snapshot. Never expose a database handle.</summary>
     public IEnumerable<(ChatSpec Chat, HistoryRow Row, string Kind)> AnalysisRows(string? sessionId = null,
         long? lo = null, long? hi = null, bool includeCurrentTurn = false, CancellationToken token = default)
     {
         if (lo <= 0 || hi <= 0 || lo > hi) throw new ArgumentException("Supply positive seq bounds in ascending order.");
-        if (current.Channel != "console" || current.UserId != "local" || current.Source != "chat")
+        if (!LocalOwner)
             throw new UnauthorizedAccessException("History analysis requires a local chat.");
         var timer = Stopwatch.StartNew();
         foreach (var (chat, cutoff) in RetainedScope(new("sessions", SessionId: sessionId)))

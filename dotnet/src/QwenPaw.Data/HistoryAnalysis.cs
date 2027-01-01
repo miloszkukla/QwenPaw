@@ -9,7 +9,7 @@ using QwenPaw.Scroll;
 namespace QwenPaw.Data;
 
 /// <summary>One turn's read-only SQL surface. Only projected rows and explicit scratch results enter SQLite.</summary>
-public sealed class HistoryAnalysis(RecallHistory history, int pageBytes = 12000)
+public sealed partial class HistoryAnalysis(RecallHistory history, int pageBytes = 12000)
 {
     public const string Name = "recall_history_sql";
     private const int MaxScratchTables = 4;
@@ -28,14 +28,18 @@ public sealed class HistoryAnalysis(RecallHistory history, int pageBytes = 12000
         "Run one read-only SQLite SELECT over history(seq, session_id, created_at, role, kind, content, " +
         "content_bytes, clipped, tool_name, tool_call_id, is_error) for this agent's local chats. " +
         "Excludes active turn, recall tools and partial rows. Content is an 8192-byte preview. Use recall_history for exact text. " +
-        "Optional session_id, lo and hi restrict input. Use save_as to retain up to four complete results as tables for this turn only.",
+        "Optional session_id, lo and hi restrict input. Use save_as to retain up to four complete results for this turn. " +
+        "Instead of sql, use op=tables to list saved names, op=digest for row counts and columns, or op=schema with table " +
+        "to inspect one saved table. For more columns pass next_offset as offset.",
         """
         {"type":"object","properties":{
           "sql":{"type":"string","maxLength":8192},"session_id":{"type":"string"},
           "lo":{"type":"integer","minimum":1},"hi":{"type":"integer","minimum":1},
           "max_rows":{"type":"integer","minimum":1,"maximum":100},
-          "save_as":{"type":"string","pattern":"^[a-zA-Z][a-zA-Z0-9_]{0,30}$"}
-        },"required":["sql"],"additionalProperties":false}
+          "save_as":{"type":"string","pattern":"^[a-zA-Z][a-zA-Z0-9_]{0,30}$"},
+          "op":{"type":"string","enum":["tables","schema","digest"]},
+          "table":{"type":"string","maxLength":31},"offset":{"type":"integer","minimum":0,"maximum":63}
+        },"additionalProperties":false}
         """);
 
     public ToolBinding Bind() => new(Definition, ExecuteAsync);
@@ -48,7 +52,11 @@ public sealed class HistoryAnalysis(RecallHistory history, int pageBytes = 12000
         {
             if (call.Name != Name || call.Arguments.Length > 32768)
                 throw new ArgumentException("Supply one bounded history query.");
-            var query = JsonSerializer.Deserialize<Query>(call.Arguments, Wire)
+            var args = JsonElement.Parse(call.Arguments, new JsonDocumentOptions { MaxDepth = 4, AllowDuplicateProperties = false });
+            if (args.ValueKind != JsonValueKind.Object) throw new JsonException();
+            if (args.TryGetProperty("op", out _))
+                return Reply(Inspect(args, token));
+            var query = args.Deserialize<Query>(Wire)
                 ?? throw new ArgumentException("Supply the history query.");
             return Reply(Read(query, false, token));
         }
@@ -95,7 +103,18 @@ public sealed class HistoryAnalysis(RecallHistory history, int pageBytes = 12000
             if (Encoding.UTF8.GetByteCount(output) > pageBytes || shown == 0 && result.Rows.Length != 0 && query.SaveAs == null)
                 throw new DataAnalysisException(DataFailure.Limit, "Use shorter aliases or substr(content, 1, 200).");
             token.ThrowIfCancellationRequested();
-            if (query.SaveAs != null) _scratch.Add(query.SaveAs, result);
+            if (query.SaveAs != null)
+            {
+                // A failed save must not make every later projection of this turn unreadable.
+                foreach (var column in result.Columns)
+                {
+                    Limits.Name(column);
+                    if (Encoding.UTF8.GetByteCount(Schema(query.SaveAs, [column], null)) > pageBytes)
+                        throw new DataAnalysisException(DataFailure.Limit, "Use shorter aliases for the saved columns.");
+                }
+                foreach (var row in result.Rows) TableWriter.ValidateValues(row.Select(ConvertValue).ToArray());
+                _scratch.Add(query.SaveAs, result);
+            }
             return output;
         }
     }

@@ -48,6 +48,9 @@ public sealed class HistoryAnalysisTests : IDisposable
         string? scope = null, int rows = 50) => session.ExecuteAsync(new("test", HistoryAnalysis.Name,
         JsonSerializer.Serialize(new { sql, save_as = save, hi, session_id = scope, max_rows = rows })), Token);
 
+    private static Task<ChatMessage> Inspect(HistoryAnalysis session, string args) =>
+        session.ExecuteAsync(new("inspect", HistoryAnalysis.Name, args), Token);
+
     [Fact]
     public async Task SelectionExcludesTheActiveTurnOtherPrincipalsAndRecallEchoes()
     {
@@ -99,6 +102,113 @@ public sealed class HistoryAnalysisTests : IDisposable
         Assert.True((await Run(_queries, query, "too_many", rows: 1)).IsError);
         Assert.True((await Run(_queries, "SELECT * FROM too_many")).IsError);
         Assert.Contains("\"truncated\":true", (await Run(_queries, query, rows: 1)).Text);
+    }
+
+    [Theory]
+    [InlineData("""{"op":"tables","sql":"SELECT content FROM history"}""")]
+    [InlineData("""{"op":"tables","op":"digest"}""")]
+    [InlineData("""{"op":"schema","table":"history"}""")]
+    [InlineData("""{"op":"schema","table":"sqlite_master"}""")]
+    [InlineData("""{"op":"schema","table":"saved","offset":-1}""")]
+    [InlineData("""{"op":"schema","table":"saved","offset":1}""")]
+    [InlineData("""{"op":"digest","save_as":"extra"}""")]
+    [InlineData("""{"op":"digest","table":"saved"}""")]
+    [InlineData("""{"op":"other"}""")]
+    public async Task InspectionRejectsUnsupportedFieldsAndCannotModifyScratch(string args)
+    {
+        Assert.False((await Run(_queries, "SELECT seq FROM history", "saved")).IsError);
+        Assert.True((await Inspect(_queries, args)).IsError);
+        Assert.Equal("""{"tables":["saved"]}""", (await Inspect(_queries, """{"op":"tables"}""")).Text);
+    }
+
+    [Fact]
+    public async Task InspectionShowsOnlyThisTurnsOrderedScratchMetadata()
+    {
+        const string tables = """{"op":"tables"}""";
+        const string digest = """{"op":"digest"}""";
+        Assert.False((await Run(_queries, "SELECT seq, content FROM history WHERE role='user'", "z_messages")).IsError);
+        Assert.False((await Run(_queries, "SELECT seq FROM z_messages WHERE 1=0", "empty")).IsError);
+        Assert.Equal("""{"tables":["empty","z_messages"]}""", (await Inspect(_queries, tables)).Text);
+        var result = await Inspect(_queries, digest);
+        Assert.False(result.IsError, result.Text);
+        Assert.DoesNotContain("Report", result.Text);
+        var summary = JsonElement.Parse(result.Text);
+        Assert.False(summary.GetProperty("truncated").GetBoolean());
+        var list = summary.GetProperty("tables");
+        Assert.Equal("empty", list[0].GetProperty("name").GetString());
+        Assert.Equal(0, list[0].GetProperty("rows").GetInt32());
+        Assert.Equal("z_messages", list[1].GetProperty("name").GetString());
+        Assert.Equal(2, list[1].GetProperty("rows").GetInt32());
+        Assert.Equal("content", list[1].GetProperty("columns")[1].GetString());
+        Assert.Equal("""{"tables":[]}""", (await Inspect(new(_recall), tables)).Text);
+        Assert.True((await Inspect(new(new(_store, _chat with { Channel = "slack" }, new())), tables)).IsError);
+        _store.DeleteChat(_chat.Id);
+        var missing = await Inspect(_queries, digest);
+        Assert.True(missing.IsError);
+        Assert.DoesNotContain("z_messages", missing.Text);
+    }
+
+    [Fact]
+    public async Task WideSchemasPageByColumnAndTheDigestRetainsCounts()
+    {
+        var small = new HistoryAnalysis(_recall, 512);
+        var names = Enumerable.Range(1, 21).Select(n => $"value{n}").ToArray();
+        string sql = "SELECT " + string.Join(", ", names.Select(n => "seq AS " + n)) + " FROM history LIMIT 1";
+        foreach (var table in new[] { "red", "green", "blue", "orange" })
+            Assert.False((await Run(small, sql, table)).IsError);
+        var digest = await Inspect(small, """{"op":"digest"}""");
+        Assert.False(digest.IsError, digest.Text);
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(digest.Text), 1, 512);
+        var index = JsonElement.Parse(digest.Text);
+        Assert.True(index.GetProperty("truncated").GetBoolean());
+        Assert.Equal(4, index.GetProperty("tables").GetArrayLength());
+        Assert.Equal(1, index.GetProperty("tables")[0].GetProperty("rows").GetInt32());
+        var seen = new List<string?>();
+        while (true)
+        {
+            var result = await Inspect(small, JsonSerializer.Serialize(new { op = "schema", table = "RED", offset = seen.Count }));
+            Assert.False(result.IsError, result.Text);
+            Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(result.Text), 1, 512);
+            var page = JsonElement.Parse(result.Text);
+            var columns = page.GetProperty("columns");
+            Assert.InRange(columns.GetArrayLength(), 1, names.Length - seen.Count);
+            foreach (var column in columns.EnumerateArray())
+            {
+                seen.Add(column.GetProperty("name").GetString());
+                Assert.Equal("", column.GetProperty("type").GetString());
+                Assert.False(column.GetProperty("pk").GetBoolean());
+                Assert.False(column.GetProperty("notnull").GetBoolean());
+            }
+            var next = page.GetProperty("next_offset");
+            if (next.ValueKind == JsonValueKind.Null) break;
+            Assert.Equal(seen.Count, next.GetInt32());
+        }
+        Assert.Equal(names, seen);
+    }
+
+    [Fact]
+    public async Task UnusableColumnsOrWideRowsCannotPoisonLaterProjections()
+    {
+        Assert.True((await Run(_queries, "SELECT seq AS \" leading space\" FROM history", "bad")).IsError);
+        var wide = string.Join(',', Enumerable.Range(1, 8).Select(i => "content AS value" + i));
+        Assert.True((await Run(_queries, $"SELECT {wide} FROM history WHERE clipped=1", "bad_row")).IsError);
+        Assert.Equal("""{"tables":[]}""", (await Inspect(_queries, """{"op":"tables"}""")).Text);
+        Assert.False((await Run(_queries, "SELECT seq FROM history", "bad")).IsError);
+        Assert.False((await Run(_queries, "SELECT count(*) FROM bad")).IsError);
+    }
+
+    [Fact]
+    public async Task ACompleteResultCannotSaveAnAliasThatDoesNotFitAColumnPage()
+    {
+        var small = new HistoryAnalysis(_recall, 512);
+        var alias = new string('界', 66);
+        string sql = $"SELECT seq AS \"{alias}\" FROM history LIMIT 1";
+        const string table = "one_two_three_four_five_six";
+        Assert.False((await Run(small, sql)).IsError);
+        var save = await Run(small, sql, table);
+        Assert.True(save.IsError);
+        Assert.Contains("shorter aliases", save.Text);
+        Assert.Equal("""{"tables":[]}""", (await Inspect(small, """{"op":"tables"}""")).Text);
     }
 
     [Theory]
