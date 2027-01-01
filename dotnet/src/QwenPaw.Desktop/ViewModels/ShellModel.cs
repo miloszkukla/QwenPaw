@@ -15,6 +15,7 @@ public interface IWindowActions
     Task<string?> AskAsync(string title, string label, string value = "", bool multiline = false);
     Task CopyAsync(string text);
     Task<IReadOnlyList<Attachment>> PickFilesAsync();
+    Task<Attachment?> CaptureScreenAsync(string model, Func<bool> current, CancellationToken token);
     Task<string?> PickAudioAsync();
     Task<bool> SaveAsync(string name, string text);
     Task ShowReceivedAsync(IReadOnlyList<ReceivedFile> files, Func<ReceivedFile, Task<byte[]>> read,

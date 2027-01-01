@@ -5,6 +5,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="QwenPaw.Desktop.Tests" />
     <ProjectReference Include="../QwenPaw.Host/QwenPaw.Host.csproj" />
     <ProjectReference Include="../QwenPaw.Chrome/QwenPaw.Chrome.csproj" />
     <ProjectReference Include="../QwenPaw.Coding/QwenPaw.Coding.csproj" />
@@ -13,6 +14,7 @@
     <ProjectReference Include="../QwenPaw.Market/QwenPaw.Market.csproj" />
     <ProjectReference Include="../QwenPaw.Pet/QwenPaw.Pet.csproj" />
     <ProjectReference Include="../QwenPaw.Portability/QwenPaw.Portability.csproj" />
+    <ProjectReference Include="../QwenPaw.ScreenCapture/QwenPaw.ScreenCapture.csproj" />
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />

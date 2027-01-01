@@ -120,6 +120,21 @@ public sealed partial class ShellModel
     [RelayCommand] private void RemoveFile(Attachment file) => Attachments.Remove(file);
 
     [RelayCommand]
+    private Task CaptureScreenAsync() => GuardAsync(async () =>
+    {
+        var (key, selected) = (DraftKey, Provider);
+        bool Current() => InChat && !Busy && !HasAdvisor && (Chat == null || LocalConversation && !Archived)
+            && key == DraftKey && selected == Provider && !Lifetime.IsCancellationRequested;
+        if (!Current()) throw new InvalidOperationException("Choose an idle local chat without Advisor.");
+        if (selected.TextOnlyTransport) throw new InvalidOperationException("Choose a model that can receive an image.");
+        if (Attachments.Count >= 10) throw new InvalidOperationException("Attach up to ten files.");
+        var attachment = await Actions.CaptureScreenAsync(ModelLabel, Current, Lifetime);
+        if (attachment == null || !Current()) return;
+        if (Attachments.Count >= 10) throw new InvalidOperationException("Attach up to ten files.");
+        Attachments.Add(attachment);
+    });
+
+    [RelayCommand]
     private Task AddFilesAsync() => GuardAsync(async () =>
     {
         var key = DraftKey;

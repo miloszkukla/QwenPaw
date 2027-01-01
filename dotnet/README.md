@@ -169,6 +169,12 @@ Open **Connections → Chrome**. Enter one HTTPS origin, start pairing and send 
 
 Access is limited to this turn, tab and document. Closing the popup, changing chats or pressing **End sharing** revokes it. The model may request page dimensions and reading progress, one scroll step or text you deliberately select and approve. Approved results enter the chat. The separate Browser connection uses an isolated profile.
 
+### Attach a screenshot
+
+In an idle local chat with an image-capable model, choose **Task mode → Attach a screenshot**. Review the capture area, hide sensitive windows and click **Capture once**. The second dialog shows the exact PNG. **Attach to draft** adds that image to the composer. Remove it there or send the message separately. Sending shares the image with the selected model and stores it in the transcript.
+
+The [capture service](src/QwenPaw.ScreenCapture/README.md) reads one Windows virtual desktop, macOS main display with existing recording permission, or local X11 root screen. It has no Wayland or window-only backend. Images stay in memory during review and are bounded to 1920 × 1200 and 2 MiB. Agents cannot request this operation.
+
 ### Computer use
 
 On Windows and macOS, **Connections → Computer** can enable the optional [native desktop helper](src/QwenPaw.ComputerUse/README.md) for this app session. Supply the executable and a trusted release SHA-256, then enable the selected agent separately. The [helper source](../console/src-tauri/src/bin/qwenpaw-computer-use-helper.rs) is part of the upstream checkout. The .NET portable archives do not include this separate executable. This feature is unavailable on Linux.

@@ -13,7 +13,7 @@ using QwenPaw.Host;
 
 namespace QwenPaw.Desktop;
 
-public sealed class WindowActions(Window owner) : IWindowActions
+public sealed partial class WindowActions(Window owner) : IWindowActions
 {
     public Task<bool> ConfirmAsync(string title, string message, string confirm) =>
         DialogAsync(owner, title, new SelectableTextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, confirm);

@@ -50,6 +50,7 @@
     <Project Path="src/QwenPaw.RemoteMemory/QwenPaw.RemoteMemory.csproj" />
     <Project Path="src/QwenPaw.Runtime/QwenPaw.Runtime.csproj" />
     <Project Path="src/QwenPaw.Scheduling/QwenPaw.Scheduling.csproj" />
+    <Project Path="src/QwenPaw.ScreenCapture/QwenPaw.ScreenCapture.csproj" />
     <Project Path="src/QwenPaw.Scroll/QwenPaw.Scroll.csproj" />
     <Project Path="src/QwenPaw.Speech/QwenPaw.Speech.csproj" />
     <Project Path="src/QwenPaw.Storage/QwenPaw.Storage.csproj" />
@@ -111,6 +112,7 @@
     <Project Path="tests/QwenPaw.RemoteMemory.Tests/QwenPaw.RemoteMemory.Tests.csproj" />
     <Project Path="tests/QwenPaw.Runtime.Tests/QwenPaw.Runtime.Tests.csproj" />
     <Project Path="tests/QwenPaw.Scheduling.Tests/QwenPaw.Scheduling.Tests.csproj" />
+    <Project Path="tests/QwenPaw.ScreenCapture.Tests/QwenPaw.ScreenCapture.Tests.csproj" />
     <Project Path="tests/QwenPaw.Speech.Tests/QwenPaw.Speech.Tests.csproj" />
     <Project Path="tests/QwenPaw.Storage.Tests/QwenPaw.Storage.Tests.csproj" />
     <Project Path="tests/QwenPaw.Teams.Tests/QwenPaw.Teams.Tests.csproj" />
