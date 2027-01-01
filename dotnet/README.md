@@ -2,6 +2,8 @@
 
 This branch contains a native C# port in this directory. The existing upstream checkout supplies the Qwen tokenizer data, provider catalog, agent templates, bundled skills and branding at build time. Keep the whole repository when building. The native runtime has no Python, Node.js or AgentScope dependency.
 
+See [native port status](PORTING.md) for the architecture, feature coverage, differences from upstream and verification steps.
+
 ![Avalonia desktop with the Scroll inspector open on an archived conversation](images/scroll.png)
 
 ## Quick start
@@ -110,6 +112,22 @@ The CLI can request the same [OpenUI format](src/QwenPaw.OpenUI/README.md) with 
 ### Terminal
 
 Run `dotnet run --project src/QwenPaw.Cli -c Release -- tui` in an interactive terminal. Use `tui --resume <chat-id-prefix>` to reopen a conversation. Press Esc to interrupt generation and type `/help` for the chat and inspection commands. See the [terminal guide](src/QwenPaw.Tui/README.md).
+
+With a packaged build, running `qwenpaw` in an interactive terminal opens the same chat. Use `qwenpaw help` for the command list. Redirecting input or output keeps the no-argument help screen.
+
+### Work on a project
+
+In **Coding**, select a trusted project folder outside the private profile, then choose **Ask about project**. The composer shows the selected folder for your next message. Clear the selection or switch chats to discard it. Review each action in the chat. The desktop file editor and Git controls work independently.
+
+```sh
+qwenpaw .
+qwenpaw tui ./sample-project
+qwenpaw chat --project ./sample-project --provider codex "Read notes.md and correct the duplicate word."
+```
+
+The terminal keeps that folder for the explicit session. These commands do not update the project saved in the desktop app. The local reviewer approves each folder listing, text read, exact replacement or new file. A declined or expired request ends tool access for that turn. A replacement needs the snapshot from a successful read in the same turn. Another edit to the file makes that snapshot stale. Keep sensitive data out of project files you share. Approved content and tool arguments enter the model conversation and remain in its history.
+
+The [project tools](src/QwenPaw.Host/ProjectFileTools.md) respect the agent's list, read, edit and write preferences. The project turn uses the selected model, these file tools and optional Scroll recall. It skips workspace context, shell access, plugins, network tools, external memory, automatic titles, delegation, Advisor and fallback providers. Scroll summaries generated during that turn use the selected model. Future turns and manual summaries use their own settings.
 
 ### Goals and missions
 
@@ -696,12 +714,15 @@ dotnet run --project tests/QwenPaw.Live -c Release -- codex --visual
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --read-file
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --session
 dotnet run --project tests/QwenPaw.Live -c Release -- codex --long-result
+dotnet run --project tests/QwenPaw.Live -c Release -- codex --project
 dotnet run --project tests/QwenPaw.Live -c Release -- managed --read-file
 dotnet run --project tests/QwenPaw.Live -c Release -- managed --lean
 dotnet run --project tests/QwenPaw.Live -c Release -- local http://127.0.0.1:8080/v1 QwenPaw-Flash-2B
 ```
 
 The `--long-result` check reads a file larger than the normal workspace limit, replaces it, restarts the profile and uses a single tool replay to retrieve a random code absent from the model preview.
+
+The `--project` check creates an isolated project and approves one read and one exact replacement in a synthetic inventory. It verifies the file bytes, line endings and the model's answer. Both `codex` and `managed` accept the option.
 
 The `--session` check opens a new profile twice, lists sessions, then looks up a random identifier in an archived chat. It checks the model's actual session choice and excludes a scheduled task from the results.
 

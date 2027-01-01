@@ -20,4 +20,4 @@ Both entry points use a separate QwenPaw.NET profile in local application data. 
 
 The archive excludes model weights, provider credentials and optional external programs. Codex requires an installed, signed-in Codex CLI and uses that account. The selected provider receives your requests and may charge for model use. Only approve tools and imported skills that you trust.
 
-See the [source and detailed guide](https://github.com/miloszkukla/QwenPaw/tree/dotnet-11-avalonia/dotnet), [dependencies](ThirdParty.md) and [license](LICENSE).
+See the [source and detailed guide](https://github.com/miloszkukla/QwenPaw/tree/dotnet-11-avalonia/dotnet). Each archive includes the dependency notices in `ThirdParty.md` and the project license in `LICENSE`.
