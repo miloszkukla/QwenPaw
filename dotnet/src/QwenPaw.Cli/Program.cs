@@ -241,10 +241,16 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
                 var reportOptions = filters.ToList();
                 DateOnly? Day(string name) => Option(reportOptions, name) is { } value
                     ? DateOnly.ParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null;
+                var reportZone = Option(reportOptions, "--timezone") switch
+                {
+                    null => TimeZoneInfo.Utc,
+                    "-" => host.TimeZone,
+                    var value => UserTimeZone.Resolve(value)
+                };
                 var filter = new UsageFilter(agentId, Option(reportOptions, "--chat"), Day("--from"), Day("--to"),
-                    Option(reportOptions, "--provider"), Option(reportOptions, "--model"), Option(reportOptions, "--purpose"));
+                    Option(reportOptions, "--provider"), Option(reportOptions, "--model"), Option(reportOptions, "--purpose"), reportZone);
                 if (reportOptions.Count != 0) throw new ArgumentException("See qwenpaw help for usage report filters.");
-                Json(Store.UsageReport(filter));
+                Json(await Store.UsageReportAsync(filter, token));
                 return;
             case ["inbox", .. var inbox]:
                 Inbox(inbox);
@@ -475,7 +481,8 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         import codex <home> | import qoder <home> [--user-data <directory>]
           Preview a local directory. Repeat with --apply <fingerprint> --item <key> [--item <key> ...]
         import drafts | import discard <draft-key> --confirm
-        usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
+        usage report [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--timezone <zone|->]
+                     [--chat ID] [--provider ID] [--model NAME] [--purpose TYPE]
         stats [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--all-agents-trend]    Up to 365 UTC days
         serve [port]                                   Loopback API using QWENPAW_API_TOKEN
         """;

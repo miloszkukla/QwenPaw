@@ -53,7 +53,13 @@ public sealed partial class PawStore
         bucket.Add(point);
     }
 
-    public UsageReport UsageReport(UsageFilter? filter = null) => Read(db =>
+    public UsageReport UsageReport(UsageFilter? filter = null) =>
+        Read(db => ReadUsage(db, filter, default));
+
+    public Task<UsageReport> UsageReportAsync(UsageFilter? filter = null, CancellationToken token = default) =>
+        ReadMessageSnapshot(db => ReadUsage(db, filter, token), token);
+
+    private static UsageReport ReadUsage(Database db, UsageFilter? filter, CancellationToken token)
     {
         filter ??= new();
         if (filter.From > filter.To) throw new ArgumentException("The start date follows the end date.", nameof(filter));
@@ -72,6 +78,7 @@ public sealed partial class PawStore
 
         foreach (var point in points)
         {
+            token.ThrowIfCancellationRequested();
             var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(point.At, zone).DateTime);
             if (day < filter.From || day > filter.To) continue;
             totals.Add(point);
@@ -88,5 +95,5 @@ public sealed partial class PawStore
             .Select(r => new DailyUsageRow(r.Key.Day, r.Key.Provider, r.Key.Model, r.Key.Purpose,
                 r.Value.Runs, r.Value.Input, r.Value.Output, r.Value.Cached)).ToArray();
         return new UsageReport(groups, daily, totals.Runs, totals.Input, totals.Output, totals.Cached);
-    });
+    }
 }

@@ -80,17 +80,18 @@ public sealed partial class ManagementPage
 
     private async Task UsageReportAsync()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var clock = Host.TimeZone;
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, clock).DateTime);
         var from = Entry(today.AddDays(-29).ToString("yyyy-MM-dd"));
         var through = Entry(today.ToString("yyyy-MM-dd"));
         var chat = Toggle(Loc.Get("Settings.SelectedChat"), false);
         chat.IsEnabled = _shell.Chat != null;
-        if (!await WindowActions.DialogAsync(Owner, Loc.Get("Settings.Report"), Stack(Text(Loc.Get("Settings.ChooseDates")),
+        if (!await WindowActions.DialogAsync(Owner, Loc.Get("Settings.Report"), Stack(Text(Loc.Get("Settings.ChooseDates") + " · " + clock.Id),
             Columns(Field(Loc.Get("Settings.From"), from), Field(Loc.Get("Settings.Through"), through)), chat), Loc.Get("Settings.ViewReport"))) return;
         DateOnly Day(TextBox field) => DateOnly.ParseExact(Value(field), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var filter = new Storage.UsageFilter(_agentId, chat.IsChecked == true ? _shell.Chat?.Id : null,
-            Day(from), Day(through), TimeZone: TimeZoneInfo.Local);
-        var report = await Task.Run(() => Host.Store.UsageReport(filter), Token);
+            Day(from), Day(through), TimeZone: clock);
+        var report = await Host.Store.UsageReportAsync(filter, Token);
         if (Token.IsCancellationRequested) return;
         var body = Stack(Text(Loc.Format("Settings.Totals", report.TotalTokens, report.Runs), "section"),
             Text(Loc.Format("Settings.UsageTotals", report.InputTokens, report.OutputTokens, report.CachedTokens)),

@@ -683,12 +683,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     {
         static Task<ChatMessage> Result(object value) =>
             Task.FromResult(new ChatMessage(Role.Tool, JsonSerializer.Serialize(value)));
-        yield return new(new("get_token_usage", "Get model token usage for this conversation.", """{"type":"object","properties":{}}"""),
-            (_, _) =>
-            {
-                var runs = _store.Runs(chat.Id);
-                return Result(new { input = runs.Sum(r => (long?)r.Usage?.InputTokens ?? 0), output = runs.Sum(r => (long?)r.Usage?.OutputTokens ?? 0) });
-            });
+        yield return BindTokenUsage(chat, agent, options);
         if (!options.AllowDelegation || !options.Interactive) yield break;
         var others = _store.Agents().Where(a => a.Id != agent.Id).Select(a => new { a.Id, a.Name }).ToArray();
         if (others.Length == 0) yield break;

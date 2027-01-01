@@ -569,7 +569,9 @@ qwenpaw documents create report.docx "Stock report" "Inventory checked."
 qwenpaw documents read report.docx
 ```
 
-Use **Settings → View report** to review usage per model and purpose for any local date interval. The CLI accepts `usage report --purpose scroll` or `usage report --from YYYY-MM-DD --to YYYY-MM-DD` with inclusive UTC dates. A fallback or separate Scroll model has its own entry. Counts reflect what the provider reports, including cache reads. See [usage accounting](src/QwenPaw.Storage/USAGE.md).
+Use **Settings → View report** to review usage by model and purpose for dates in the profile time zone. The CLI accepts `usage report --purpose scroll` or `usage report --from YYYY-MM-DD --to YYYY-MM-DD` with inclusive UTC dates. Add `--timezone -` for the profile clock or `--timezone Europe/Warsaw` for a specific zone. A fallback or separate Scroll model has its own entry. Counts reflect what the provider reports, including cache reads. See [usage accounting](src/QwenPaw.Storage/USAGE.md).
+
+In an interactive owner chat with full tools, `get_token_usage` accepts `days` from 1 to 365, `provider_id`, `model_name` and an explicit `scope` of `agent` or `chat`. The default filtered report covers the last 30 calendar days of this chat in the profile time zone. Totals include all matching dates and models. The breakdown shows the eight busiest provider and model pairs and the seven most recent reported dates. An empty request always returns this chat’s lifetime input and output totals.
 
 For activity over time, open **Manage agents → Statistics** on an agent. The chart switches between messages, calls and tools, and tokens. Use the arrow keys to inspect individual days. **Compare all agents** shows combined profile counts. Message text and attachment data stay out of the report.
 

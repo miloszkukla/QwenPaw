@@ -78,6 +78,8 @@ public sealed partial class PawHost : IAsyncDisposable
                 Offloads = Offloads,
                 PrepareShell = PrepareShellAsync,
                 OpenTurnMemory = OpenTurnMemory,
+                UsageTimeZone = () => TimeZone,
+                QueryTokenUsage = QueryTokenUsageAsync,
                 CreateDecisionClient = chat => OpenDecisionClient(chat.AgentId),
                 CreateHistoryQuery = (recall, bytes) => new Data.HistoryAnalysis(recall, bytes).Bind()
             };

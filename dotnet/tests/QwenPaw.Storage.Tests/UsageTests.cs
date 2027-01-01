@@ -140,6 +140,23 @@ public sealed class UsageTests : IDisposable
     }
 
     [Fact]
+    public async Task UsageSnapshotIsCancellableAndMatchesTheSynchronousProjection()
+    {
+        _store.SaveRun(Run() with { UsageSlices = Mixed() });
+        var filter = new UsageFilter("main", TimeZone: TimeZoneInfo.FindSystemTimeZoneById("Asia/Tokyo"));
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _store.UsageReportAsync(filter, source.Token));
+        var snapshot = await _store.UsageReportAsync(filter, TestContext.Current.CancellationToken);
+        var expected = _store.UsageReport(filter);
+        Assert.Equal(expected.TotalTokens, snapshot.TotalTokens);
+        Assert.Equal(expected.Runs, snapshot.Runs);
+        Assert.Equal(expected.Rows, snapshot.Rows);
+        Assert.Equal(expected.Daily, snapshot.Daily);
+        Assert.All(snapshot.Daily, row => Assert.Equal(new DateOnly(2031, 5, 1), row.Date));
+    }
+
+    [Fact]
     public void DistinctRunCountsAreIndependentForEachDayModelAndPurpose()
     {
         _store.SaveRun(Run() with
