@@ -75,6 +75,9 @@
                             CommandParameter="keep" Margin="0,0,8,0" />
                     <Button Content="{DynamicResource Loc.Chat.MoveToBackground}" Command="{Binding OffloadCommand}" CommandParameter="move"
                             AutomationProperties.AutomationId="MoveTool" ToolTip.Tip="{DynamicResource Loc.Chat.BackgroundTip}" />
+                    <Button Content="{DynamicResource Loc.ToolCalls.Cancel}" Command="{Binding OffloadCommand}" CommandParameter="cancel"
+                            Classes="flat" Margin="8,0,0,0" AutomationProperties.AutomationId="CancelTool"
+                            ToolTip.Tip="{DynamicResource Loc.ToolCalls.CancelTip}" />
                 </WrapPanel>
                 <Border Classes="card" IsVisible="{Binding HasApproval}" BorderBrush="{DynamicResource AccentLineBrush}">
                     <StackPanel Spacing="10">

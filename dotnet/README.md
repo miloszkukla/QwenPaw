@@ -209,6 +209,12 @@ Choose an image-capable model and **Chat → Task mode → Use this computer**. 
 
 Only the selected model receives this task. There is no model fallback, ordinary tool catalog, previous conversation, automatic memory or background delegation. The request, visible final answer and usage remain in the chat. Intermediate desktop actions and observations stay in memory during the task. This cannot prevent an external model from retaining submitted data or quoting it in an answer.
 
+### Running tools
+
+**Inbox → Running tools** shows eligible foreground calls across this agent’s chats in the current app. You can keep a call in the chat, move it to **Tasks** without restarting it, or ask it to stop. **Cancel tool** requests cancellation of just that invocation. The chat can continue with a cancellation receipt. Work already performed may still have effects. **Stop** in chat cancels the entire turn.
+
+Automatic backgrounding is off by default. Turn it on in **Settings** to move an eligible call at half its timeout. Actions apply to the exact run and invocation you saw. Once the handoff completes, use **Inbox → Tasks** for cancellation and results. See the [local management API](src/QwenPaw.ManagementApi/README.md) for programmatic controls.
+
 ### Tool batches
 
 Enable **Allow tool batches** in **Goals and missions** or use `loop batches on`. In full local chats, the model can run a sequence of tools with one `run_tool_batch` call. Supply actions inline or save a [workflow](src/QwenPaw.Batch/README.md) as a workspace JSON file. The file is read through the normal guarded `read_file` tool. Batches are off by default.

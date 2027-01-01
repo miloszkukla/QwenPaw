@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>実行中のツール</value></data>
+  <data name="Description" xml:space="preserve"><value>このアプリでバックグラウンドに移せるツールです。移動済みのツールは Tasks にあります。</value></data>
+  <data name="Empty" xml:space="preserve"><value>対象のツールは実行されていません。</value></data>
+  <data name="Cancel" xml:space="preserve"><value>ツールを停止</value></data>
+  <data name="CancelTip" xml:space="preserve"><value>このツールに停止を要求し、チャットを続けます。実行済みの操作は取り消されません。</value></data>
+  <data name="Open" xml:space="preserve"><value>チャットを開く</value></data>
+  <data name="Remaining" xml:space="preserve"><value>あと {0} 秒で移動</value></data>
+  <data name="Kept" xml:space="preserve"><value>チャットで続行</value></data>
+  <data name="Moving" xml:space="preserve"><value>Tasks に移動中…</value></data>
+  <data name="Cancelling" xml:space="preserve"><value>停止中…</value></data>
+</root>

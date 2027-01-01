@@ -19,7 +19,13 @@ public sealed partial class ManagementPage
         var inbox = Host.Inbox;
         Add(Pair(Text(Agent.Name + "’s inbox", "title"), Row(ActionButton("Refresh", () => ReloadAsync()),
             ActionButton("New task", SubmitTaskAsync, "primary"))));
-        var section = Tabs("All", "Unread", "Tasks", "Notifications");
+        var calls = Loc.Get("ToolCalls.Heading");
+        var section = Tabs("All", "Unread", "Tasks", "Notifications", calls);
+        if (section == calls)
+        {
+            ActiveTools();
+            return;
+        }
         if (section == "Tasks")
         {
             var tasks = inbox.Tasks(_agentId, limit: 20, cursor: _taskCursor);

@@ -58,4 +58,18 @@ All checkpoint paths are relative to `/workspace/checkpoints`. The host provides
 
 Use local console chats with `user_id` set to `local` for these controls. Ordinary message text is literal, including slash commands. A workflow tool request still requires its own exact approval. Use the child chat, session, run and request IDs from `/approval/list`. Loop confirmation never approves a tool call.
 
+## Foreground tool calls
+
+GET `/tool-calls` lists this agent’s active, offload-eligible calls in this host. GET `/tool-calls/{chatId}` or the query `chat_id` selects a local console chat. The optional `limit` ranges from 1 to 100 and defaults to 100. The response includes `items`, the returned `count` and the matching `total` before applying the limit. Each item carries `agent_id`, `chat_id`, `run_id`, a host-generated `tool_call_id`, `tool_name`, `status`, `elapsed` and `offload_remaining` in seconds. A null countdown means no automatic move is pending. Arguments, provider call IDs and output stay out of this view.
+
+After checking `can_keep`, `can_move` or `can_cancel`, POST `/tool-calls/{chatId}/{tool_call_id}/{action}` with the exact IDs from the snapshot and a confirmed JSON body such as `{"run_id":"observed-run-id","confirm":true}`.
+
+| Action | Effect |
+| --- | --- |
+| `keep` | Suppress automatic offload for this call. A later manual move remains possible. |
+| `move` or `offload` | Request transfer of the running operation to a background task. Use task controls after transfer. |
+| `cancel` | Request cooperative cancellation of the tool alone. The chat continues. |
+
+HTTP 202 acknowledges the request. Refresh after a 409 conflict. A call may finish during a move or complete despite cancellation. No action extends a transport timeout, reverses side effects or replays the operation. See [foreground call behavior](../QwenPaw.Inbox/README.md#foreground-calls) for the native host contract.
+
 Run `dotnet test tests/QwenPaw.ManagementApi.Tests -c Release` from the dotnet directory. Tests use real loopback listeners, temporary profiles and an offline model.

@@ -23,6 +23,18 @@ Approved shell, web and MCP calls in a full local chat stay in the foreground by
 
 The original call keeps its execution timeout, cancellation handle and workspace protection. The agent gets a task ID and can continue independent work. Its `background_tool_result` tool can read that chat's output in pages or wait up to 15 seconds. The owner can view or save output under **Inbox → Tasks**. Notifications omit the output text. Stop the task there to cancel it. A different host sees the durable cancellation and the worker checks every quarter second. Closing the worker host cancels unfinished work. A one-shot CLI chat waits for its remaining tools before exiting.
 
+### Foreground calls
+
+`ToolOffloads.ActiveCalls(agentId, chatId: null, limit: 100)` lists up to 100 eligible calls in this process. Pass the local chat ID to narrow the view. Each snapshot contains a fresh local invocation ID, the run, agent and chat IDs, a bounded tool name, monotonic elapsed time and optional time left before automatic offload. It omits provider call IDs, arguments, URLs, session names and output.
+
+Check `CanKeep`, `CanMove` and `CanCancel` before offering actions. After an explicit owner choice, call `Control(agentId, item.RunId, item.Id, action, item.ChatId)`. Refresh if it returns false. The coordinator checks the identifiers, state, time and capacity again under its lock.
+
+- `Keep` suppresses a pending automatic move. Neither keeping nor moving extends a tool or transport timeout.
+- `Move` reserves one of eight background slots for this agent. During the transfer the call shows `Moving` and rejects more foreground actions. Completion before transfer returns the actual result without creating a job. After transfer use the existing task ID and task controls.
+- `Cancel` asks the tool to stop and shows `Cancelling` until it exits. Cooperative cancellation returns a paired tool error to the model and leaves the chat running. A tool that ignores cancellation can still return its actual result. Side effects may already have occurred. Stopping the whole chat or shutting down still cancels the enclosing operation.
+
+See the [local owner API](../QwenPaw.ManagementApi/README.md#foreground-tool-calls) for the corresponding loopback routes.
+
 ```sh
 qwenpaw task offload on
 qwenpaw task list

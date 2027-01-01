@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>Ferramentas em execução</value></data>
+  <data name="Description" xml:space="preserve"><value>Ferramentas neste aplicativo que podem ser movidas para segundo plano. As já movidas aparecem em Tasks.</value></data>
+  <data name="Empty" xml:space="preserve"><value>Nenhuma ferramenta compatível em execução.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancelar ferramenta</value></data>
+  <data name="CancelTip" xml:space="preserve"><value>Solicite a interrupção da ferramenta e continue a conversa. Ações concluídas ainda podem ter efeito.</value></data>
+  <data name="Open" xml:space="preserve"><value>Abrir conversa</value></data>
+  <data name="Remaining" xml:space="preserve"><value>Move em {0} s</value></data>
+  <data name="Kept" xml:space="preserve"><value>Mantida na conversa</value></data>
+  <data name="Moving" xml:space="preserve"><value>Movendo para Tasks…</value></data>
+  <data name="Cancelling" xml:space="preserve"><value>Cancelando…</value></data>
+</root>

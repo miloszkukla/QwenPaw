@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>运行中的工具</value></data>
+  <data name="Description" xml:space="preserve"><value>本应用中可移至后台的前台工具。已移至后台的工具可在 Tasks 中查看。</value></data>
+  <data name="Empty" xml:space="preserve"><value>暂无符合条件的运行中工具。</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消工具</value></data>
+  <data name="CancelTip" xml:space="preserve"><value>请求此工具停止并继续聊天。已完成的操作仍可能生效。</value></data>
+  <data name="Open" xml:space="preserve"><value>打开聊天</value></data>
+  <data name="Remaining" xml:space="preserve"><value>{0} 秒后移至后台</value></data>
+  <data name="Kept" xml:space="preserve"><value>保留在聊天中</value></data>
+  <data name="Moving" xml:space="preserve"><value>正在移至 Tasks…</value></data>
+  <data name="Cancelling" xml:space="preserve"><value>正在取消…</value></data>
+</root>

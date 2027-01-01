@@ -41,6 +41,7 @@ public sealed partial class DesktopApi
             api.Checkpoints(group);
             api.Settings(group);
             api.Workflows(group);
+            api.ToolCalls(group);
         }
         return app;
     }

@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using QwenPaw.Core;
 using QwenPaw.Host;
+using QwenPaw.Inbox;
 using QwenPaw.Runtime;
 using QwenPaw.Visual;
 
@@ -404,8 +405,15 @@ public sealed partial class ShellModel
     [RelayCommand]
     private void Offload(string action)
     {
-        if (PendingTool is not { } pending) return;
-        if (!Host.Offloads.Decide(pending.RunId, pending.Id, action == "move"))
+        if (PendingTool is not { } pending || Chat == null || _run?.Snapshot.Info.Id != pending.RunId) return;
+        var choice = action switch
+        {
+            "move" => ToolCallAction.Move,
+            "keep" => ToolCallAction.Keep,
+            "cancel" => ToolCallAction.Cancel,
+            _ => (ToolCallAction?)null
+        };
+        if (choice == null || !Host.Offloads.Control(Agent.Id, pending.RunId, pending.Id, choice.Value, Chat.Id))
             Report(Loc.Get("ChatActions.OffloadExpired"));
     }
 

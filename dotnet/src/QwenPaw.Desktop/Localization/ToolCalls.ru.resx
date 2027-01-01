@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Heading" xml:space="preserve"><value>Активные инструменты</value></data>
+  <data name="Description" xml:space="preserve"><value>Инструменты в этом приложении, которые можно перевести в фон. Уже перенесённые см. в разделе Tasks.</value></data>
+  <data name="Empty" xml:space="preserve"><value>Нет подходящих активных инструментов.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отменить вызов</value></data>
+  <data name="CancelTip" xml:space="preserve"><value>Попросить этот инструмент остановиться и продолжить чат. Выполненные действия сохранят силу.</value></data>
+  <data name="Open" xml:space="preserve"><value>Открыть чат</value></data>
+  <data name="Remaining" xml:space="preserve"><value>В фоновый режим через {0} с</value></data>
+  <data name="Kept" xml:space="preserve"><value>Оставлен в чате</value></data>
+  <data name="Moving" xml:space="preserve"><value>Перенос в Tasks…</value></data>
+  <data name="Cancelling" xml:space="preserve"><value>Отмена…</value></data>
+</root>
