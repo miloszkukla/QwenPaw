@@ -81,9 +81,9 @@ public static partial class UpstreamMigration
         bool conversations = histories.Values.Any(h => h.Present) ||
             source.Agents.Any(a => File.Exists(Path.Combine(stage.Scratch, a.Relative, "chats.json")));
         var fingerprint = Transfer.Hash(resumeScroll
-            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 5, resumeScroll, source, captured, scroll, histories })
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 7, resumeScroll, source, captured, scroll, histories })
             : conversations
-            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 4, source, captured, scroll, histories })
+            ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 6, source, captured, scroll, histories })
             : histories.Values.Any(h => h.Request.Config != null)
             ? JsonSerializer.SerializeToUtf8Bytes(new { Version = 3, source, captured, scroll, histories })
             : scroll.Count == 0
@@ -233,7 +233,7 @@ public static partial class UpstreamMigration
             if (result.SuppressedLegacyGenerations > 0)
                 warnings.Add($"Agent {agent.Id} omitted {result.SuppressedLegacyGenerations} older or unverified Scroll generations.");
             if (checkpoints.Resumed > 0)
-                warnings.Add($"Agent {agent.Id} uses saved summaries as background in {checkpoints.Resumed} legacy " +
+                warnings.Add($"Agent {agent.Id} uses saved summaries as background in {checkpoints.Resumed} " +
                     (checkpoints.Resumed == 1 ? "chat. " : "chats. ") +
                     "Review the summaries before enabling Scroll recall.");
             if (checkpoints.Skipped > 0)

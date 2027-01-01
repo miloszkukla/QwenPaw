@@ -8,7 +8,7 @@ using QwenPaw.Storage;
 
 namespace QwenPaw.Portability;
 
-/// <summary>Reconstruct a legacy archive only from a reviewed, internally consistent history and saved tail.</summary>
+/// <summary>Reconstruct an archive only from a reviewed, internally consistent history and saved tail.</summary>
 internal sealed partial class LegacyScrollCheckpoints(List<string>? restored, CancellationToken token)
 {
     internal int Resumed { get; private set; }
@@ -29,6 +29,7 @@ internal sealed partial class LegacyScrollCheckpoints(List<string>? restored, Ca
             Require(rows != null && chat.Source == "chat" && directory.GetProperty("session_id").GetString() == session &&
                 directory.GetProperty("agent_id").GetString() == chat.AgentId);
             Require(!scroll.GetProperty("summary_update_failed").GetBoolean());
+            if (rows.Any(r => r.Projection != null)) CheckProjection(rows);
             var native = rows.Select(r => r.Native).ToArray();
             Require(ScrollContextManager.CompleteRows(native, token).SequenceEqual(native));
             var index = RebuildIndex(tiers, rows, native, out int live);
@@ -37,7 +38,8 @@ internal sealed partial class LegacyScrollCheckpoints(List<string>? restored, Ca
             var summary = ReadSummary(scroll.GetProperty("continuation_summary"), rows, live, banner);
             var state = new ScrollState
             {
-                Index = index, Through = native[live - 1].Seq, EvictedRows = live, Summary = summary
+                Index = index, Through = native[live - 1].Seq,
+                EvictedRows = rows.Take(live).Sum(r => r.Projection?.Messages.Length ?? 1), Summary = summary
             };
             var serialized = JsonSerializer.Serialize(state);
             Require(serialized.Length <= 4_000_000);
@@ -72,6 +74,33 @@ internal sealed partial class LegacyScrollCheckpoints(List<string>? restored, Ca
     private static void Span(JsonElement span, long lo, long hi)
     {
         Require(span.GetArrayLength() == 2 && span[0].GetInt64() == lo && span[1].GetInt64() == hi);
+    }
+
+    private void CheckProjection(IReadOnlyList<LegacyScrollRow> rows)
+    {
+        var display = new List<HistoryRow>(rows.Count);
+        foreach (var row in rows)
+        {
+            token.ThrowIfCancellationRequested();
+            var projection = row.Projection;
+            Require(projection != null && projection.Messages.Length is 1 or 2);
+            var message = row.Native.Message;
+            var visible = projection.Messages[0].Message;
+            Require(message.Role == visible.Role && row.Native.Seq == projection.Messages[^1].Seq);
+            if (message.Role == Role.Assistant && projection.Headline is { Length: > 0 } label)
+            {
+                // Only an exact, standalone trailing milestone may be absent
+                // from the public transcript. Never import hidden prose.
+                Require(projection.Messages.Length == 1 && message.ToolCalls == null &&
+                    message.Text == visible.Text + "\n⟦ " + label + " ⟧" &&
+                    ScrollHeadlines.Split(message.Text) == (visible.Text, label));
+            }
+            else
+                Require(projection.Headline == null && message.Text == visible.Text &&
+                    (message.Role != Role.Assistant || ScrollHeadlines.Split(message.Text).Headline == null));
+            display.AddRange(projection.Messages);
+        }
+        Require(ScrollContextManager.CompleteRows(display, token).SequenceEqual(display));
     }
 
     private string CheckLiveSuffix(JsonElement context, JsonElement scroll, IReadOnlyList<LegacyScrollRow> rows, int live)

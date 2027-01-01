@@ -3,9 +3,13 @@ using QwenPaw.Core;
 
 namespace QwenPaw.Storage;
 
-internal readonly record struct LegacyScrollRow(long Source, HistoryRow Native);
+// A transcript may project one model step as separate text and call rows.
+// Native.Seq addresses the end of the span. Its message is the original
+// Scroll row, used only while verifying the saved index and live suffix.
+internal readonly record struct LegacyScrollRow(long Source, HistoryRow Native, TranscriptSpan? Projection = null);
+internal sealed record TranscriptSpan(string? Headline, HistoryRow[] Messages);
 
-// Called only for a registered legacy JSON session and its selected history.
+// Called only for a registered session and its selected history.
 // The callback returns setting data for the current transaction. It cannot
 // reopen the source, commit the import or publish a partially migrated profile.
 internal delegate string? LegacyScrollRestore(ChatSpec chat, string session, JsonElement agent,

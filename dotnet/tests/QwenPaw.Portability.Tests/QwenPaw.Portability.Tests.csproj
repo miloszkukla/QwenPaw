@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="IfDifferent" />
+    <EmbeddedResource Include="Fixtures/Qpce/*.gz" LogicalName="Qpce.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

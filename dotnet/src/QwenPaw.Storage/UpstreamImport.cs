@@ -80,7 +80,7 @@ public sealed partial class PawStore
                 var path = Path.Combine(transcripts, chat.StorageId + ".db");
                 RejectLink(path);
                 if (File.Exists(path))
-                    messages += ImportTranscript(db, chat, path, omitted);
+                    messages += ImportTranscript(db, chat, path, omitted, restore);
                 else if (legacy is not null && (sessions.ContainsKey(chat.SessionId) || resetSessions.Contains(chat.SessionId)))
                 {
                     if (counts[chat.SessionId] != 1)

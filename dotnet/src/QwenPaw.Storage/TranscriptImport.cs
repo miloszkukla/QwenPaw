@@ -6,7 +6,8 @@ namespace QwenPaw.Storage;
 
 public sealed partial class PawStore
 {
-    private static int ImportTranscript(Database db, ChatSpec chat, string path, ImportOmissions omitted)
+    private static int ImportTranscript(Database db, ChatSpec chat, string path, ImportOmissions omitted,
+        LegacyScrollRestore? restore)
     {
         using var snapshot = new SourceDatabase(path);
         var source = snapshot.Db;
@@ -21,6 +22,7 @@ public sealed partial class PawStore
             throw new InvalidDataException("The selected registry and transcript owners do not match.");
 
         var ranges = TranscriptRanges(source, chat.SessionId);
+        var checkpoint = restore == null ? null : TranscriptScroll.Read(source, chat, ranges);
         var runs = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var turn in source.Query("""
             SELECT t.turn_id, t.status, t.created_at, t.finished_at, u.usage_json
@@ -36,6 +38,7 @@ public sealed partial class PawStore
         }, chat.SessionId))
         {
             if (ranges[turn.Id].Hidden) continue;
+            if (turn.State != "completed") checkpoint?.Reject();
             var id = Guid.NewGuid().ToString("N");
             runs.Add(turn.Id, id);
             var state = turn.State switch
@@ -83,24 +86,39 @@ public sealed partial class PawStore
             {
                 Id = row.GetString(0),
                 Role = row.GetString(1),
+                Ordinal = row.GetInt64(4),
                 Created = row.GetString(2),
                 Turn = turn,
                 Payload = row.GetString(6)
             };
         }, chat.SessionId))
         {
-            if (message == null) continue;
+            if (message == null)
+            {
+                checkpoint?.Reject();
+                continue;
+            }
             using var envelope = JsonDocument.Parse(message.Payload);
             var payload = envelope.RootElement;
             if (message.Role == "system" || Field(payload, "type") == "progress")
+            {
+                checkpoint?.Reject();
                 continue;
+            }
             var value = ConvertEnvelope(payload, message.Role) with
             {
                 Id = message.Id,
                 CreatedAt = Timestamp(message.Created, chat.CreatedAt)
             };
-            ImportMessage(db, chat.Id, value, runs[message.Turn]);
+            long inserted = ImportMessage(db, chat.Id, value, runs[message.Turn]);
+            checkpoint?.Add(message.Turn, message.Ordinal, message.Role, message.Payload, new(inserted, value));
             count++;
+        }
+        if (checkpoint != null)
+        {
+            string? state = restore!(chat, chat.SessionId, checkpoint.Agent, checkpoint.Verify(source, chat));
+            if (state != null && !ReplaceSetting(db, "scroll:" + chat.Id, null, state))
+                throw new InvalidDataException("A Scroll checkpoint already exists for the imported conversation.");
         }
         return count;
     }
@@ -120,6 +138,13 @@ public sealed partial class PawStore
             "tool" => Role.Tool,
             _ => throw new InvalidDataException("Unknown upstream message role.")
         };
+        if (type is "plugin_call_output" or "function_call_output" or "mcp_tool_call_output")
+        {
+            if (TryTranscriptToolOutput(envelope, role, out var result, out _, out _)) return result;
+            if (author == Role.Assistant)
+                return new ChatMessage(author, envelope.GetRawText(), IsError: status == "failed",
+                    IsPartial: status is "in_progress" or "created" or "cancelled");
+        }
         var text = new List<string>();
         var calls = new List<ToolCall>();
         var attachments = new List<Attachment>();

@@ -26,7 +26,7 @@ The Scroll prompt asks the model to use the summary and live turns before search
 
 ## Bring over a compacted chat
 
-For trusted Python profiles, use the [reviewed checkpoint migration](../QwenPaw.Portability/README.md#resume-saved-scroll-context). It reconstructs a legacy index from native row addresses. Eligible summaries carry an **imported** label until replaced. Exact recall reads the original imported messages. The complete transcript remains available in either migration mode.
+For trusted Python profiles, use the [reviewed checkpoint migration](../QwenPaw.Portability/README.md#resume-saved-scroll-context). It reconstructs current transcript and legacy indexes from native row addresses. Eligible summaries carry an **imported** label until replaced. Exact recall reads the original imported messages. The complete transcript remains available in either migration mode.
 
 ## Inspect retained history
 
