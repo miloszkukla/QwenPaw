@@ -1,7 +1,13 @@
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("QwenPaw.Checkpoints.Tests")]
+
 namespace QwenPaw.Checkpoints;
 
 public sealed partial class WorkspaceCheckpoints
 {
+    internal TimeProvider DebounceClock { get; init; } = TimeProvider.System;
+
     /// <summary>
     /// Call after successfully persisting an interactive response. Skip commands, disabled scopes and unchanged files.
     /// The query is used only for command detection. It is never written to checkpoint metadata.
@@ -28,7 +34,7 @@ public sealed partial class WorkspaceCheckpoints
             await WriteHistoryAsync(mutex, history with { Pending = pending }, cancellationToken);
         }
 
-        await Task.Delay(delay, cancellationToken);
+        await Task.Delay(delay, DebounceClock, cancellationToken);
         await using var active = await AcquireAutomaticAsync(cancellationToken);
         var latest = await ReadHistoryAsync(active, cancellationToken);
         if (!latest.Options.Automatic || latest.Pending != pending) return null;

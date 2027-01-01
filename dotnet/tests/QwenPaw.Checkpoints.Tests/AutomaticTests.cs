@@ -67,13 +67,17 @@ public sealed class AutomaticTests : CheckpointFixture
     {
         await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0.3));
         Write("before");
-        var pending = Service.TryAutoSnapshotAsync("first");
-        await WaitForPending();
+        var first = new DebounceClock();
+        var second = new DebounceClock();
+        var pending = WithClock(first).TryAutoSnapshotAsync("first");
+        var earlier = await first.WaitForDelayAsync(0.3);
         Write("after");
-        var latest = Reopen().TryAutoSnapshotAsync("second");
-        var results = await Task.WhenAll(pending, latest);
-        Assert.Null(results[0]);
-        Assert.NotNull(results[1]);
+        var latest = WithClock(second).TryAutoSnapshotAsync("second");
+        var later = await second.WaitForDelayAsync(0.3);
+        Assert.True(earlier.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan));
+        Assert.Null(await pending);
+        Assert.True(later.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan));
+        Assert.NotNull(await latest);
         var captured = Assert.Single(await Service.TimelineAsync());
         Assert.Empty(await Service.DiffAsync(captured.Id));
     }
@@ -124,32 +128,35 @@ public sealed class AutomaticTests : CheckpointFixture
     public async Task DisablingAutomaticModeSupersedesAPendingRequest()
     {
         var settings = await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 0.3));
-        var pending = Service.TryAutoSnapshotAsync("first");
-        await WaitForPending();
+        var clock = new DebounceClock();
+        var pending = WithClock(clock).TryAutoSnapshotAsync("first");
+        var timer = await clock.WaitForDelayAsync(0.3);
         await Reopen().SetOptionsAsync(settings with { Automatic = false });
+        Assert.True(timer.Change(TimeSpan.Zero, Timeout.InfiniteTimeSpan));
         Assert.Null(await pending);
         Assert.Empty(await Service.ListAsync());
     }
 
-    private async Task WaitForPending()
+    private WorkspaceCheckpoints WithClock(DebounceClock clock) => new(Workspace, Storage, "one") { DebounceClock = clock };
+
+    // The timer is armed after publishing the pending request and releasing the workspace lock.
+    private sealed class DebounceClock : TimeProvider
     {
-        // A successful lock acquisition after the pending marker has appeared means the first caller is delaying.
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (true)
+        private readonly TaskCompletionSource<(ITimer Timer, TimeSpan Delay)> armed =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
-            limit.Token.ThrowIfCancellationRequested();
-            try
-            {
-                string path = Directory.EnumerateFiles(Storage, ".native-checkpoints-v1.json", SearchOption.AllDirectories).Single();
-                using var settings = System.Text.Json.JsonDocument.Parse(await File.ReadAllBytesAsync(path, limit.Token));
-                if (settings.RootElement.GetProperty("Pending").ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    await Reopen().GetOptionsAsync(limit.Token);
-                    return;
-                }
-            }
-            catch (IOException) { }
-            await Task.Delay(5, limit.Token);
+            var timer = base.CreateTimer(callback, state, Timeout.InfiniteTimeSpan, period);
+            armed.SetResult((timer, dueTime));
+            return timer;
+        }
+
+        public async Task<ITimer> WaitForDelayAsync(double seconds)
+        {
+            var (timer, delay) = await armed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(TimeSpan.FromSeconds(seconds), delay);
+            return timer;
         }
     }
 
@@ -159,8 +166,9 @@ public sealed class AutomaticTests : CheckpointFixture
         await Service.SetOptionsAsync(new(Automatic: true, DebounceSeconds: 5));
         Write("before");
         using var cancellation = new CancellationTokenSource();
-        var pending = Service.TryAutoSnapshotAsync("first", cancellation.Token);
-        await WaitForPending();
+        var clock = new DebounceClock();
+        var pending = WithClock(clock).TryAutoSnapshotAsync("first", cancellation.Token);
+        await clock.WaitForDelayAsync(5);
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
         Assert.Empty(await Service.ListAsync());
