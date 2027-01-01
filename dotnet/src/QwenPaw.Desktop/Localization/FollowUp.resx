@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>Queue · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>Send after this reply while you stay in this chat. No workspace tools. {0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Queued ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>Unsent ({0}) · Edit to send</value></data>
+  <data name="Pause" xml:space="preserve"><value>Stop queue</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>Keep unsent messages as drafts until you quit the app.</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Move up</value></data>
+  <data name="Later" xml:space="preserve"><value>Move down</value></data>
+  <data name="Edit" xml:space="preserve"><value>Stop queue and edit in the composer</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove this follow-up</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>Queue plain text only. Send commands and one-time actions separately.</value></data>
+  <data name="Limit" xml:space="preserve"><value>Queue up to 50 messages across chats, each up to 16,384 characters.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Clear the current draft and any special tool selections before editing this message.</value></data>
+  <data name="Changed" xml:space="preserve"><value>The next message could not start. Review the chat and edit the unsent message to try again.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Quitting will discard unsent follow-ups across your chats ({0}).</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter to queue · Esc to stop</value></data>
+</root>

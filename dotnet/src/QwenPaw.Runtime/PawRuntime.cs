@@ -100,9 +100,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
 
     private static bool IsActive(RunInfo run) => run.State is RunState.Running or RunState.WaitingForApproval;
 
-    private void Recover(string chatId)
+    private void Recover(string chatId, IReadOnlyList<RunInfo>? existing = null)
     {
-        foreach (var run in _store.Runs(chatId).Where(IsActive))
+        foreach (var run in (existing ?? _store.Runs(chatId)).Where(IsActive))
             _store.SaveRun(run with
             {
                 State = RunState.Interrupted,
@@ -152,7 +152,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
     }
 
     private LiveRun StartCore(string chatId, string prompt, Attachment[]? attachments, RunOptions? options, RunWorkflow? workflow,
-        (ChatSpec Chat, ProviderProfile Provider)? mobile = null)
+        (ChatSpec Chat, ProviderProfile Provider)? mobile = null, LiveRun? previous = null)
     {
         if (string.IsNullOrWhiteSpace(prompt) && attachments is not { Length: > 0 })
             throw new ArgumentException("Enter a message or attach a file.");
@@ -169,7 +169,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
             var lease = RunLease.TryAcquire(_profile, chatId) ?? throw new ChatBusyException();
             try
             {
-                var chat = _store.GetChat(chatId) ?? throw new KeyNotFoundException("Chat not found.");
+                var chat = _store.GetChat(chatId);
+                if (chat == null && previous != null) throw FollowUp.Changed();
+                if (chat == null) throw new KeyNotFoundException("Chat not found.");
                 if (chat.Archived) throw new InvalidOperationException("Restore this archived chat before sending.");
                 var agent = _store.Agents().Single(a => a.Id == chat.AgentId);
                 var providers = _store.Providers();
@@ -233,7 +235,13 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     provider = ChatReasoning.Resolve(chat, provider);
                     if (fallback != null) fallback = ChatReasoning.Resolve(chat, fallback);
                 }
-                Recover(chatId);
+                var runs = _store.Runs(chatId);
+                var followUp = workflow == null && mobile == null
+                    ? CaptureFollowUp(chat, agent, provider, fallback, providers, options ?? new(), prompt,
+                        previous != null, runs.Count + 1) : null;
+                if (previous != null)
+                    previous.FollowUp!.Consume(followUp, _store, previous.Snapshot.Info, runs);
+                Recover(chatId, runs);
                 Action<RunInfo>? queueTitle = null;
                 if (chat.Name is "New chat" or "New Chat" && !_store.Scan(chatId).Any())
                 {
@@ -250,7 +258,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
 
                 var info = new RunInfo(Guid.NewGuid().ToString("N"), chatId, provider.Id, provider.Model,
                     RunState.Running, DateTimeOffset.UtcNow);
-                var run = new LiveRun(info) { IsProject = options?.Project != null };
+                var run = new LiveRun(info) { IsProject = options?.Project != null, FollowUp = followUp };
                 _store.SaveRun(info);
                 try
                 {
@@ -311,7 +319,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
             if (options.InteractiveAnswers && !options.DirectSkillOnly &&
                 chat is { Channel: "console", Source: "chat", UserId: "local" })
                 context += "\n\n" + OpenUI.OpenUiParser.Instructions;
-            var settings = ScrollOptions.Load(_store, agent.Id);
+            var settings = SettingsForRun(run, agent.Id);
             if (options.Project != null)
             {
                 context = ProjectTurn.Guidance;
@@ -438,7 +446,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     (input, stop) =>
                     {
                         run.Update(s => s with { Status = "Updating continuation summary…" });
-                        var summary = SummaryProvider(settings, activeProvider);
+                        var summary = SummaryForRun(run, settings, activeProvider);
                         return GenerateTextAsync(summary, input, stop, cost => Usage(cost, summary, "scroll"), agent.Id,
                             instructions: scroll.SummaryInstructions);
                     }, recoverOverflow: recoverOverflow, cancellationToken: ct).ConfigureAwait(false);
@@ -497,8 +505,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
                     BatchJournal? batch = null;
                     async Task<ChatMessage> Execute(ToolCall call, bool nested = false)
                     {
-                        ChatMessage Denied(string message) => new(Role.Tool, message,
-                            ToolCallId: call.Id, ToolName: call.Name, IsError: true);
+                        ChatMessage Denied(string message)
+                        {
+                            run.FollowUp?.Close();
+                            return new(Role.Tool, message, ToolCallId: call.Id, ToolName: call.Name, IsError: true);
+                        }
                         if (halt != null) return Denied(halt);
                         if (awaitingOwner) return Denied("Stop and wait for owner review. No more tools are allowed this turn.");
                         if (string.IsNullOrWhiteSpace(call.Id) || !seenCalls.Add(call.Id))
@@ -579,8 +590,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         try
                         {
                             var result = !nested && offloads != null && binding.OffloadTimeout != null && !binding.Delegates
-                                ? await offloads.InvokeAsync(chat, info, binding, call,
-                                    pending => run.Update(s => s with { Foreground = pending }), stop).ConfigureAwait(false)
+                                ? await InvokeForegroundAsync(offloads, run, chat, info, binding, call, stop).ConfigureAwait(false)
                                 : await binding.Execute(call, stop).ConfigureAwait(false);
                             if (call.Name == RecallHistory.Definition.Name && result.Attachments is { Length: > 0 })
                             {
@@ -604,6 +614,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                                     result = result with { Attachments = null, Text = result.Text + "\n[Archived media withheld.]" };
                             }
                             if (binding.StopToolsOnSuccess && !result.IsError) awaitingOwner = true;
+                            if (result.IsError || awaitingOwner || binding.Delegates) run.FollowUp?.Close();
                             return result with { Role = Role.Tool, ToolCallId = call.Id, ToolName = call.Name };
                         }
                         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -634,7 +645,11 @@ public sealed partial class PawRuntime : IAsyncDisposable
             await foreach (var ev in RunCheckedAsync(request, Invoke, rubric, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
-                if (ev.ActiveProvider != null) activeProvider = ev.ActiveProvider;
+                if (ev.ActiveProvider != null)
+                {
+                    activeProvider = ev.ActiveProvider;
+                    run.FollowUp?.CheckProvider(activeProvider, provider, fallback);
+                }
                 switch (ev.Kind)
                 {
                     case TurnEventKind.Text:
@@ -661,6 +676,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
                             lastSaved = DateTimeOffset.MinValue;
                         }
                         _store.Append(chat.Id, message, info.Id);
+                        run.FollowUp?.Observe(message);
                         if (message.Role == Role.Assistant) scroll?.Acknowledge(message.Id, ev.Message.Id);
                         run.Update(s => s with { Partial = null, Messages = s.Messages + 1 });
                         break;
@@ -701,6 +717,7 @@ public sealed partial class PawRuntime : IAsyncDisposable
             {
                 info = info with { State = RunState.Failed, Error = $"Could not save this response. {ex.Message}" };
             }
+            run.FollowUp?.Seal(_store, info);
             if (info.State == RunState.Completed && info.ProviderId == provider.Id && info.Model == provider.Model)
             {
                 try { queueTitle?.Invoke(info); }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>В очередь · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>Отправить после ответа, пока вы в этом чате. Без инструментов рабочей области. {0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>В очереди ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>Не отправлено ({0}) · Откройте для отправки</value></data>
+  <data name="Pause" xml:space="preserve"><value>Остановить очередь</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>Сохранить неотправленные сообщения как черновики до выхода из приложения.</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Выше</value></data>
+  <data name="Later" xml:space="preserve"><value>Ниже</value></data>
+  <data name="Edit" xml:space="preserve"><value>Остановить очередь и открыть для редактирования</value></data>
+  <data name="Remove" xml:space="preserve"><value>Удалить сообщение из очереди</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>В очередь можно добавить только текст. Отправляйте команды и разовые действия отдельно.</value></data>
+  <data name="Limit" xml:space="preserve"><value>Во всех чатах может ждать до 50 сообщений по 16 384 символа.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Очистите текущий черновик и снимите выбор инструментов перед редактированием.</value></data>
+  <data name="Changed" xml:space="preserve"><value>Не удалось начать следующий запрос. Проверьте чат и откройте неотправленное сообщение.</value></data>
+  <data name="Discard" xml:space="preserve"><value>При выходе будут удалены неотправленные сообщения во всех чатах ({0}).</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter в очередь · Esc остановить</value></data>
+</root>

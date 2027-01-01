@@ -60,6 +60,14 @@ On a CPU, a large tool catalog can take longer to process than the answer takes 
 
 Use Enter to send, Shift+Enter for another line and Escape to stop a response. Ctrl+N creates a chat, Ctrl+K focuses search, Ctrl+B toggles the sidebar and Ctrl+, opens settings. Use Command on macOS. Choose System, Light or Dark under **Settings**.
 
+When a local reply is running, choose **Queue** or press Ctrl+Enter (Command+Enter on macOS) to send a text follow-up after the reply finishes. Check the mode shown on the button. **Chat only** stays in chat mode. **Scroll only** can recall history for the same agent. Queued messages cannot use workspace tools or inherit one-time permissions. Send commands, attachments and project requests separately.
+
+Use the arrows to reorder queued messages. **Stop queue**, switching away from the conversation, minimizing the window, a failed turn or a change to the model or history stops automatic sending. The pencil opens an unsent item in an empty composer for review. The queue holds up to 50 messages across chats, each up to 16,384 characters, in memory until you quit.
+
+In the chat menu, **Retry in a new branch** copies the conversation up to the last request. Review that request and its attachments in the new composer before sending. The original conversation keeps its reply and its draft. Previously executed actions stay in effect, and Scroll can still search the original conversation.
+
+When you paste more than 10,000 characters, choose whether to insert the text at the selection, attach it as a Markdown file or cancel. You can review the result before sending.
+
 Select part of an assistant reply or code block and choose **Quote to follow-up** or press Alt+Shift+Q. The selection becomes an editable Markdown quote at the end of the current draft. Escape dismisses the quote action.
 
 On the first line of a local chat draft, press **Up** to recall an earlier prompt from that conversation. On the last line press **Down** to move toward the original draft. Editing a recalled prompt starts a new draft. Attachments stay in place. Text selections, input composition, modifier keys and slash commands keep their normal editing behavior.

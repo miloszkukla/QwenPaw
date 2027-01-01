@@ -31,7 +31,7 @@ public sealed partial class ShellModel
     public bool HasAdvisor => Host.ActiveAdvisor(Chat) != null;
     public bool ShowSkillOnly => Draft.AsSpan().TrimStart().StartsWith("/[") && Draft.Contains(']') &&
         (SkillOnly || !PlainChat && !ScrollOnly && !HasAdvisor && !HasToolSelection);
-    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly || SharingChrome || HasToolSelection;
+    public bool HasChatExtras => HasFiles || HasAdvisor || ShowSkillOnly || SharingChrome || HasToolSelection || HasFollowUps;
     public string AdvisorLabel
     {
         get
@@ -322,18 +322,25 @@ public sealed partial class ShellModel
             if (InteractiveAnswers && !SkillOnly && !HasToolSelection && !input.StartsWith('/'))
                 options = options with { InteractiveAnswers = true };
             var run = Host.StartTurn(Chat.Id, input, HasFiles ? [.. Attachments] : null, WithChrome(options));
-            ShowStartedTurn(key, run);
+            ShowStartedTurn(key, run, !input.StartsWith('/') && !SharingChrome && !HasToolSelection && !SkillOnly);
         });
     }
 
-    private void ShowStartedTurn(string key, LiveRun run)
+    private void ShowStartedTurn(string key, LiveRun run, bool ordinary = false)
     {
         _drafts.Remove(key);
         SetNextTools(null);
         Draft = "";
         Attachments.Clear();
+        _queueRun = ordinary && !HasFollowUps && run.SupportsFollowUp ? run : null;
+        ObserveStartedTurn(run);
+    }
+
+    private void ObserveStartedTurn(LiveRun run)
+    {
         _run = run;
         Busy = true;
+        QueueChanged();
         Status = Loc.Get("ChatActions.PreparingContext");
         Host.Store.SetSetting("last-chat:" + Agent.Id, run.Snapshot.Info.ChatId);
         ShowArchived = false;
@@ -368,17 +375,20 @@ public sealed partial class ShellModel
                 Approval = frame.Approval;
                 Status = frame.Status;
                 PendingTool = frame.Foreground;
+                if (_queueRun == run && !run.SupportsFollowUp) PauseQueue();
                 if (frame.IsTerminal)
                 {
                     ObservedRun?.Invoke(frame);
                     StopChrome();
                     _run = null;
+                    _lastRunChatId = frame.Info.ChatId;
                     Busy = false;
                     LoadMessages();
                     Refresh();
                     if (frame.Info.State == RunState.Failed) Report(frame.Info.Error ?? Loc.Get("ChatActions.ModelFailed"));
                     else if (frame.Info.State == RunState.Cancelled) Report(Loc.Get("ChatActions.Stopped"), false);
                     ScrollRequested?.Invoke(false);
+                    ContinueQueue(run);
                     break;
                 }
                 if (saved != frame.Messages)
@@ -400,6 +410,7 @@ public sealed partial class ShellModel
         }
         finally
         {
+            if (_queueRun == run) PauseQueue();
             if (_observing.GetValueOrDefault(info.ChatId) == info.Id) _observing.Remove(info.ChatId);
         }
     }
@@ -407,6 +418,7 @@ public sealed partial class ShellModel
     [RelayCommand]
     private void Stop()
     {
+        PauseQueue();
         StopChrome();
         if (_run?.Snapshot.Info is { } info) Host.Runtime.Stop(info.ChatId, info.Id);
     }
@@ -430,6 +442,7 @@ public sealed partial class ShellModel
     private void Decide(string action)
     {
         if (Approval is not { } approval) return;
+        if (action != "allow") PauseQueue();
         if (!Host.Tasks.Decide(approval, action == "allow"))
             Report(Loc.Get("ChatActions.ApprovalExpired"));
         Approval = null;
@@ -470,6 +483,7 @@ public sealed partial class ShellModel
                 Loc.Format("ChatActions.DeleteWarning", target.Name), Loc.Get("ChatActions.Delete"))) return;
         await Host.DeleteConversationAsync(target.Id);
         _drafts.Remove(target.Id);
+        ForgetFollowUps(target.Id);
         if (Chat?.Id == target.Id) SelectChat(null, save: false);
         else Refresh();
     });

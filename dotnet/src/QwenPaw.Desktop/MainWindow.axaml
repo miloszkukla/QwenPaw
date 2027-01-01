@@ -44,6 +44,8 @@
                             <Button.Flyout>
                                 <MenuFlyout>
                                     <MenuItem Header="{DynamicResource Loc.Navigation.FindInChat}" Click="FindInChat" />
+                                    <MenuItem Header="{DynamicResource Loc.Retry.Title}" IsVisible="{Binding LocalConversation}"
+                                              IsEnabled="{Binding CanRetryLast}" Command="{Binding RetryLastCommand}" />
                                     <MenuItem Header="{DynamicResource Loc.Navigation.RenameChat}" Command="{Binding RenameCommand}" />
                                     <MenuItem Header="{Binding PinLabel}" Command="{Binding PinCommand}" />
                                     <MenuItem Header="{DynamicResource Loc.Navigation.ExportMarkdown}" Command="{Binding ExportCommand}" />

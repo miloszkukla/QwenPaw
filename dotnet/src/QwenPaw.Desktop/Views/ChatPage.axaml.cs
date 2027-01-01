@@ -22,6 +22,7 @@ public partial class ChatPage : UserControl
         InitializeComponent();
         Input.AddHandler(KeyDownEvent, ComposerKey, RoutingStrategies.Tunnel);
         InitializeHistory();
+        InitializePaste();
         Transcript.AddHandler(ScrollViewer.ScrollChangedEvent, Reading, RoutingStrategies.Bubble);
         DataContextChanged += (_, _) =>
         {
@@ -57,9 +58,17 @@ public partial class ChatPage : UserControl
 
     private void ComposerKey(object? sender, KeyEventArgs e)
     {
-        if (_model == null || e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Enter or Key.Up or Key.Down)) return;
+        if (_model == null || e.Key is not (Key.Enter or Key.Up or Key.Down)) return;
         var presenter = ComposerPresenter;
         if (!string.IsNullOrEmpty(presenter?.PreeditText)) return;
+        var command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        if (e.Key == Key.Enter && e.KeyModifiers == command && _model.ShowQueue)
+        {
+            e.Handled = true;
+            _model.QueueMessageCommand.Execute(null);
+            return;
+        }
+        if (e.KeyModifiers != KeyModifiers.None) return;
         if (e.Key != Key.Enter)
         {
             if (presenter != null) CheckHistoryKey(e, presenter);

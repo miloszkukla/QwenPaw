@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>在新分支中重试</value></data>
+  <data name="Explanation" xml:space="preserve"><value>复制之前的消息（{0} 条），将上次请求和附件（{1} 个）作为草稿打开。不会自动发送。之前的工具操作仍然有效，Scroll 仍可搜索原对话。</value></data>
+  <data name="Review" xml:space="preserve"><value>打开草稿</value></data>
+  <data name="Draft" xml:space="preserve"><value>发送前请检查草稿和工具模式。</value></data>
+</root>

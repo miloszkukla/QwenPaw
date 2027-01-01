@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:QwenPaw.Desktop.ViewModels"
+             x:Class="QwenPaw.Desktop.Views.FollowUpList" x:DataType="vm:ShellModel">
+    <Border CornerRadius="12" Background="{DynamicResource SubtleBrush}" Padding="10,4">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="2">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" MinHeight="30">
+                <LucideIcon Kind="ListOrdered" Classes="small accent" />
+                <TextBlock Grid.Column="1" Classes="label" Text="{Binding QueueHeading}" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding QueueHeading}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <Button Grid.Column="2" Classes="flat" IsVisible="{Binding !QueuePaused}" Command="{Binding PauseQueueCommand}"
+                        FontSize="{DynamicResource CaptionSize}" Content="{DynamicResource Loc.FollowUp.Pause}"
+                        AutomationProperties.AutomationId="PauseQueue" ToolTip.Tip="{DynamicResource Loc.FollowUp.PauseHint}" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" MaxHeight="78" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding FollowUps}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FollowUpDraft">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="2">
+                                <TextBlock Text="{Binding Preview}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding Preview}" Margin="0,0,6,0" />
+                                <Button Grid.Column="1" Classes="icon" Command="{Binding Shell.EarlierFollowUpCommand}" CommandParameter="{Binding .}"
+                                        IsEnabled="{Binding CanMoveEarlier}"
+                                        ToolTip.Tip="{DynamicResource Loc.FollowUp.Earlier}" AutomationProperties.Name="{DynamicResource Loc.FollowUp.Earlier}">
+                                    <LucideIcon Kind="ChevronUp" Classes="small" />
+                                </Button>
+                                <Button Grid.Column="2" Classes="icon" Command="{Binding Shell.LaterFollowUpCommand}" CommandParameter="{Binding .}"
+                                        IsEnabled="{Binding CanMoveLater}"
+                                        ToolTip.Tip="{DynamicResource Loc.FollowUp.Later}" AutomationProperties.Name="{DynamicResource Loc.FollowUp.Later}">
+                                    <LucideIcon Kind="ChevronDown" Classes="small" />
+                                </Button>
+                                <Button Grid.Column="3" Classes="icon" Command="{Binding Shell.EditFollowUpCommand}" CommandParameter="{Binding .}"
+                                        ToolTip.Tip="{DynamicResource Loc.FollowUp.Edit}" AutomationProperties.Name="{DynamicResource Loc.FollowUp.Edit}">
+                                    <LucideIcon Kind="Pencil" Classes="small" />
+                                </Button>
+                                <Button Grid.Column="4" Classes="icon" Command="{Binding Shell.RemoveFollowUpCommand}" CommandParameter="{Binding .}"
+                                        ToolTip.Tip="{DynamicResource Loc.FollowUp.Remove}" AutomationProperties.Name="{DynamicResource Loc.FollowUp.Remove}">
+                                    <LucideIcon Kind="X" Classes="small" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

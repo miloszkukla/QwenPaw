@@ -55,6 +55,11 @@ public partial class MainWindow : Window
         Model.ScrollRequested += ChatView.ScrollToLatest;
         Model.AnchorRequested += ChatView.ScrollToMessage;
         SizeChanged += (_, e) => Adapt(e.NewSize.Width);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized ||
+                e.Property == IsVisibleProperty && !IsVisible) Model.PauseQueue();
+        };
         AddHandler(KeyDownEvent, Shortcut, RoutingStrategies.Tunnel);
         Opened += (_, _) =>
         {

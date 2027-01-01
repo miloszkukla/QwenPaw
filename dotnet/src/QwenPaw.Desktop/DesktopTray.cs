@@ -89,6 +89,7 @@ internal sealed class DesktopTray : IDisposable
             return false;
         if (!_closing)
         {
+            _window.Model.PauseQueue();
             _closing = true;
             // Do not open a modal window or call Close again in a platform close callback.
             Dispatcher.UIThread.Post(() => _ = _window.Model.GuardAsync(CloseAsync));
@@ -103,6 +104,7 @@ internal sealed class DesktopTray : IDisposable
             if (_disposed) return;
             var host = _window.Model.Host;
             string choice = Preference(host);
+            bool remember = false;
             // A Linux desktop may accept a status notifier without displaying it.
             bool hide = _icon is { IsVisible: true, NativeMenuExporter: not null } &&
                 (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS());
@@ -112,8 +114,11 @@ internal sealed class DesktopTray : IDisposable
                 var result = await ClosePrompt.AskAsync(_window, hide);
                 if (_disposed || result == null) return;
                 choice = result.Choice;
-                if (result.Remember) host.Store.SetSetting(Setting, choice);
+                remember = result.Remember;
             }
+            if (choice == "Quit" && _window.Model.UnsentCount != 0 && !await ConfirmQuitAsync()) return;
+            if (_disposed) return;
+            if (remember) host.Store.SetSetting(Setting, choice);
             if (choice == "Quit") _window.Close();
             else if (hide) _window.Hide();
             else _window.WindowState = WindowState.Minimized;
@@ -124,6 +129,7 @@ internal sealed class DesktopTray : IDisposable
     internal void RequestQuit()
     {
         if (_disposed) return;
+        _window.Model.PauseQueue();
         Show();
         if (_closing) return;
         _closing = true;
@@ -131,13 +137,21 @@ internal sealed class DesktopTray : IDisposable
         {
             try
             {
-                if (_window.Model.Host.Runtime.Active.Count != 0 &&
-                    !await _window.Model.Actions.ConfirmAsync(Loc.Get("Tray.Quit"), Loc.Get("Tray.Stop"), Loc.Get("Tray.Quit")))
-                    return;
+                if (!await ConfirmQuitAsync()) return;
                 if (!_disposed) _window.Close();
             }
             finally { _closing = false; }
         });
+    }
+
+    private Task<bool> ConfirmQuitAsync()
+    {
+        var model = _window.Model;
+        var warnings = new List<string>();
+        if (model.UnsentCount > 0) warnings.Add(Loc.Format("FollowUp.Discard", model.UnsentCount));
+        if (model.Host.Runtime.Active.Count != 0) warnings.Add(Loc.Get("Tray.Stop"));
+        return warnings.Count == 0 ? Task.FromResult(true) :
+            model.Actions.ConfirmAsync(Loc.Get("Tray.Quit"), string.Join("\n\n", warnings), Loc.Get("Tray.Quit"));
     }
 
     private void Closed(object? sender, EventArgs e) => Dispose();

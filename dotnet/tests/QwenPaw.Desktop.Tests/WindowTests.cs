@@ -1003,7 +1003,7 @@ public sealed partial class WindowTests
         }, variablesKey: () => key);
     }
 
-    private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, MockLoop? loop = null,
+    private static async Task WithWindowAsync(Func<MainWindow, PawHost, Task> test, IAgentLoop? loop = null,
         Func<string?>? variablesKey = null, Func<string, string?>? memoryKey = null)
     {
         var root = Directory.CreateTempSubdirectory("paw-ui-test-");

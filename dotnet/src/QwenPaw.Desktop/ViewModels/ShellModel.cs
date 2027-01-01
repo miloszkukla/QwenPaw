@@ -179,8 +179,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Agent = host.CurrentAgent;
         Provider = host.Provider(Agent.ProviderId);
         Context = new(this);
-        Attachments.CollectionChanged += (_, _) => Changed(nameof(HasFiles), nameof(HasChatExtras), nameof(CanSend));
-        Messages.CollectionChanged += (_, _) => Changed(nameof(Welcome));
+        Attachments.CollectionChanged += (_, _) => Changed(nameof(HasFiles), nameof(HasChatExtras), nameof(CanSend), nameof(ShowQueue), nameof(ComposerHint));
+        Messages.CollectionChanged += (_, _) => Changed(nameof(Welcome), nameof(CanRetryLast));
         if (host.Store.Setting("last-chat:" + Agent.Id) is { } id && host.Store.GetChat(id) is { Archived: false } last
             && last.AgentId == Agent.Id) SelectChat(last);
         else Refresh();
@@ -246,18 +246,27 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     partial void OnDraftChanged(string value)
     {
         if (SkillOnly && !ShowSkillOnly) SkillOnly = false;
-        Changed(nameof(CanSend), nameof(ShowSkillOnly), nameof(HasChatExtras));
+        Changed(nameof(CanSend), nameof(ShowSkillOnly), nameof(HasChatExtras), nameof(ShowQueue));
     }
     partial void OnNoticeChanged(string? value) => Changed(nameof(HasNotice));
     partial void OnPageChanged(string value)
     {
-        if (value != "Chat") Computer?.Stop();
-        if (value != "Chat") StopChrome();
-        Changed(nameof(InChat), nameof(Header));
+        if (value != "Chat")
+        {
+            LeaveConversation();
+            Computer?.Stop();
+            StopChrome();
+        }
+        Changed(nameof(InChat), nameof(Header), nameof(CanRetryLast), nameof(ComposerHint));
     }
 
     partial void OnChatChanged(ChatSpec? oldValue, ChatSpec? newValue)
     {
+        if (oldValue?.Id != newValue?.Id || oldValue?.StorageId != newValue?.StorageId ||
+            oldValue?.SessionId != newValue?.SessionId || oldValue?.CreatedAt != newValue?.CreatedAt ||
+            newValue?.Archived == true) LeaveConversation();
+        QueueChanged();
+        OnPropertyChanged(nameof(CanRetryLast));
         if (BrowsingHistory && (newValue?.Id != oldValue?.Id || newValue?.Archived != oldValue?.Archived))
             ShowHistory(null);
         Changed(nameof(ImportedDialogue), nameof(ToolLabel), nameof(ToolHint), nameof(HasProviderOverride), nameof(ModelPickerHeading));
@@ -268,6 +277,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     partial void OnAgentChanged(AgentProfile oldValue, AgentProfile newValue)
     {
+        if (oldValue?.Id != newValue.Id) LeaveConversation();
         if (oldValue?.Id != newValue.Id) Computer?.EnableAgent(null);
         if (oldValue?.Id != newValue.Id || !newValue.ToolsEnabled ||
             newValue.DisabledTools?.Contains("chrome_tab") == true) StopChrome();
@@ -275,6 +285,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     partial void OnProviderChanged(ProviderProfile oldValue, ProviderProfile newValue)
     {
+        if (oldValue?.Id != newValue.Id) PauseQueue();
         if (oldValue?.Id != newValue.Id) Computer?.Stop();
         if (oldValue?.Id != newValue.Id) StopChrome();
     }
@@ -283,7 +294,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     partial void OnPendingToolChanged(ForegroundTool? value) => OnPropertyChanged(nameof(MoveTime));
     partial void OnStatusChanged(string? value) => Changed(nameof(HasStatus));
     partial void OnBusyChanged(bool value) => Changed(nameof(CanSend), nameof(Welcome), nameof(HasStatus),
-        nameof(ToolLabel), nameof(ToolHint));
+        nameof(ToolLabel), nameof(ToolHint), nameof(ShowQueue), nameof(CanRetryLast), nameof(ComposerHint));
 
     public void Refresh()
     {
@@ -297,6 +308,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Changed(nameof(HasReasoningChoice), nameof(ReasoningLabel));
         UpdateSidebar();
         Context.Reload();
+        QueueChanged();
         Changed(nameof(Header), nameof(Greeting), nameof(HasChat), nameof(LocalConversation), nameof(HasReceived),
             nameof(HistoryHeading), nameof(EmptyHistory), nameof(SelectionLabel), nameof(ToolHint), nameof(MoveTime),
             nameof(ModelPickerHeading), nameof(PinLabel), nameof(ArchiveLabel), nameof(CanUseComputer), nameof(CanRenderAnswers),
@@ -399,7 +411,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     internal void ForgetSessions(IReadOnlySet<string> deleted)
     {
-        foreach (var id in deleted) _drafts.Remove(id);
+        foreach (var id in deleted)
+        {
+            _drafts.Remove(id);
+            ForgetFollowUps(id);
+        }
         if (Chat != null && deleted.Contains(Chat.Id))
             LoadChat(null, save: false, navigate: false);
         else Refresh();
@@ -407,6 +423,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     private void LoadChat(ChatSpec? chat, bool save, bool navigate)
     {
+        LeaveConversation();
         if (BrowsingHistory) ShowHistory(null);
         if (save && _ready) SaveDraft();
         if (chat != null && Agent.Id != chat.AgentId) Host.SelectAgent(chat.AgentId);
@@ -436,8 +453,13 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             Approval = _run.Snapshot.Approval;
             Observe(_run);
         }
-        else if (chat != null && Host.Store.Runs(chat.Id).OrderByDescending(r => r.StartedAt).FirstOrDefault() is
-                 { State: RunState.Failed or RunState.Interrupted } failed) Report(failed.Error);
+        else
+        {
+            var last = chat == null ? null : Host.Store.Runs(chat.Id).OrderByDescending(r => r.StartedAt).FirstOrDefault();
+            _lastRunChatId = last?.ChatId;
+            OnPropertyChanged(nameof(CanRetryLast));
+            if (last is { State: RunState.Failed or RunState.Interrupted }) Report(last.Error);
+        }
         if (navigate)
         {
             ScrollRequested?.Invoke(true);
@@ -447,6 +469,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _queueRun = null;
+        _followUps.Clear();
         _lifetime.Cancel();
         _nextProject?.Dispose();
         StopChrome();

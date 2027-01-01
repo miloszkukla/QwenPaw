@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>Antrekan · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>Kirim setelah balasan ini saat Anda masih di obrolan ini. Tanpa alat ruang kerja. {0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Dalam antrean ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>Belum dikirim ({0}) · Edit untuk mengirim</value></data>
+  <data name="Pause" xml:space="preserve"><value>Hentikan antrean</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>Simpan pesan yang belum dikirim sebagai draf sampai Anda keluar dari aplikasi.</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Geser ke atas</value></data>
+  <data name="Later" xml:space="preserve"><value>Geser ke bawah</value></data>
+  <data name="Edit" xml:space="preserve"><value>Hentikan antrean dan edit di kolom pesan</value></data>
+  <data name="Remove" xml:space="preserve"><value>Hapus pesan ini</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>Hanya teks biasa yang dapat diantrekan. Kirim perintah dan tindakan sekali pakai secara terpisah.</value></data>
+  <data name="Limit" xml:space="preserve"><value>Antrekan maksimal 50 pesan di semua obrolan, masing-masing hingga 16.384 karakter.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Kosongkan draf dan pilihan alat khusus sebelum mengedit pesan ini.</value></data>
+  <data name="Changed" xml:space="preserve"><value>Pesan berikutnya tidak dapat dimulai. Periksa obrolan dan edit pesan yang belum dikirim untuk mencoba lagi.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Keluar akan membuang pesan dalam antrean yang belum dikirim di semua obrolan ({0}).</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter untuk mengantre · Esc untuk berhenti</value></data>
+</root>

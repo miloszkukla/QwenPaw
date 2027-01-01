@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>粘贴长文本</value></data>
+  <data name="Characters" xml:space="preserve"><value>{0} 个字符</value></data>
+  <data name="Insert" xml:space="preserve"><value>粘贴为文本</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Attach" xml:space="preserve"><value>作为 Markdown 文件附加 (.md)</value></data>
+  <data name="TooLarge" xml:space="preserve"><value>Markdown 附件大小不能超过 2 MiB。</value></data>
+  <data name="TotalLimit" xml:space="preserve"><value>附件总大小将超过 8 MiB。</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>当前无法添加附件。</value></data>
+  <data name="Failed" xml:space="preserve"><value>无法粘贴此文本。请检查剪贴板后重试。</value></data>
+</root>

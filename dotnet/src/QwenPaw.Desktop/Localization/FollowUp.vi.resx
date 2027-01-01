@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>Xếp hàng · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>Gửi sau câu trả lời này nếu bạn vẫn ở cuộc trò chuyện này. Không dùng công cụ không gian làm việc. {0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Đang chờ ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>Chưa gửi ({0}) · Sửa để gửi</value></data>
+  <data name="Pause" xml:space="preserve"><value>Dừng hàng đợi</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>Giữ các tin chưa gửi làm bản nháp cho đến khi thoát ứng dụng.</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Di chuyển lên</value></data>
+  <data name="Later" xml:space="preserve"><value>Di chuyển xuống</value></data>
+  <data name="Edit" xml:space="preserve"><value>Dừng hàng đợi và sửa trong ô soạn tin</value></data>
+  <data name="Remove" xml:space="preserve"><value>Xoá tin nhắn này</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>Chỉ có thể xếp hàng văn bản thuần túy. Hãy gửi riêng các lệnh và thao tác một lần.</value></data>
+  <data name="Limit" xml:space="preserve"><value>Xếp hàng tối đa 50 tin nhắn trên mọi cuộc trò chuyện, mỗi tin tối đa 16.384 ký tự.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Xoá bản nháp và lựa chọn công cụ đặc biệt trước khi sửa tin nhắn này.</value></data>
+  <data name="Changed" xml:space="preserve"><value>Không thể bắt đầu tin nhắn tiếp theo. Hãy kiểm tra cuộc trò chuyện và sửa tin chưa gửi để thử lại.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Thoát sẽ xoá các tin đang chờ gửi trong mọi cuộc trò chuyện ({0}).</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter để xếp hàng · Esc để dừng</value></data>
+</root>

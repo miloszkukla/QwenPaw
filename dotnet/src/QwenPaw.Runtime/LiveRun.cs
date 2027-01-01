@@ -32,6 +32,10 @@ public sealed class LiveRun
 
     public RunSnapshot Snapshot { get { lock (_gate) return _snapshot; } }
     public bool IsProject { get; internal init; }
+    internal FollowUp? FollowUp { get; init; }
+    public bool SupportsFollowUp => FollowUp is { Available: true };
+    public bool FollowUpUsesScroll => FollowUp is { UsesScroll: true };
+    public bool CanContinueQueue => Snapshot.Info.State == RunState.Completed && FollowUp is { Ready: true };
     public Task<RunInfo> Completion => _completion.Task;
     internal CancellationToken Token => _stop.Token;
 
@@ -80,6 +84,7 @@ public sealed class LiveRun
         lock (_gate)
         {
             if (_snapshot.IsTerminal || _stop.IsCancellationRequested) return false;
+            FollowUp?.Close();
             _ = _stop.CancelAsync();
             return true;
         }
@@ -100,10 +105,13 @@ public sealed class LiveRun
         try
         {
             var remaining = approval.ExpiresAt - DateTimeOffset.UtcNow;
-            return remaining > TimeSpan.Zero && await decision.Task.WaitAsync(remaining, token).ConfigureAwait(false);
+            bool accepted = remaining > TimeSpan.Zero && await decision.Task.WaitAsync(remaining, token).ConfigureAwait(false);
+            if (!accepted) FollowUp?.Close();
+            return accepted;
         }
         catch (TimeoutException)
         {
+            FollowUp?.Close();
             return false;
         }
         finally

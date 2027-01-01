@@ -45,7 +45,7 @@ public sealed partial class ShellModel
         }).ToArray();
         if (history == null) _match = null;
         Changed(nameof(TranscriptMessages), nameof(BrowsingHistory), nameof(CanLookBack), nameof(CanLookAhead),
-            nameof(HistoryPosition), nameof(Welcome));
+            nameof(HistoryPosition), nameof(Welcome), nameof(CanRetryLast));
         if (history != null) AnchorRequested?.Invoke(_slice![history.AnchorIndex]);
     }
 

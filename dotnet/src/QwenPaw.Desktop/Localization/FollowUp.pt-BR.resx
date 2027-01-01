@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>Enfileirar · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>Envie após a resposta enquanto estiver nesta conversa. Sem ferramentas do espaço de trabalho. {0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>Na fila ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>Não enviadas ({0}) · Edite para enviar</value></data>
+  <data name="Pause" xml:space="preserve"><value>Parar fila</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>Mantenha as mensagens não enviadas como rascunhos até sair do aplicativo.</value></data>
+  <data name="Earlier" xml:space="preserve"><value>Mover para cima</value></data>
+  <data name="Later" xml:space="preserve"><value>Mover para baixo</value></data>
+  <data name="Edit" xml:space="preserve"><value>Parar fila e editar na caixa de mensagem</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remover esta mensagem</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>A fila aceita apenas texto simples. Envie comandos e ações únicas separadamente.</value></data>
+  <data name="Limit" xml:space="preserve"><value>Enfileire até 50 mensagens entre as conversas, com até 16.384 caracteres cada.</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>Limpe o rascunho e as seleções de ferramentas especiais antes de editar.</value></data>
+  <data name="Changed" xml:space="preserve"><value>Não foi possível iniciar a próxima mensagem. Confira a conversa e edite a mensagem para tentar de novo.</value></data>
+  <data name="Discard" xml:space="preserve"><value>Ao sair, você perderá as mensagens na fila das conversas ({0}).</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter para enfileirar · Esc para parar</value></data>
+</root>

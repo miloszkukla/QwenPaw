@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>排队 · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>留在此对话时，等当前回复完成后发送。不使用工作区工具。{0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>待发送 ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>未发送 ({0}) · 编辑后发送</value></data>
+  <data name="Pause" xml:space="preserve"><value>停止队列</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>将未发送的消息保留为草稿，直到退出应用。</value></data>
+  <data name="Earlier" xml:space="preserve"><value>上移</value></data>
+  <data name="Later" xml:space="preserve"><value>下移</value></data>
+  <data name="Edit" xml:space="preserve"><value>停止队列并移到输入框编辑</value></data>
+  <data name="Remove" xml:space="preserve"><value>移除此后续消息</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>只能将纯文本加入队列。请单独发送命令和一次性操作。</value></data>
+  <data name="Limit" xml:space="preserve"><value>所有对话最多可排队 50 条消息，每条上限为 16,384 个字符。</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>请先清空当前草稿并取消特殊工具选择，再编辑此消息。</value></data>
+  <data name="Changed" xml:space="preserve"><value>无法发送下一条消息。请检查对话并编辑未发送的消息后重试。</value></data>
+  <data name="Discard" xml:space="preserve"><value>退出后将丢弃所有对话中未发送的后续消息（{0} 条）。</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter 加入队列 · Esc 停止</value></data>
+</root>

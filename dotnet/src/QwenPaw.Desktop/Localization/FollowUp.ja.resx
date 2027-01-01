@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Add" xml:space="preserve"><value>予約 · {0}</value></data>
+  <data name="Hint" xml:space="preserve"><value>このチャットを開いている間、回答後に送信します。ワークスペースのツールは使いません。{0}+Enter</value></data>
+  <data name="Waiting" xml:space="preserve"><value>送信待ち ({0}) · {1}</value></data>
+  <data name="Held" xml:space="preserve"><value>未送信 ({0}) · 編集して送信</value></data>
+  <data name="Pause" xml:space="preserve"><value>送信予約を停止</value></data>
+  <data name="PauseHint" xml:space="preserve"><value>未送信のメッセージをアプリ終了まで下書きとして保持します。</value></data>
+  <data name="Earlier" xml:space="preserve"><value>上へ</value></data>
+  <data name="Later" xml:space="preserve"><value>下へ</value></data>
+  <data name="Edit" xml:space="preserve"><value>送信予約を停止して入力欄で編集</value></data>
+  <data name="Remove" xml:space="preserve"><value>このメッセージを削除</value></data>
+  <data name="TextOnly" xml:space="preserve"><value>予約できるのはプレーンテキストだけです。コマンドや一時的な操作は別に送信してください。</value></data>
+  <data name="Limit" xml:space="preserve"><value>すべてのチャットで最大 50 件、1 件あたり 16,384 文字まで予約できます。</value></data>
+  <data name="SaveDraft" xml:space="preserve"><value>下書きと特別なツールの選択をクリアしてから編集してください。</value></data>
+  <data name="Changed" xml:space="preserve"><value>次のメッセージを送信できません。チャットを確認し、未送信のメッセージを編集して再試行してください。</value></data>
+  <data name="Discard" xml:space="preserve"><value>終了すると、すべてのチャットの未送信メッセージ（{0} 件）が破棄されます。</value></data>
+  <data name="Shortcut" xml:space="preserve"><value>{0}+Enter でキューに追加 · Esc で停止</value></data>
+</root>

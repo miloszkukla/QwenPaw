@@ -58,6 +58,25 @@ Preview accepts an upstream directory containing `config.json` and `workspaces`,
 
 Preview and migration report `KanbanCards`, `Missions`, `CreatorProjects` and `ScrollSettings`. Mission chats count toward the owning agent’s chat total. New profiles start with no persona document selection, automatic memory or onboarding. Review the imported documents before selecting any for model context.
 
+### Try a migrated chat with Codex
+
+The following optional example uses the portable CLI and the current Codex login. Replace `solo` and `reading` with the imported agent and chat IDs. Only use this with history you are willing to share with that account. The selected model can receive retained messages, summaries and recalled content. The native profile path isolates chat storage. Codex still uses its existing sign-in and allowance.
+
+```sh
+export QWENPAW_DOTNET_HOME="$PWD/migrated"
+qwenpaw --agent solo models preset codex
+qwenpaw --agent solo auth model codex status
+qwenpaw --agent solo agents model codex
+qwenpaw --agent solo context reading --json
+```
+
+After reviewing the agent’s tool settings, enable tools if you want to test recall. The agent setting persists for later chats. The final command limits this turn to Scroll.
+
+```sh
+qwenpaw --agent solo agents tools on
+qwenpaw --agent solo chat --chat reading --scroll-only "Which book did we discuss first? Check the history."
+```
+
 ### Review Scroll settings
 
 `MigrationAgent.Scroll` shows the settings that will be saved for that agent. `ScrollSettings` counts those agents. The migration reads `running.light_context_config` in the workspace’s `agent.json`. If that file is missing, it uses `agents.running.light_context_config` from the root `config.json`, matching the [upstream profile loader](../../../src/qwenpaw/config/config.py). A partial agent file never inherits individual root fields. A legacy root containing just the context settings and no registry or workspace directories becomes the default agent. If the selected configuration has no light context section, the preview shows no Scroll settings and leaves the native defaults in place.

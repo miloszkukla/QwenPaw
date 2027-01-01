@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Tentar de novo em uma ramificação</value></data>
+  <data name="Explanation" xml:space="preserve"><value>Copie as mensagens anteriores ({0}) e abra o último pedido como rascunho com os anexos ({1}). Nada será enviado. As ações anteriores continuam em vigor. O Scroll ainda pode pesquisar a conversa original.</value></data>
+  <data name="Review" xml:space="preserve"><value>Abrir rascunho</value></data>
+  <data name="Draft" xml:space="preserve"><value>Confira o rascunho e o modo das ferramentas antes de enviar.</value></data>
+</root>
