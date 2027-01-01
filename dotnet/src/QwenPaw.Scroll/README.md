@@ -158,6 +158,8 @@ SQL and metadata use the same recall page budget. If a column name or a row cann
 
 ## Verification
 
+The [offline reference tests](../../tests/QwenPaw.Runtime.Tests/Fixtures/Scroll/README.md) compare the native tokenizer, tier checkpoints and Unicode directory views with saved results from upstream. They run in the standard .NET suite. An optional audit replays the same examples through the original Python implementation.
+
 The [Scroll tests](../../tests/QwenPaw.Runtime.Tests/ScrollTests.cs) cover compaction boundaries, tier rollover and headline parsing. [Recovery tests](../../tests/QwenPaw.Runtime.Tests/ScrollRecoveryTests.cs) cover overflows, interrupted tool groups, restarts and model changes. [Recall tests](../../tests/QwenPaw.Runtime.Tests/ScrollRecallParityTests.cs) cover cursor safety, scoped reads, search budgets and token counts from the bundled tokenizer. The [analysis tests](../../tests/QwenPaw.Host.Tests/HistoryAnalysisTests.cs) cover access, cancellation, bounded Unicode previews and scratch lifetime.
 
 The following explicit smoke tests use a signed-in Codex CLI and its account allowance. They use isolated, disposable QwenPaw profiles with synthetic history.
