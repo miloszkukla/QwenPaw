@@ -9,11 +9,15 @@ public sealed record ScrollOptions(
     bool Enabled = true, double TriggerRatio = .8, double ReserveRatio = .1,
     bool GenerateSummaries = true, double SummaryTimeoutSeconds = 300,
     int ToolPreviewBytes = 50_000, int RecallPageBytes = 12_000, bool AllowCrossAgentRecall = false,
-    string? SummaryProviderId = null, bool EnableHistoryQueries = false, int HistoryRetentionDays = 0)
+    string? SummaryProviderId = null, bool EnableHistoryQueries = false, int HistoryRetentionDays = 0,
+    bool PruneToolResults = true)
 {
     public static ScrollOptions Load(IPawStore store, string agentId) =>
+        Saved(store, agentId) ?? new();
+
+    internal static ScrollOptions? Saved(IPawStore store, string agentId) =>
         store.Setting("scroll-options:" + agentId) is { } json
-            ? JsonSerializer.Deserialize<ScrollOptions>(json) ?? new() : new();
+            ? JsonSerializer.Deserialize<ScrollOptions>(json) ?? new() : null;
 
     public void Save(IPawStore store, string agentId)
     {
@@ -440,8 +444,12 @@ public sealed partial class ScrollContextManager
         if (msg is { Role: Role.Tool, ToolCallId.Length: > 0 } &&
             State.DecisionLimits.TryGetValue(row.Seq, out int limit))
             return msg with { Text = DecisionClient.Preview(msg.Text, limit, Pointer(msg, row.Seq)), ContextTag = "decision_compacted" };
-        if (msg.Role != Role.Tool || string.IsNullOrWhiteSpace(msg.ToolCallId) ||
-            Encoding.UTF8.GetByteCount(msg.Text) <= _options.ToolPreviewBytes) return msg;
+        if (!_options.PruneToolResults || msg.Role != Role.Tool || string.IsNullOrWhiteSpace(msg.ToolCallId)) return msg;
+        // The history renderer budgets its own cursor. Replacing it with a pointer to
+        // the recall result itself would force recursive reads of the same page.
+        int bytes = Encoding.UTF8.GetByteCount(msg.Text);
+        if (bytes <= _options.ToolPreviewBytes || msg.ToolName is "recall_history" or "recall_history_sql" &&
+            bytes <= _options.RecallPageBytes) return msg;
         var suffix = _chinese ? $"\n[完整输出保存在历史记录中。用 {Pointer(msg, row.Seq)} 查看。]" :
             $"\n[Full output in history. Use {Pointer(msg, row.Seq)}.]";
         var end = TextBounds.Utf8Prefix(msg.Text, _options.ToolPreviewBytes - Encoding.UTF8.GetByteCount(suffix));

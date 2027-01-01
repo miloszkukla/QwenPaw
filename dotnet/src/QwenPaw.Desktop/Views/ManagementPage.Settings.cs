@@ -136,7 +136,8 @@ public sealed partial class ManagementPage
             var n => Loc.Format("Settings.Days", n)
         };
         var summary = scroll.GenerateSummaries ? Loc.Format("Settings.SummariesOn", scroll.SummaryTimeoutSeconds) : Loc.Get("Settings.SummariesOff");
-        return Loc.Format("Settings.ScrollDetails", Loc.Get(scroll.Enabled ? "Settings.ScrollOn" : "Settings.ScrollOff"),
+        var format = scroll.PruneToolResults ? "Settings.ScrollDetails" : "Settings.ScrollDetailsNoPreview";
+        return Loc.Format(format, Loc.Get(scroll.Enabled ? "Settings.ScrollOn" : "Settings.ScrollOff"),
             scroll.Source, scroll.TriggerRatio * 100, scroll.ReserveRatio * 100, days, summary, scroll.ToolPreviewBytes);
     }
 

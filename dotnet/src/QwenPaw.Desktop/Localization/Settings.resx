@@ -90,4 +90,5 @@
   <data name="Ready" xml:space="preserve"><value>Profile ready</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>Your open profile is unchanged. Launch QwenPaw with this option to open the new one.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} shared skills · {1} revisions</value></data>
+  <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · trigger {2:G6}% · reserve {3:G6}% · {4} · {5} · tool previews off</value></data>
 </root>

@@ -204,7 +204,7 @@ public sealed class ScrollMigrationTests : IDisposable
     }
 
     [Fact]
-    public void UpstreamReserveAdjustmentIsReviewedAndPruningRemainsBounded()
+    public void UpstreamReserveAdjustmentAndDisabledPruningAreReviewedAndPreserved()
     {
         Agent("""
             {"context_compact_config":{"compact_threshold_ratio":0.1,"reserve_threshold_ratio":0.3},
@@ -216,11 +216,13 @@ public sealed class ScrollMigrationTests : IDisposable
         Assert.Equal(.1 - .000001, value.ReserveRatio);
         Assert.Equal(3600, value.SummaryTimeoutSeconds);
         Assert.Equal(4_000_000, value.ToolPreviewBytes);
+        Assert.False(value.PruneToolResults);
         Assert.Contains(plan.Warnings, warning => warning.Contains("overlapping"));
         Assert.Contains(plan.Warnings, warning => warning.Contains("disabled tool pruning"));
         Apply(plan);
         using var store = new PawStore(Target);
         Assert.Equal(value.ReserveRatio, ScrollOptions.Load(store, "solo").ReserveRatio);
+        Assert.False(ScrollOptions.Load(store, "solo").PruneToolResults);
     }
 
     [Fact]

@@ -8,7 +8,8 @@ public sealed partial class RecallHistory
     // is filtered. The active context and the owner's stored messages keep their original rows.
     private IEnumerable<(ChatSpec Chat, DateTimeOffset Cutoff)> RetainedScope(RecallQuery query, bool onlyCurrent = false)
     {
-        var authorized = Scope(query, onlyCurrent);
+        var latest = ScrollOptions.Saved(store, current.AgentId);
+        var authorized = Scope(query, latest, onlyCurrent);
         var now = (clock ?? TimeProvider.System).GetUtcNow();
         DateTimeOffset Cutoff(ScrollOptions settings)
         {
@@ -20,7 +21,7 @@ public sealed partial class RecallHistory
 
         // A running turn may have captured its options before a stricter policy was saved.
         var limit = Cutoff(options);
-        var saved = Cutoff(ScrollOptions.Load(store, current.AgentId));
+        var saved = Cutoff(latest ?? new());
         if (saved > limit) limit = saved;
         var cutoffs = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal)
         {

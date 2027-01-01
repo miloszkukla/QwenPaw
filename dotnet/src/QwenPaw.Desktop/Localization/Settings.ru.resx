@@ -90,4 +90,5 @@
   <data name="Ready" xml:space="preserve"><value>Профиль готов</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>Текущий профиль не изменён. Чтобы открыть новый, запустите QwenPaw с этим параметром.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>Общих навыков {0} · Версий {1}</value></data>
+  <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · порог {2:G6}% · резерв {3:G6}% · {4} · {5} · предпросмотр результатов отключён</value></data>
 </root>

@@ -408,6 +408,20 @@ public sealed partial class Program
             [] => current,
             [var value] => current with { Enabled = On(value) },
             ["summaries", var value] => current with { GenerateSummaries = On(value) },
+            ["preview", "on" or "off"] => current with { PruneToolResults = On(args[1]) },
+            ["preview", var bytes] => current with
+            {
+                PruneToolResults = true,
+                ToolPreviewBytes = int.Parse(bytes, NumberStyles.None, CultureInfo.InvariantCulture)
+            },
+            ["page", var bytes] => current with
+            {
+                RecallPageBytes = int.Parse(bytes, NumberStyles.None, CultureInfo.InvariantCulture)
+            },
+            ["timeout", var seconds] => current with
+            {
+                SummaryTimeoutSeconds = double.Parse(seconds, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture)
+            },
             ["queries", var value] => current with { EnableHistoryQueries = On(value) },
             ["retention", var days] => current with
             {

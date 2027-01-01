@@ -13,7 +13,8 @@ public sealed record ArchiveReport(string Sha256, int FileCount, long Bytes, int
 }
 
 public sealed record MigrationScroll(string Source, bool Enabled, double TriggerRatio, double ReserveRatio,
-    bool GenerateSummaries, double SummaryTimeoutSeconds, int HistoryRetentionDays, int ToolPreviewBytes);
+    bool GenerateSummaries, double SummaryTimeoutSeconds, int HistoryRetentionDays, int ToolPreviewBytes,
+    bool PruneToolResults = true);
 
 public sealed record MigrationAgent(string Id, string Name, int Documents, int Skills, int Jobs,
     int Chats, int Messages, IReadOnlyList<string> Files)

@@ -90,4 +90,5 @@
   <data name="Ready" xml:space="preserve"><value>プロファイルの準備ができました</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>現在のプロファイルは変更されていません。このオプションで QwenPaw を起動すると、新しいプロファイルが開きます。</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>共有スキル {0} 件 · リビジョン {1} 件</value></data>
+  <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · 開始 {2:G6}% · 予約 {3:G6}% · {4} · {5} · ツールのプレビューはオフ</value></data>
 </root>

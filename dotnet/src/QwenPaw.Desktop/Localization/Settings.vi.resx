@@ -90,4 +90,5 @@
   <data name="Ready" xml:space="preserve"><value>Hồ sơ đã sẵn sàng</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>Hồ sơ đang mở không thay đổi. Khởi chạy QwenPaw với tùy chọn này để mở hồ sơ mới.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} kỹ năng dùng chung · {1} phiên bản</value></data>
+  <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · ngưỡng {2:G6}% · dự phòng {3:G6}% · {4} · {5} · đã tắt xem trước công cụ</value></data>
 </root>

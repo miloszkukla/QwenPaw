@@ -90,4 +90,5 @@
   <data name="Ready" xml:space="preserve"><value>Profil siap</value></data>
   <data name="LaunchProfile" xml:space="preserve"><value>Profil yang terbuka tidak berubah. Jalankan QwenPaw dengan opsi ini untuk membuka profil baru.</value></data>
   <data name="SharedRevisions" xml:space="preserve"><value>{0} keterampilan bersama · {1} revisi</value></data>
+  <data name="ScrollDetailsNoPreview" xml:space="preserve"><value>{0} · {1} · pemicu {2:G6}% · cadangan {3:G6}% · {4} · {5} · pratinjau alat nonaktif</value></data>
 </root>

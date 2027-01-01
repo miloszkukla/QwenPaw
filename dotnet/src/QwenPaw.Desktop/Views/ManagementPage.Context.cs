@@ -20,14 +20,14 @@ public sealed partial class ManagementPage
             Card(Text("Continuation summary", "section"),
                 Text("Scroll sends excerpts of older messages to this model when updating a summary. " +
                     "You can turn summaries off in the chat’s Scroll panel."),
-                Field("Summary model", model), ActionButton("Save summary model", async () =>
+                Field("Summary model", model), Row(ActionButton("Save summary model", async () =>
                 {
                     var id = model.SelectedIndex <= 0 ? null : providers[model.SelectedIndex - 1].Id;
                     var current = ScrollOptions.Load(Host.Store, _agentId);
                     (current with { SummaryProviderId = id }).Save(Host.Store, _agentId);
                     _shell.Context.Reload();
                     await ReloadAsync("Summary model saved.");
-                }, "primary")));
+                }, "primary"), ActionButton("Scroll limits", ScrollLimitsAsync))));
 
         var analyze = Toggle("Allow read-only history queries", settings.EnableHistoryQueries);
         var across = Toggle("Allow recall from other local agents", settings.AllowCrossAgentRecall);

@@ -32,6 +32,8 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
     };
 
     private readonly ConcurrentDictionary<string, byte> _requested = new();
+    private readonly bool _storedWideGrant = options.AllowCrossAgentRecall &&
+        ScrollOptions.Saved(store, current.AgentId)?.AllowCrossAgentRecall == true;
 
     public static ToolDefinition Definition { get; } = new("recall_history",
         "Read verbatim history. expand: lo..hi in this chat. search: words (uppercase AND, OR, NOT), optional dates, k matches with complete user turns. " +
@@ -77,7 +79,7 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
         }
     }
 
-    private IEnumerable<ChatSpec> Scope(RecallQuery query, bool onlyCurrent = false)
+    private IEnumerable<ChatSpec> Scope(RecallQuery query, ScrollOptions? latest, bool onlyCurrent = false)
     {
         // A remote participant can never search another participant's chat. A local
         // operator must explicitly enable wider agent access before requesting it.
@@ -88,8 +90,10 @@ public sealed partial class RecallHistory(IPawStore store, ChatSpec current, Scr
             throw new UnauthorizedAccessException("The selected conversation is unavailable.");
         bool local = current.UserId == "local" && current.Channel == "console" && current.Source == "chat";
         bool wider = query.AllAgents || query.AgentId != null && query.AgentId != current.AgentId;
-        if (wider && (!local || !options.AllowCrossAgentRecall))
+        if (wider && (!local || !options.AllowCrossAgentRecall || !(latest?.AllowCrossAgentRecall ?? !_storedWideGrant)))
             throw new UnauthorizedAccessException("Cross-agent recall is disabled.");
+        if (query.AllAgents && query.AgentId != null)
+            throw new ArgumentException("Choose one agent or all agents.");
         IEnumerable<ChatSpec> chats;
         if (!local || onlyCurrent) chats = [saved];
         else

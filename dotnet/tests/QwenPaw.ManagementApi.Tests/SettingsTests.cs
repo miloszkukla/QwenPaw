@@ -7,6 +7,20 @@ namespace QwenPaw.ManagementApi.Tests;
 public sealed class SettingsTests
 {
     [Fact]
+    public async Task ScrollToolPreviewChangesAreValidatedAndKeepTheSavedByteLimit()
+    {
+        await using var api = await DesktopServer.Open();
+        const string path = "agents/default/config/scroll";
+        var saved = await api.Send(HttpMethod.Patch, path, new { prune_tool_results = false, tool_preview_bytes = 700 });
+        Assert.False(saved.GetProperty("prune_tool_results").GetBoolean());
+        await api.Send(HttpMethod.Patch, path, new { prune_tool_results = true, recall_page_bytes = 511 }, HttpStatusCode.BadRequest);
+        Assert.False(ScrollOptions.Load(api.Host.Store, "default").PruneToolResults);
+        Assert.True(ScrollOptions.Load(api.Host.Store, "other").PruneToolResults);
+        await api.Send(HttpMethod.Patch, path, new { prune_tool_results = true });
+        Assert.Equal(700, ScrollOptions.Load(api.Host.Store, "default").ToolPreviewBytes);
+    }
+
+    [Fact]
     public async Task OwnerEndpointCanShortenButCannotWidenTheScrollRecallPeriod()
     {
         await using var api = await DesktopServer.Open();

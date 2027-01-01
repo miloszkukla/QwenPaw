@@ -69,7 +69,8 @@ Preview and migration report `KanbanCards`, `Missions`, `CreatorProjects` and `S
 | `context_compact_config.reserve_threshold_ratio` | Positive reserve up to 0.3, default 0.1. The [upstream builder](../../../src/qwenpaw/runtime/builder.py) caps this at trigger minus 0.000001. A warning accompanies any adjustment. |
 | `scroll_config.summary_timeout_seconds` | Positive seconds up to 3,600, including fractions. Default 300. |
 | `scroll_config.history_retention_days` | An integer from 0 through 36,500. Zero allows unlimited recall. An omitted value defaults to 30 days when migrating active Scroll and zero when disabled. Explicit windows also apply to manual recall. Migration keeps the original transcript rows regardless of age. |
-| `tool_result_pruning_config.pruning_recent_msg_max_bytes` | An integer from 1,000 through 4,000,000 bytes. Default 50,000. Native previews remain bounded even when upstream pruning is disabled. |
+| `tool_result_pruning_config.enabled` | Ordinary tool previews are on by default. An explicit `false` preserves full text until normal Scroll pressure handling applies. |
+| `tool_result_pruning_config.pruning_recent_msg_max_bytes` | An integer from 1,000 through 4,000,000 bytes. Default 50,000. A disabled preview keeps the size for future use. |
 
 Review the source, effective values and warnings before accepting the fingerprint. The fingerprint covers the staged configuration bytes and the per-agent mapping. Apply rereads and validates the sources. A change to either configuration file requires a new preview. Invalid settings are rejected before publishing the profile. Correct the named field in a copy of the source and preview that copy.
 

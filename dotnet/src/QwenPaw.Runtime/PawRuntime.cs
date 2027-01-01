@@ -486,6 +486,9 @@ public sealed partial class PawRuntime : IAsyncDisposable
                         }
                         else if (call.Name == ToolBatch.Name || !tools.TryGetValue(call.Name, out binding))
                             return Denied("Tool is disabled or unknown.");
+                        if (call.Name is "recall_history" or "recall_history_sql" or "recall_context" &&
+                            !HistoryReadAllowed(chat, call.Name))
+                            return Denied("History access has changed. Start a new turn after reviewing Scroll settings.");
                         if (call.Name == "execute_shell_command" && options.OnlyShellCommand is { } command &&
                             !MatchesShellCheck(call.Arguments, command))
                             return Denied("Only the owner's exact custom check in the workspace root is allowed.");

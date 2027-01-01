@@ -382,6 +382,9 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         scroll retention <days>                   Limit Scroll recall to the last 1–36500 days, or 0 for unlimited
         scroll cross-agent on|off                 Allow structured recall across your local agents
         scroll summary-model <provider-id|auto>       Select the model that sees older conversation excerpts
+        scroll timeout <seconds>                  Total summary budget, greater than 0 through 3600
+        scroll preview on|off|<bytes>             Tool preview limit from 512 to 4000000 UTF-8 bytes
+        scroll page <bytes>                       Recall response size from 512 to 100000 UTF-8 bytes
         decision show | clear | configure <loopback-url> <model> [--key-variable NAME]
         decision install | managed | test                       Download Piccolo, select it or run a synthetic review
         decision review on|off | compaction on|off | limits <drop-probability> <preserve-recent> <preview-characters>

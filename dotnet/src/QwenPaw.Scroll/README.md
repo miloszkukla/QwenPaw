@@ -30,6 +30,19 @@ When integrating Scroll, append `manager.ModelGuidance` to the chat system instr
 
 The [language tests](../../tests/QwenPaw.Runtime.Tests/ScrollLanguageTests.cs) cover selection, prompt boundaries and localized validation feedback. The [archive tests](../../tests/QwenPaw.Runtime.Tests/ScrollLanguageArchiveTests.cs) cover restart, smaller model contexts and exact tool recovery.
 
+## Adjust model input and history pages
+
+Choose **Models → Context → Scroll limits** or use these CLI settings for the current agent.
+
+| Command | Effect |
+| --- | --- |
+| `qwenpaw scroll preview 50000` | Enable previews for ordinary long tool results, counting the recovery pointer in the byte limit. Accepts 512 to 4,000,000 UTF-8 bytes. |
+| `qwenpaw scroll preview off` | Stop trimming long tool text on input. Use `on` to reapply the previous size. |
+| `qwenpaw scroll page 12000` | Limit a history response to 512 through 100,000 UTF-8 bytes. |
+| `qwenpaw scroll timeout 300` | Limit summary preparation, generation and retry together. Accepts positive seconds up to 3,600, including fractions. |
+
+The history renderer keeps room for its own cursor. A permitted recall page can be longer than the ordinary tool preview so the model can still read later pages. Tool previews leave original text untouched. Disabling them can make an active turn exceed the model context budget. Independent decision previews and pressure folding still apply. The model checks the current agent’s history permissions before each recall call, including an outstanding continuation.
+
 ## Recover the original evidence
 
 In the desktop context panel, use **Range** for an indexed sequence such as `12–18`, **Tool** for a call ID, **Sessions** for past conversations and **Search** for keywords. These reads run off the UI thread and can be cancelled. The CLI examples use a chat ID from `qwenpaw chats list`.

@@ -35,7 +35,7 @@ public static partial class UpstreamMigration
         Enabled: value.Enabled, TriggerRatio: value.TriggerRatio, ReserveRatio: value.ReserveRatio,
         GenerateSummaries: value.GenerateSummaries, SummaryTimeoutSeconds: value.SummaryTimeoutSeconds,
         ToolPreviewBytes: value.ToolPreviewBytes, AllowCrossAgentRecall: false, SummaryProviderId: null,
-        EnableHistoryQueries: false, HistoryRetentionDays: value.HistoryRetentionDays);
+        EnableHistoryQueries: false, HistoryRetentionDays: value.HistoryRetentionDays, PruneToolResults: value.PruneToolResults);
 
     private sealed class ScrollReader(string agent, string source, List<string> warnings)
     {
@@ -78,8 +78,9 @@ public static partial class UpstreamMigration
             var timeout = Number(scroll, "summary_timeout_seconds", 300, 0, 3600, positive: true);
             var days = Integer(scroll, "history_retention_days", enabled ? 30 : 0, 0, 36500);
             var preview = Integer(pruning, "pruning_recent_msg_max_bytes", 50000, 1000, 4_000_000);
-            if (!Flag(pruning, "enabled", true))
-                warnings.Add($"Agent {agent} disabled tool pruning. Native Scroll still limits preview bytes.");
+            var prune = Flag(pruning, "enabled", true);
+            if (!prune)
+                warnings.Add($"Agent {agent} disabled tool pruning. Long tool results can fill the active context.");
             if (!enabled && days != 0)
                 warnings.Add($"Agent {agent} has Scroll off. Its explicit retention window still limits manual recall.");
             if (Has(scroll, "db_filename") && Field(scroll, "db_filename") != "history.db")
@@ -91,7 +92,7 @@ public static partial class UpstreamMigration
             if (Flag(scroll, "offload_dialog", false))
                 warnings.Add($"Agent {agent} requested legacy dialog archives. No additional files will be written.");
 
-            return new MigrationScroll(source, enabled, trigger, reserve, enabled && summaries, timeout, days, preview);
+            return new MigrationScroll(source, enabled, trigger, reserve, enabled && summaries, timeout, days, preview, prune);
         }
 
         private JsonElement Section(JsonElement record, string name)
