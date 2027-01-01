@@ -32,6 +32,7 @@ public sealed partial class VisualCompactService
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(respond);
         cancellationToken.ThrowIfCancellationRequested();
+        if (provider.TextOnlyTransport) return false;
         var key = ModelKey.Of(provider);
         var attempt = new ProbeState();
         probes[key] = attempt;

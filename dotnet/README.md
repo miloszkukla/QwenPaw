@@ -227,6 +227,17 @@ qwenpaw models parameters ollama '{"temperature":0.6,"top_p":0.9,"top_k":20,"max
 qwenpaw models parameters ollama '{"top_k":null}'
 ```
 
+### Test a model
+
+Open **Models → Test model** for the selected provider. A short text request checks basic availability. Optional probes check the exact arguments of a synthetic tool call, the color of a small image, and a requested JSON object. These checks use the configured account and can consume its allowance. Codex uses the current CLI login. Checks have no chat history, workspace access, external tools or fallback provider. The result shows first output, elapsed time and reported token counts without creating conversations or saving raw responses.
+
+```sh
+qwenpaw models test codex --all
+qwenpaw models test qwenpaw-local --tools --structured --timeout 180
+```
+
+Each selected check has its own timeout in seconds. A failed or ambiguous response can leave support unknown. The local Flash adapter sends text only, so image checks and Visual Compact skip it. The JSON check measures a single requested answer and does not guarantee schema enforcement. See [check definitions](src/QwenPaw.ModelChecks/README.md).
+
 ### Interactive sign-in
 
 Codex uses the login of the installed Codex CLI. OpenRouter and HTTP MCP servers have a separate **Sign in** action. Configure the provider or server first. For MCP, leave the bearer variable empty and choose the client ID or opt into registration with the trusted server. Connecting to a tool server remains a separate action.

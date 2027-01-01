@@ -323,6 +323,7 @@ public sealed partial class Program(PawHost host, string agentId, CancellationTo
         agents list | use <id> | add <id> <name> <provider> [instructions]
         agents model <provider> | tools on|off | shell on|off | delete <id> --confirm
         models list | catalog | install | discover <id> | use <id>
+        models test <id> [--all | --tools --image --structured] [--timeout 1..600]
         models threads [auto|1-256]                    CPU threads at the next local engine start
         models preset <id> [model] | add <id> <kind> <url> <model> [key-variable]
         models parameters <id> [json]                  Read or update generation settings on an HTTP model

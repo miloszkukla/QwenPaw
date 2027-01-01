@@ -61,6 +61,9 @@ public sealed partial class Program
                 Json(new { automatic = host.LocalThreads == 0, configured = host.LocalThreads,
                     recommended = LocalModelServer.RecommendedThreads(), running = host.Models.RunningThreads });
                 return;
+            case ["test", var id, .. var checks]:
+                await CheckModelAsync(id, [.. checks]);
+                return;
             case ["discover", var id]:
                 Json(await host.Models.ListModelsAsync(Agent.Id, host.Provider(id), token));
                 return;

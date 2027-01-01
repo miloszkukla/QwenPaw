@@ -54,7 +54,7 @@ public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
             _custom = new(server, model);
     }
 
-    private async Task<ProviderProfile> ResolveAsync(ProviderProfile profile, CancellationToken ct)
+    internal async Task<ProviderProfile> ResolveAsync(ProviderProfile profile, CancellationToken ct)
     {
         if (profile.Id != Local.Id) return profile;
         if (!IsReady) throw new InvalidOperationException(
@@ -68,11 +68,12 @@ public sealed partial class ModelRouter : IAgentLoop, IAsyncDisposable
                 if (_server != null) await _server.DisposeAsync().ConfigureAwait(false);
                 // Flash can emit a closing thought tag in plain content when reasoning
                 // is disabled. Let llama.cpp separate a short reasoning pass on the wire.
-                _server = await LocalModelServer.StartAsync(_custom ?? Installer.Location, new(profile.Model,
-                    profile.ContextSize, profile.MaxTokens, Threads: _localThreads?.Invoke() ?? 0, Thinking: profile.MaxTokens > 64,
-                    ReasoningBudget: profile.MaxTokens > 64 ? 64 : null), ct).ConfigureAwait(false);
+                _server = await LocalModelServer.StartAsync(_custom ?? Installer.Location, new(Local.Model,
+                    Local.ContextSize, Local.MaxTokens, Threads: _localThreads?.Invoke() ?? 0, Thinking: true,
+                    ReasoningBudget: 64), ct).ConfigureAwait(false);
             }
-            return _server!.Profile with { Temperature = profile.Temperature ?? 0 };
+            // A short probe or Scroll summary must not change the output limit of the next chat.
+            return _server!.Profile with { Temperature = profile.Temperature ?? 0, MaxTokens = profile.MaxTokens };
         }
         finally { _start.Release(); }
     }

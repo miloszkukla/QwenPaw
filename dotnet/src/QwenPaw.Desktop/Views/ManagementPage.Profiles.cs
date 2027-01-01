@@ -72,7 +72,11 @@ public sealed partial class ManagementPage
                 if (!_shell.Error) _shell.Navigate("Chat");
             }, chosen ? "active" : null);
             use.IsEnabled = !chosen && (p.Id != ModelRouter.Local.Id || local.IsReady);
-            var actions = Row(use);
+            var validation = Stack();
+            validation.IsVisible = false;
+            var check = ActionButton("Test model", () => TestModelAsync(p, validation), "flat");
+            check.IsEnabled = p.Id != ModelRouter.Local.Id || local.IsReady;
+            var actions = Row(use, check);
             if (p.Id == ModelRouter.Local.Id)
                 actions.Children.Add(ActionButton("CPU threads", async () =>
                 {
@@ -119,7 +123,7 @@ public sealed partial class ManagementPage
                         await ReloadAsync();
                     }, "danger"));
             }
-            Add(Card(Pair(Text(p.Name, "section"), Text(p.Model, "label")), Text(info), actions));
+            Add(Card(Pair(Text(p.Name, "section"), Text(p.Model, "label")), Text(info), actions, validation));
         }
         Add(Card(Text("Provider catalog", "section"), Pair(preset, ActionButton("Set up", () =>
             EditProviderAsync(options.First(p => p.Name == (string)preset.SelectedItem!))))));

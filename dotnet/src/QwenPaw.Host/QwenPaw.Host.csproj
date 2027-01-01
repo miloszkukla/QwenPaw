@@ -24,6 +24,7 @@
     <ProjectReference Include="../QwenPaw.Local/QwenPaw.Local.csproj" />
     <ProjectReference Include="../QwenPaw.Loops/QwenPaw.Loops.csproj" />
     <ProjectReference Include="../QwenPaw.Modes/QwenPaw.Modes.csproj" />
+    <ProjectReference Include="../QwenPaw.ModelChecks/QwenPaw.ModelChecks.csproj" />
     <ProjectReference Include="../QwenPaw.Mailbox/QwenPaw.Mailbox.csproj" />
     <ProjectReference Include="../QwenPaw.Mcp/QwenPaw.Mcp.csproj" />
     <ProjectReference Include="../QwenPaw.Media/QwenPaw.Media.csproj" />

@@ -36,6 +36,7 @@
     <Project Path="src/QwenPaw.Media/QwenPaw.Media.csproj" />
     <Project Path="src/QwenPaw.MediaTools/QwenPaw.MediaTools.csproj" />
     <Project Path="src/QwenPaw.Memory/QwenPaw.Memory.csproj" />
+    <Project Path="src/QwenPaw.ModelChecks/QwenPaw.ModelChecks.csproj" />
     <Project Path="src/QwenPaw.Modes/QwenPaw.Modes.csproj" />
     <Project Path="src/QwenPaw.OpenUI/QwenPaw.OpenUI.csproj" />
     <Project Path="src/QwenPaw.Pet/QwenPaw.Pet.csproj" />
@@ -94,6 +95,7 @@
     <Project Path="tests/QwenPaw.Media.Tests/QwenPaw.Media.Tests.csproj" />
     <Project Path="tests/QwenPaw.MediaTools.Tests/QwenPaw.MediaTools.Tests.csproj" />
     <Project Path="tests/QwenPaw.Memory.Tests/QwenPaw.Memory.Tests.csproj" />
+    <Project Path="tests/QwenPaw.ModelChecks.Tests/QwenPaw.ModelChecks.Tests.csproj" />
     <Project Path="tests/QwenPaw.Modes.Tests/QwenPaw.Modes.Tests.csproj" />
     <Project Path="tests/QwenPaw.OpenUI.Tests/QwenPaw.OpenUI.Tests.csproj" />
     <Project Path="tests/QwenPaw.Package.Tests/QwenPaw.Package.Tests.csproj" />

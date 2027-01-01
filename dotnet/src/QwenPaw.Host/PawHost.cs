@@ -26,6 +26,7 @@ public sealed partial class PawHost : IAsyncDisposable
         "Use tools when needed. Ask before consequential actions. Never invent results.";
     private readonly ConcurrentDictionary<string, (bool Shell, string? Policy, string? Profile, bool Heartbeat, WorkspaceService Files)> _files = new();
     private readonly CancellationTokenSource _stop = new();
+    private readonly IAgentLoop _inference;
     private readonly Lazy<JobScheduler> _scheduler;
     private Task? _scheduled;
     private bool _disposed;
@@ -69,7 +70,8 @@ public sealed partial class PawHost : IAsyncDisposable
             _scheduler = new(() => new(Path.Combine(Root, "jobs.json"), ExecuteJobAsync));
             Inbox = new(Root);
             Offloads = new(Root, Inbox, Store);
-            Runtime = new(Root, Store, loop ?? Models, agent => Memory(agent.Id), BindToolsAsync)
+            _inference = loop ?? Models;
+            Runtime = new(Root, Store, _inference, agent => Memory(agent.Id), BindToolsAsync)
             {
                 AfterTurn = CaptureIfDueAsync, Committed = QueueCheckpoint,
                 Offloads = Offloads,

@@ -5,6 +5,21 @@ namespace QwenPaw.Visual.Tests;
 
 public sealed partial class VisualTests
 {
+    [Fact]
+    public async Task TextOnlyProviderSkipsTheVisualChallenge()
+    {
+        var service = new VisualCompactService();
+        var profile = Provider with { Id = "qwenpaw-local" };
+        bool asked = false;
+        Assert.False(await service.ProbeAsync(profile, (_, _) =>
+        {
+            asked = true;
+            return Task.FromResult("");
+        }, Token));
+        Assert.False(asked);
+        Assert.False(service.SupportsImages(profile));
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static ProviderProfile Provider => new("local", "Test provider", ProviderKind.OpenAI, "https://local.invalid", "synthetic");
     private static Task<string> ReadImage(ChatMessage prompt, CancellationToken token)

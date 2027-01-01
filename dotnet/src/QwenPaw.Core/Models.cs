@@ -14,7 +14,11 @@ public sealed record ProviderProfile(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? FrequencyPenalty = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PresencePenalty = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Seed = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Stop = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? Stop = null)
+{
+    [JsonIgnore]
+    public bool TextOnlyTransport => Id == "qwenpaw-local";
+}
 
 public sealed record AgentProfile(
     string Id, string Name, string Instructions, string ProviderId,
